@@ -1,0 +1,25 @@
+{
+    "files.associations": {
+        "*.md": "markdown",
+        "LICENSE": "plaintext",
+        "*.S": "riscv",
+        "*.asm": "riscv",
+        "stddef.h": "c",
+        "syscall.h": "c",
+        "syscall_ids.h": "c",
+        "unistd.h": "c",
+        "stdio.h": "c"
+    },
+    "rust-analyzer.cargo.target": "riscv64gc-unknown-none-elf",
+    "rust-analyzer.check.targets": [
+        "riscv64gc-unknown-none-elf",
+        "x86_64-unknown-linux-gnu",
+    ],
+    "rust-analyzer.check.allTargets": false,
+    "rust-analyzer.check.command": "clippy",
+    "rust-analyzer.runnables.extraArgs": [
+        "--features",
+        "test"
+    ],
+    "rust-analyzer.showUnlinkedFileNotification": false,
+}

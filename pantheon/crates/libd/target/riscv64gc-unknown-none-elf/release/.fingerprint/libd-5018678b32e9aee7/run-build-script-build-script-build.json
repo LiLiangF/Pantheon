@@ -1,0 +1,1 @@
+{"rustc":15887206025166922214,"features":"","target":0,"profile":0,"path":0,"deps":[[8906141033938625407,"build_script_build",false,1778743495186808959]],"local":[{"RerunIfChanged":{"output":"riscv64gc-unknown-none-elf/release/build/libd-5018678b32e9aee7/output","paths":["src/linker.ld"]}}],"rustflags":[],"metadata":0,"config":0,"compile_kind":0}

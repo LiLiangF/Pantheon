@@ -2,4 +2,5 @@
 members = [
   "pantheon/kernel",
   "pantheon/lib/*",
+  "pantheon/crates/*",
 ]

@@ -8,7 +8,6 @@
 _entry:
     # a0 = hart id
     # pc = 0x80200000
-    # only one
     mv tp, a0
     la sp, stack0
     li a0, KSTACK_SIZ  # 64KiB

@@ -8,10 +8,20 @@
 #![feature(error_in_core)]
 
 
+
+#[macro_use]
+extern crate klog;
+
+// #[macro_use]
+// extern crate hart_id;
+
+
 use core::{
     arch::{asm, global_asm},
     slice,
 };
+
+mod rxx;
 
 use config::VIRT_ADDR_OFFSET;
 
@@ -30,11 +40,6 @@ pub fn fake_main(hart_id: usize) {
 
 #[no_mangle]
 pub fn rust_main() -> ! {
-    if hartid!() == 0 {
-        init_bss();
-        unsafe { set_fs(FS::Dirty) }
-        lang_items::setup();
-        logging::init();
         println!( 
             r#"
      ____              __  __                        ____  _____
@@ -44,20 +49,8 @@ pub fn rust_main() -> ! {
  /_/    \__,_/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  "#
         );
         println!("[kernel] Hello, world!");
-        println!("[kernel] -------- hart {} start -------- ", hartid!());
-        mm::init();
-        heap_test();
-        mm::remap_test();
-        trap::init();
-        trap::enable_stimer_interrupt();
-        timer::set_next_trigger();
-        drivers::block::init();
-        fs::init();
-        task::add_initproc();
-        task::run_tasks();
-    } else {
-        loop {}
-    }
+        println!("[kernel] -------- hart {} start -------- ", 1); 
+
 
     unreachable!("main.rs/meow: you should not be here!");
 }

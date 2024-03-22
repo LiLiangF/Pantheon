@@ -10,6 +10,7 @@ qemu-virt = ["config/qemu-virt"]
 [dependencies]
 # Local
 config = {path = "../lib/config", default-features = false}
+klog = {path = "../lib/klog"}
 
 
 [build-dependencies]

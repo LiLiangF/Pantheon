@@ -18,7 +18,8 @@ endif
 
 .PHONY: build
 
-build:
+build: initproc
+	@echo "1"
 	mkdir -p .cargo
 	cp -rf cargo-config/* .cargo
 	cargo build $(CARGO_ARGS)
@@ -27,3 +28,8 @@ build:
 		$(KERNEL_RAW) -o $(ROOT)/kernel-qemu
 	rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
 	rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
+
+
+initproc:
+	@echo "2"
+	cd ../crates/libd && cargo build --release

@@ -1,5 +1,5 @@
-#![no_std]
-#![no_main]
+#![cfg_attr(not(feature = "test"), no_std)]
+#![cfg_attr(not(feature = "test"), no_main)]
 
 // features
 #![feature(panic_info_message)]
@@ -23,17 +23,20 @@ use core::{
 
 mod rxx;
 
-use config::VIRT_ADDR_OFFSET;
+// use config::VIRT_ADDR_OFFSET;
+
+pub const KERNEL_DIRECT_OFFSET: usize = 0xffff_ffc0_0000_0;
+pub const PAGE_SIZE_BITS: usize = 0xc;
 
 global_asm!(include_str!("entry.S"));
 
 #[no_mangle]
 pub fn fake_main(hart_id: usize) {
     unsafe {
-        asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
+        asm!("add sp, sp, {}", in(reg) KERNEL_DIRECT_OFFSET << PAGE_SIZE_BITS);
         asm!("la t0, rust_main");
-        asm!("add t0, t0, {}", in(reg) VIRT_ADDR_OFFSET);
-        //asm!("mv a0, {}", in(reg) hart_id);
+        asm!("add t0, t0, {}", in(reg) KERNEL_DIRECT_OFFSET << PAGE_SIZE_BITS);
+        asm!("mv a0, {}", in(reg) hart_id);
         asm!("jalr zero, 0(t0)");
     }
 }

@@ -11,7 +11,8 @@ KERNEL_BIN := $(KERNEL_ELF).bin
 CARGO_ARGS := --target $(TARGET) \
 	--no-default-features \
 	--features $(BOARD) \
-
+	-Zbuild-std=core,compiler_builtins,alloc,panic_abort \
+	-Zbuild-std-features=compiler-builtins-mem
 
 ifeq ($(MODE),release)
     CARGO_ARGS += --release
@@ -25,11 +26,7 @@ $(KERNEL_BIN):kernel
 kernel:
 	@echo "build kernel..."
 	cargo build --release --target $(TARGET) 
-	cp $(KERNEL_RAW)  $(KERNEL_SYM)
-	rust-strip --strip-debug --strip-symbol="" \
-		$(KERNEL_RAW) -o $(ROOT)/kernel-qemu
-	rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
-	rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
+
 
 env:
 	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)

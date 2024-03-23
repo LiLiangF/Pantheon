@@ -20,8 +20,8 @@ _entry:
     # we need to activate pagetable here in case of absolute addressing
     # satp: 8 << 60 | boot_pagetable
     la t0, boot_pagetable
-    li t1, 8 << 60
     srli t0, t0, 12
+    li t1, 8 << 60
     or t0, t0, t1
     csrw satp, t0
     sfence.vma

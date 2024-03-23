@@ -10,15 +10,11 @@
         "unistd.h": "c",
         "stdio.h": "c"
     },
-    "rust-analyzer.cargo.target": "riscv64gc-unknown-none-elf",
-    "rust-analyzer.check.targets": [
-        "riscv64gc-unknown-none-elf",
-    ],
-    "rust-analyzer.check.allTargets": false,
-    "rust-analyzer.check.command": "clippy",
-    "rust-analyzer.runnables.extraArgs": [
-        "--features",
-        "test"
-    ],
+    // "rust-analyzer.check.allTargets": false,
+    // "rust-analyzer.check.command": "clippy",
+    // "rust-analyzer.runnables.extraArgs": [
+    //     "--features",
+    //     "test"
+    // ],
     "rust-analyzer.showUnlinkedFileNotification": false,
 }

@@ -62,7 +62,6 @@ version = "0.1.0"
 dependencies = [
  "config",
  "klog",
- "libd",
 ]
 
 [[package]]

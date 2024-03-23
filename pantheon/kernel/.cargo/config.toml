@@ -10,6 +10,7 @@ rustflags = [
   "-Clink-arg=--ignore-data-address-equality",
   "-Clink-arg=-zseparate-loadable-segments",
   "-Clink-arg=--pack-dyn-relocs=relr",
+   "-Clink-args=-Tpantheon/kernel/src/linker.ld",
   "-Ztls-model=local-exec",
 ]
 

@@ -1,6 +1,4 @@
-
-
-use crate::{RAM_START,VIRT_ADDR_START};
+use crate::{RAM_START, VIRT_ADDR_START};
 
 pub const KERNEL_OFFSET: usize = 0x200000;
 

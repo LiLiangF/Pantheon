@@ -1,0 +1,1 @@
+{"rustc":15887206025166922214,"features":"[\"default\", \"qemu-virt\"]","target":15673479596198983994,"profile":9251013656241001069,"path":1168129189465224176,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/config-b92f78c0bf837ecf/dep-lib-config"}}],"rustflags":["-Zshare-generics=n"],"metadata":7797948686568424061,"config":2202906307356721367,"compile_kind":0}

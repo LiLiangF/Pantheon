@@ -61,7 +61,9 @@ name = "pantheon"
 version = "0.1.0"
 dependencies = [
  "config",
+ "hart_id",
  "klog",
+ "log",
 ]
 
 [[package]]

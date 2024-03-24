@@ -1,0 +1,1 @@
+{"rustc":15887206025166922214,"features":"[\"qemu-virt\"]","target":15673479596198983994,"profile":12321446146528634949,"path":1168129189465224176,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"release/.fingerprint/config-68e1875de84f9df8/dep-lib-config"}}],"rustflags":[],"metadata":7797948686568424061,"config":2202906307356721367,"compile_kind":0}

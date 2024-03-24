@@ -6,8 +6,6 @@
 .section .text.entry
 .globl _entry
 _entry:
-    # a0 = hart id
-    # pc = 0x80200000
     mv tp, a0
     la sp, stack0
     li a0, KSTACK_SIZ  # 64KiB
@@ -16,9 +14,6 @@ _entry:
     mul a0, a0, a1
     add sp, sp, a0       
 
-    # since the base addr is 0xffff_ffc0_8020_0000
-    # we need to activate pagetable here in case of absolute addressing
-    # satp: 8 << 60 | boot_pagetable
     la t0, boot_pagetable
     srli t0, t0, 12
     li t1, 8 << 60

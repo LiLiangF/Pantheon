@@ -25,8 +25,14 @@ $(KERNEL_BIN):kernel
 
 kernel:
 	@echo "build kernel..."
-	cargo build --release --target $(TARGET) 
-
+	mkdir -p .cargo
+	cp -rf cargo-config/* .cargo
+	cargo build $(CARGO_ARGS)
+	cp $(KERNEL_RAW)  $(KERNEL_SYM)
+	rust-strip --strip-debug --strip-symbol="" \
+		$(KERNEL_RAW) -o $(ROOT)/kernel-qemu
+	rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
+	rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
 
 env:
 	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)
@@ -38,4 +44,4 @@ build: env initproc  $(KERNEL_BIN)
 	@echo "FINISHED"
 
 initproc:
-	@cd ../crates/libd && cargo build --release
+	@cd ../lib/libd && cargo build --release

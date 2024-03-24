@@ -2,4 +2,4 @@
 target = "riscv64gc-unknown-none-elf"
 
 [target.riscv64gc-unknown-none-elf]
-rustflags = ["-Clink-args=-Tpantheon/crates/libd/src/linker1.ld"]
+rustflags = ["-Clink-args=-Tpantheon/lib/libd/src/linker1.ld"]

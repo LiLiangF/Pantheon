@@ -1,0 +1,11 @@
+[package]
+edition = "2021"
+name = "kmem"
+version = "0.1.0"
+
+[features]
+
+
+[dependencies]
+# Local crates
+# External crates

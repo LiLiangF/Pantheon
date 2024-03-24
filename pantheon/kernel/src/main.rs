@@ -23,6 +23,14 @@ use config::VIRT_ADDR_OFFSET;
 
 global_asm!(include_str!("entry.S"));
 
+const BANNER: &str = r#"
+     ____              __  __                        ____  _____
+    / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
+   / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
+  / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
+ /_/    \__,_/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
+ "#;
+
 #[no_mangle]
 pub fn fake_main() {
     unsafe {
@@ -36,21 +44,17 @@ pub fn fake_main() {
 
 #[no_mangle]
 pub fn rust_main(){
-    if hartid_init!() == 0
-    {   
+    // if hartid_init!() == 0
+    // {   
+        
+    // }else {
+    //     loop{}
+    // }
+        kmem::init_bss();
         klog::logger_init();
-        println!(
-            r#"
-     ____              __  __                        ____  _____
-    / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
-   / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
-  / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
- /_/    \__,_/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  "#
-        );
+        println!("{}",BANNER);
         println!("[kernel] Hello, world!");
         println!("[kernel] -------- hart {} start -------- ", hartid_init!());
         log::info!("Finish");
-    }else {
-        loop{}
-    }
 }
+

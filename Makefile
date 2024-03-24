@@ -10,7 +10,6 @@ export ROOTFS  ?= $(ROOT)/part/img/fat32.img
 export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 
 KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
-
 KERNEL_BIN := $(KERNEL_ELF).bin
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64

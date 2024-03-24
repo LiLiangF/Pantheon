@@ -34,6 +34,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kmem"
+version = "0.1.0"
+
+[[package]]
 name = "libd"
 version = "0.1.0"
 dependencies = [
@@ -63,6 +67,7 @@ dependencies = [
  "config",
  "hart_id",
  "klog",
+ "kmem",
  "log",
 ]
 

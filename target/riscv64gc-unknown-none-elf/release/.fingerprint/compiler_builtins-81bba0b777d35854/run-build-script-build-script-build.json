@@ -1,1 +1,0 @@
-{"rustc":15887206025166922214,"features":"","target":0,"profile":0,"path":0,"deps":[[12391765948917936735,"build_script_build",false,15302536034728923207]],"local":[{"RerunIfChanged":{"output":"riscv64gc-unknown-none-elf/release/build/compiler_builtins-81bba0b777d35854/output","paths":["build.rs"]}}],"rustflags":[],"metadata":0,"config":0,"compile_kind":0}

@@ -13,6 +13,7 @@ config = {path = "../lib/config", default-features = false}
 klog = {path = "../lib/klog"}
 kmem = {path = "../lib/kmem"}
 hart_id = {path = "../lib/hart_id"}
+kalloc = {path = "../lib/kalloc"}
 
 # External crates
 log = "0"

@@ -1,8 +1,6 @@
 #![cfg_attr(not(feature = "test"), no_std)]
-#![feature(alloc_error_handler)]
 
-pub use imp::Allocator;
-mod imp;
+pub mod imp;
 
 #[cfg(not(feature = "test"))]
 #[global_allocator]

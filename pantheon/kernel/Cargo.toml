@@ -14,9 +14,10 @@ klog = {path = "../lib/klog"}
 kmem = {path = "../lib/kmem"}
 hart_id = {path = "../lib/hart_id"}
 kalloc = {path = "../lib/kalloc"}
-virtio = {path = "../drivers/virtio"}
+
 
 # External crates
+log = "0"
 
 
 [build-dependencies]

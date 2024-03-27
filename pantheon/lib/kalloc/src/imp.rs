@@ -10,17 +10,14 @@ impl Allocator {
     pub const fn new() -> Self {
         Allocator(LockedHeap::empty())
     }
-
+    /// # Safety
+    ///
+    /// The function must be called only once during initialization
     pub unsafe fn init_heap(&self, start:usize ,len:usize) {
             self.0.lock().init(start, len);
     }
 }
 
-
-// #[alloc_error_handler]
-// pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
-//     panic!("Heap allocation error, layout = {:#x?}", layout);
-// }
 
 unsafe impl GlobalAlloc for Allocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {

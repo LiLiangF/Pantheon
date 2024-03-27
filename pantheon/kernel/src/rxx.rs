@@ -1,8 +1,39 @@
 #[cfg(not(feature = "test"))]
 use core::arch::asm;
 use core::panic::PanicInfo;
-
+use core::{
+    mem,
+    sync::atomic::{
+        AtomicBool,
+        Ordering::{Relaxed, Release},
+    },
+};
 use crate::klog::sbi::shutdown;
+use config::KERNEL_HEAP_SIZE;
+static mut KERNEL_HEAP: [u8; KERNEL_HEAP_SIZE] = [0; KERNEL_HEAP_SIZE];
+#[cfg(not(feature = "test"))]
+#[no_mangle]
+pub unsafe extern "C" fn global_init() {
+    use core::ptr;
+    static GLOBAL_INIT: AtomicBool = AtomicBool::new(false);
+    extern "C"{
+        static mut ekstack0: usize;
+        static mut ebss: usize;
+    }
+    if !GLOBAL_INIT.load(Relaxed) {
+        core::slice::from_raw_parts_mut(&mut ekstack0  , ebss - ekstack0)
+            .fill(0);
+    }
+    if !GLOBAL_INIT.load(Relaxed) {
+        // Init logger.
+        unsafe { klog::logger_init()};
+
+        // Init the kernel heap.
+        unsafe { kalloc::HEAP_ALLOCATOR.init_heap(KERNEL_HEAP.as_ptr() as usize ,KERNEL_HEAP_SIZE)};
+    }
+    
+}
+
 
 #[panic_handler]
 fn _panic(info: &PanicInfo) -> ! {

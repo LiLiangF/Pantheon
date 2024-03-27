@@ -10,3 +10,4 @@ test = []
 # Local crates
 # External crates
 virtio-drivers = "0.6.0"
+spin = "0"

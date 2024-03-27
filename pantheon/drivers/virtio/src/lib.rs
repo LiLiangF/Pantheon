@@ -1,3 +1,4 @@
+#![cfg_attr(not(feature = "test"), no_std)]
 mod virto_blk;
 pub mod virto_impl;
 

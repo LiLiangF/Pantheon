@@ -11,12 +11,6 @@ extern crate klog;
 
 
 #[macro_use]
-extern crate log;
-
-#[macro_use]
-extern crate alloc;
-
-#[macro_use]
 extern crate hart_id;
 
 use core::{
@@ -49,9 +43,6 @@ pub fn fake_main() {
     }
 }
 
-const KERNEL_HEAP_SIZE: usize = 4096 * 256; // 1M
-
-static mut KERNEL_HEAP: [u8; KERNEL_HEAP_SIZE] = [0; KERNEL_HEAP_SIZE];
 #[no_mangle]
 pub fn rust_main(){
     // if hartid_init!() == 0
@@ -60,18 +51,17 @@ pub fn rust_main(){
     // }else {
     //     loop{}
     // }
-        kmem::init_bss();
-        klog::logger_init();
         unsafe {
-            kalloc::HEAP_ALLOCATOR.init_heap(KERNEL_HEAP.as_ptr() as usize, KERNEL_HEAP_SIZE);
+            rxx::global_init();
         }
         // heap_test();
         println!("{}",BANNER);
         println!("[kernel] Hello, world!");
         println!("[kernel] -------- hart {} start -------- ", hartid_init!());
+        log::info!("Finish");
 }
 
-
-
-
-
+#[alloc_error_handler]
+pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
+    panic!("Heap allocation error, layout = {:#x?}", layout);
+}

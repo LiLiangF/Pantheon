@@ -34,13 +34,13 @@ kernel:
 	rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
 	rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
 
-env:
-	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)
-	 cargo install cargo-binutils
-	 rustup component add rust-src
-	 rustup component add llvm-tools-preview
+# env:
+# 	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)
+# 	 cargo install cargo-binutils
+# 	 rustup component add rust-src
+# 	 rustup component add llvm-tools-preview
 
-build: env initproc  $(KERNEL_BIN)
+build: initproc  $(KERNEL_BIN)
 	@echo "FINISHED"
 
 initproc:

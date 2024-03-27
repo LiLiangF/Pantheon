@@ -1,0 +1,12 @@
+[package]
+edition = "2021"
+name = "virtio"
+version = "0.1.0"
+
+[features]
+test = []
+
+[dependencies]
+# Local crates
+# External crates
+virtio-drivers = "0.6.0"

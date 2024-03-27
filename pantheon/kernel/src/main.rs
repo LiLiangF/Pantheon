@@ -9,6 +9,10 @@
 #[macro_use]
 extern crate klog;
 
+
+#[macro_use]
+extern crate log;
+
 #[macro_use]
 extern crate alloc;
 
@@ -61,11 +65,10 @@ pub fn rust_main(){
         unsafe {
             kalloc::HEAP_ALLOCATOR.init_heap(KERNEL_HEAP.as_ptr() as usize, KERNEL_HEAP_SIZE);
         }
-        heap_test();
+        // heap_test();
         println!("{}",BANNER);
         println!("[kernel] Hello, world!");
         println!("[kernel] -------- hart {} start -------- ", hartid_init!());
-        log::info!("Finish");
 }
 
 

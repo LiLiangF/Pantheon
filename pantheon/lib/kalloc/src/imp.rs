@@ -17,10 +17,10 @@ impl Allocator {
 }
 
 
-#[alloc_error_handler]
-pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
-    panic!("Heap allocation error, layout = {:#x?}", layout);
-}
+// #[alloc_error_handler]
+// pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
+//     panic!("Heap allocation error, layout = {:#x?}", layout);
+// }
 
 unsafe impl GlobalAlloc for Allocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {

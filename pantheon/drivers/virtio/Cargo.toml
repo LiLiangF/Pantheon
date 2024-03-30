@@ -8,6 +8,7 @@ test = []
 
 [dependencies]
 # Local crates
+config = {path = "../../lib/config"}
 # External crates
 virtio-drivers = "0.6.0"
 spin = "0"

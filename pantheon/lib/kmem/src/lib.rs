@@ -1,5 +1,7 @@
 #![cfg_attr(not(feature = "test"), no_std)]
 
+// mod frame;
+
 pub fn init_bss() {
     extern "C" {
         fn ekstack0();

@@ -6,7 +6,7 @@ mod qemu;
 pub use qemu::*;
 
 pub const RAM_START: usize = 0x8000_0000;
-pub const RAM_END: usize = RAM_START + 0x8800_0000;
+pub const RAM_END: usize = RAM_START + 0x800_0000;
 
 pub const VIRT_ADDR_OFFSET: usize = 0xffff_ffc0_0000_0000;
 

@@ -8,10 +8,10 @@ use virtio_drivers::{
     device::blk::VirtIOBlk,
     transport::mmio::{MmioTransport, VirtIOHeader},
 };
-
+use config::VIRT_ADDR_OFFSET;
 pub const BLOCK_SIZE: usize = 512;
 
-const VIRTIO0: usize = 0x10001000;
+const VIRTIO0: usize = 0x10001000 + VIRT_ADDR_OFFSET;
 
 pub struct VirtIOBlock(Mutex<VirtIOBlk<HalImpl, MmioTransport>>);
 

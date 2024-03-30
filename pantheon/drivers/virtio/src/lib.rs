@@ -1,4 +1,5 @@
 #![cfg_attr(not(feature = "test"), no_std)]
+#![feature(split_array)]
 mod virto_blk;
 pub mod virto_impl;
 

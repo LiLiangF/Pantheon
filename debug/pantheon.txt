@@ -81,7 +81,7 @@ ffffffc082227128 l     O .bss	0000000000000008 log::MAX_LOG_LEVEL_FILTER::h5fb63
 ffffffc080201074 l       .text	0000000000000000 .LBB0_35
 ffffffc082227000 l     O .bss	0000000000000120 kalloc::HEAP_ALLOCATOR::h3c71f1722265d23e
 ffffffc0802010ce l       .text	0000000000000000 .LBB0_36
-ffffffc080227000 l     O .bss	0000000002000000 pantheon::rxx::KERNEL_HEAP::hd92e0ff555170312
+ffffffc080227000 l     O .bss	0000000002000000 pantheon::rxx::KERNEL_HEAP::hfcdd596d275732fb
 ffffffc080201102 l       .text	0000000000000000 .LBB0_37
 ffffffc08020110e l       .text	0000000000000000 .LBB0_38
 ffffffc08020111a l       .text	0000000000000000 .LBB0_39
@@ -111,7 +111,7 @@ ffffffc080202296 l     F .text	000000000000001e _$LT$$RF$T$u20$as$u20$core..fmt.
 ffffffc080201302 l       .text	0000000000000000 .LBB1_9
 ffffffc080201b66 l     F .text	000000000000001e core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$::fmt::h6a3c50fa003e5343
 ffffffc080201316 l       .text	0000000000000000 .LBB1_10
-ffffffc08020269e l     F .text	0000000000000046 _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::hb43f985b762834cc
+ffffffc080202c6e l     F .text	0000000000000046 _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::hb13c28fc9e0a4747
 ffffffc08020132a l       .text	0000000000000000 .LBB1_11
 ffffffc080204038 l     O .rodata	0000000000000050 .Lanon.9a4c15fa4e9887ced503dff675b250f6.10
 ffffffc08020134e l       .text	0000000000000000 .LBB1_12
@@ -196,7 +196,7 @@ ffffffc0802044b8 l     O .rodata	0000000000000018 .Lanon.b2a903f511a1846a8ac6e93
 0000000000000000       F *UND*	0000000000000000 _$LT$klog..logger..SimpleLogger$u20$as$u20$log..Log$GT$::log::h7683ad06b3d24e42
 ffffffc08020251a l       .text	0000000000000000 .LBB29_16
 ffffffc08020252e l       .text	0000000000000000 .LBB29_17
-ffffffc080202904 l     F .text	000000000000002c _$LT$log..Level$u20$as$u20$core..fmt..Display$GT$::fmt::hdcd570d8b8ea9bad
+ffffffc0802028be l     F .text	000000000000002c _$LT$log..Level$u20$as$u20$core..fmt..Display$GT$::fmt::hdcd570d8b8ea9bad
 ffffffc080202542 l       .text	0000000000000000 .LBB29_18
 ffffffc080202556 l       .text	0000000000000000 .LBB29_19
 ffffffc08020256a l       .text	0000000000000000 .LBB29_20
@@ -226,59 +226,59 @@ ffffffc080204748 l     O .rodata	0000000000000018 .Lanon.7761ba2d14930b4170648c2
 0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_str::h5592df57ba864268
 0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_char::h9ae8aef52298bd2a
 0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_fmt::hc868e31192ef0b04
-ffffffc0802028e4 l       .text	0000000000000000 .LBB34_1
-ffffffc080202910 l       .text	0000000000000000 .LBB35_1
+ffffffc08020289e l       .text	0000000000000000 .LBB33_1
+ffffffc0802028ca l       .text	0000000000000000 .LBB34_1
 ffffffc080204908 l     O .rodata	0000000000000060 log::LOG_LEVEL_NAMES::heaed82199f665e66
 0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::enabled::h6fd3500d2aa78d34
 0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::log::ha40647d50c8dca72
 0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::flush::h52404a66873a87ae
 0000000000000000       F *UND*	0000000000000000 core::ptr::drop_in_place$LT$log..NopLogger$GT$::h01f4abd89c82f062
 0000000000000000       F *UND*	0000000000000000 _$LT$log..SetLoggerError$u20$as$u20$core..fmt..Debug$GT$::fmt::h07aec30e2f780abd
-ffffffc080202994 l       .text	0000000000000000 .LBB40_9
+ffffffc08020294e l       .text	0000000000000000 .LBB39_9
 ffffffc080204968 l     O .rodata	000000000000000e .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.46
-ffffffc0802029b0 l       .text	0000000000000000 .LBB40_10
+ffffffc08020296a l       .text	0000000000000000 .LBB39_10
 ffffffc080204178 l     O .rodata	0000000000000001 .Lanon.6692abc6606f3d297fc0790d38f8f707.41
-ffffffc0802029c2 l       .text	0000000000000000 .LBB40_11
+ffffffc08020297c l       .text	0000000000000000 .LBB39_11
 ffffffc080204976 l     O .rodata	0000000000000002 .Lanon.d18c80c791f3ccbefebe22633d9ec395.0
-ffffffc0802029dc l       .text	0000000000000000 .LBB40_12
+ffffffc080202996 l       .text	0000000000000000 .LBB39_12
 ffffffc080204176 l     O .rodata	0000000000000002 .Lanon.6692abc6606f3d297fc0790d38f8f707.40
-ffffffc080202a34 l       .text	0000000000000000 .LBB40_13
+ffffffc0802029ee l       .text	0000000000000000 .LBB39_13
 ffffffc0802042a8 l     O .rodata	0000000000000030 .Lanon.ec8d314aadd45cf7c7d120808ddda557.3
-ffffffc080202a40 l       .text	0000000000000000 .LBB40_14
-ffffffc080202a58 l       .text	0000000000000000 .LBB40_15
+ffffffc0802029fa l       .text	0000000000000000 .LBB39_14
+ffffffc080202a12 l       .text	0000000000000000 .LBB39_15
 ffffffc080204174 l     O .rodata	0000000000000002 .Lanon.6692abc6606f3d297fc0790d38f8f707.32
-ffffffc080202a72 l       .text	0000000000000000 .LBB40_16
+ffffffc080202a2c l       .text	0000000000000000 .LBB39_16
 ffffffc080204179 l     O .rodata	0000000000000001 .Lanon.6692abc6606f3d297fc0790d38f8f707.43
-ffffffc080202aa6 l       .text	0000000000000000 .Lpcrel_hi2
-ffffffc080202ad0 l       .text	0000000000000000 .LBB42_10
+ffffffc080202a60 l       .text	0000000000000000 .Lpcrel_hi2
+ffffffc080202a8a l       .text	0000000000000000 .LBB41_10
 ffffffc080204ae8 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.4
-ffffffc080202adc l       .text	0000000000000000 .LBB42_11
-ffffffc080202af0 l       .text	0000000000000000 .LBB42_12
+ffffffc080202a96 l       .text	0000000000000000 .LBB41_11
+ffffffc080202aaa l       .text	0000000000000000 .LBB41_12
 ffffffc080204980 l     O .rodata	0000000000000020 .Lanon.ba681840e77a08800c238758a9292622.2
-ffffffc080202b14 l       .text	0000000000000000 .LBB42_13
-ffffffc080202b34 l       .text	0000000000000000 .LBB42_14
+ffffffc080202ace l       .text	0000000000000000 .LBB41_13
+ffffffc080202aee l       .text	0000000000000000 .LBB41_14
 ffffffc080204b10 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.6
-ffffffc080202b48 l       .text	0000000000000000 .LBB42_15
-ffffffc080202b58 l       .text	0000000000000000 .LBB42_16
-ffffffc080202b86 l       .text	0000000000000000 .LBB42_17
-ffffffc080202b9a l       .text	0000000000000000 .LBB42_18
+ffffffc080202b02 l       .text	0000000000000000 .LBB41_15
+ffffffc080202b12 l       .text	0000000000000000 .LBB41_16
+ffffffc080202b40 l       .text	0000000000000000 .LBB41_17
+ffffffc080202b54 l       .text	0000000000000000 .LBB41_18
 ffffffc080204b48 l     O .rodata	0000000000000020 .Lanon.ba681840e77a08800c238758a9292622.9
-ffffffc080202bba l       .text	0000000000000000 .LBB42_19
-ffffffc080202bd4 l       .text	0000000000000000 .LBB42_20
-ffffffc080202be2 l       .text	0000000000000000 .LBB42_21
-ffffffc080202bf6 l       .text	0000000000000000 .LBB42_22
+ffffffc080202b74 l       .text	0000000000000000 .LBB41_19
+ffffffc080202b8e l       .text	0000000000000000 .LBB41_20
+ffffffc080202b9c l       .text	0000000000000000 .LBB41_21
+ffffffc080202bb0 l       .text	0000000000000000 .LBB41_22
 ffffffc0802048b8 l     O .rodata	0000000000000038 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.2
-ffffffc080202bfe l       .text	0000000000000000 .LBB42_23
+ffffffc080202bb8 l       .text	0000000000000000 .LBB41_23
 ffffffc080204968 l     O .rodata	0000000000000000 log::logger::NOP::h0ce0a6147f3e2612
-ffffffc080202c08 l       .text	0000000000000000 .LBB42_24
-ffffffc080202c1a l       .text	0000000000000000 .LBB42_25
-ffffffc080202c2c l       .text	0000000000000000 .LBB42_26
+ffffffc080202bc2 l       .text	0000000000000000 .LBB41_24
+ffffffc080202bd4 l       .text	0000000000000000 .LBB41_25
+ffffffc080202be6 l       .text	0000000000000000 .LBB41_26
 ffffffc080204b70 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.11
-ffffffc080202c5a l       .text	0000000000000000 .LBB42_27
+ffffffc080202c14 l       .text	0000000000000000 .LBB41_27
 ffffffc080204b88 l     O .rodata	000000000000001b .Lanon.ba681840e77a08800c238758a9292622.13
-ffffffc080202c8e l       .text	0000000000000000 .LBB42_28
-ffffffc080202c96 l       .text	0000000000000000 .LBB42_29
-ffffffc080202c9e l       .text	0000000000000000 .LBB42_30
+ffffffc080202c48 l       .text	0000000000000000 .LBB41_28
+ffffffc080202c50 l       .text	0000000000000000 .LBB41_29
+ffffffc080202c58 l       .text	0000000000000000 .LBB41_30
 ffffffc080204000 l     O .rodata	000000000000000e .Lanon.9a4c15fa4e9887ced503dff675b250f6.0
 ffffffc08020400e l     O .rodata	000000000000001a .Lanon.9a4c15fa4e9887ced503dff675b250f6.5
 ffffffc080204028 l     O .rodata	000000000000000d .Lanon.9a4c15fa4e9887ced503dff675b250f6.7
@@ -314,9 +314,9 @@ ffffffc080204b20 l     O .rodata	0000000000000017 .Lanon.ba681840e77a08800c23875
 ffffffc080204b37 l     O .rodata	0000000000000011 .Lanon.ba681840e77a08800c238758a9292622.8
 ffffffc080204b68 l     O .rodata	0000000000000006 .Lanon.ba681840e77a08800c238758a9292622.10
 ffffffc080204ba8 l       .dynamic	0000000000000000 .hidden _DYNAMIC
-ffffffc080202a98 g     F .text	0000000000000022 fake_main
+ffffffc080202a52 g     F .text	0000000000000022 fake_main
 ffffffc080201000 g     F .text	000000000000028a global_init
-ffffffc080202aba g     F .text	00000000000001fa rust_main
+ffffffc080202a74 g     F .text	00000000000001fa rust_main
 ffffffc080200000 g       .text	0000000000000000 _entry
 ffffffc080207000 g       .bss	0000000000000000 stack0
 ffffffc082228000 g       .bss	0000000000000000 ebss
@@ -348,11 +348,11 @@ ffffffc0802060a8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfdd8a
 ffffffc0802060b0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfdb68
 ffffffc0802060b8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfdb52
 ffffffc0802060c0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd9da
-ffffffc0802060c8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd91c
-ffffffc0802060d0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd88a
-ffffffc0802060d8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd74e
-ffffffc0802060e0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6d0
-ffffffc0802060e8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6be
-ffffffc0802060f0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6ae
-ffffffc0802060f8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd69e
-ffffffc080206100 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd68e
+ffffffc0802060c8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd962
+ffffffc0802060d0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd8d0
+ffffffc0802060d8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd794
+ffffffc0802060e0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd716
+ffffffc0802060e8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd704
+ffffffc0802060f0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6f4
+ffffffc0802060f8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6e4
+ffffffc080206100 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd6d4

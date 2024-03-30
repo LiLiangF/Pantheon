@@ -4,8 +4,10 @@ name = "kmem"
 version = "0.1.0"
 
 [features]
-
+test = []
 
 [dependencies]
 # Local crates
+config = {path = "../config", default-features = false}
 # External crates
+spin = "0"

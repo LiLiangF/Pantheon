@@ -1,7 +1,5 @@
 //! The examples provided by virtio_drivers serve as references for implementation.
 //! [reference](https://github.com/rcore-os/virtio-drivers/tree/master/examples/riscv)
-#![no_std]
-#![feature(split_array)]
 use core::ptr::NonNull;
 // use lazy_static::lazy_static;
 use virtio_drivers::{BufferDirection, Hal, PhysAddr};

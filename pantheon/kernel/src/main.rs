@@ -13,12 +13,18 @@ extern crate klog;
 #[macro_use]
 extern crate hart_id;
 
+extern crate alloc;
+
 use core::{
     arch::{asm, global_asm},
     slice,
 };
 
 mod rxx;
+
+mod process;
+
+mod processor;
 
 use config::VIRT_ADDR_OFFSET;
 

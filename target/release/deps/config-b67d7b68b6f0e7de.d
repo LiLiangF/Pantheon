@@ -1,0 +1,8 @@
+/home/kawaii/WorkSpace/Pantheon/target/release/deps/config-b67d7b68b6f0e7de.rmeta: pantheon/lib/config/src/lib.rs pantheon/lib/config/src/qemu-virt.rs
+
+/home/kawaii/WorkSpace/Pantheon/target/release/deps/libconfig-b67d7b68b6f0e7de.rlib: pantheon/lib/config/src/lib.rs pantheon/lib/config/src/qemu-virt.rs
+
+/home/kawaii/WorkSpace/Pantheon/target/release/deps/config-b67d7b68b6f0e7de.d: pantheon/lib/config/src/lib.rs pantheon/lib/config/src/qemu-virt.rs
+
+pantheon/lib/config/src/lib.rs:
+pantheon/lib/config/src/qemu-virt.rs:

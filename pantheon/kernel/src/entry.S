@@ -6,7 +6,7 @@
 .section .text.entry
 .globl _entry
 _entry:
-    mv tp, a0
+    # mv tp, a0
     la sp, stack0
     li a0, KSTACK_SIZ  # 64KiB
 

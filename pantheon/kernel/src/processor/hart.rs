@@ -8,7 +8,6 @@ use crate::{
     config::{mm::PAGE_SIZE, processor::HART_NUM},
     mm::{PageTable, KERNEL_SPACE},
     process::thread::Thread,
-    stack_trace,
 };
 
 use super::context::{EnvContext, KernelTaskContext, LocalContext};

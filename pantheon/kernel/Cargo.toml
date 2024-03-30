@@ -15,12 +15,16 @@ kmem = {path = "../lib/kmem"}
 hart_id = {path = "../lib/hart_id"}
 kalloc = {path = "../lib/kalloc"}
 # virtio = {path = "../drivers/virtio"}
+# trap = {path = "../lib/trap"}
+ktime = {path = "../lib/ktime"}
+debug = {path = "../lib/debug"}
+executor = {path = "../lib/executor"}
 
 # External crates
 log = "0"
 spin = "0"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
-
-
+riscv = "0"
+bitflags = "1.2.1"
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}

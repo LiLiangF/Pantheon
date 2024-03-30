@@ -51,7 +51,7 @@ impl<F: Future + Send + 'static> UserTaskFuture<F> {
             page_table: thread.process.inner.lock().memory_set.page_table.clone(),
             env: EnvContext::new(),
         };
-        task_ctx.env.stack_tracker = Some(StackTracker::new());
+        // task_ctx.env.stack_tracker = Some(StackTracker::new());
         let task_ctx = Box::new(task_ctx);
         let local_ctx = LocalContext::TaskContext(task_ctx);
         Self {

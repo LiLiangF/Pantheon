@@ -1,7 +1,7 @@
 use crate::{
-    mm::user_check::UserCheck, process::INITPROC, processor::current_process, signal::Signal,
-    stack_trace,
+    mm::user_check::UserCheck, process::INITPROC, processor::current_process,
 };
+use crate::process::signal;
 use alloc::{sync::Arc, vec::Vec};
 use log::{debug, error, info, warn};
 

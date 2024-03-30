@@ -15,7 +15,6 @@
  use crate::{
      process::thread::exit::handle_exit,
      processor::{current_process, current_task},
-     stack_trace,
      trap::{self, TrapContext},
  };
  

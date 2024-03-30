@@ -1,12 +1,17 @@
 //!Implementation of [`PidAllocator`]
-use crate::mm::RecycleAllocator;
-use crate::sync::mutex::SpinNoIrqLock;
+use kalloc::recyclealloc::RecycleAllocator;
+// use crate::sync::mutex::SpinNoIrqLock;
 use lazy_static::*;
 use log::debug;
+use spin::Mutex;
 
+// lazy_static! {
+//     pub static ref PID_ALLOCATOR: SpinNoIrqLock<RecycleAllocator> =
+//         SpinNoIrqLock::new(RecycleAllocator::new(1));
+// }
 lazy_static! {
-    pub static ref PID_ALLOCATOR: SpinNoIrqLock<RecycleAllocator> =
-        SpinNoIrqLock::new(RecycleAllocator::new(1));
+    pub static ref PID_ALLOCATOR: Mutex<RecycleAllocator> =
+        Mutex::new(RecycleAllocator::new(1));
 }
 ///Bind pid lifetime to `PidHandle`
 pub struct PidHandle(pub usize);

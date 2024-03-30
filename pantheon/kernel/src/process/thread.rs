@@ -9,8 +9,8 @@
  use self::thread_state::{ThreadState, ThreadStateAtomic};
  
  use super::Process;
- use crate::executor;
- use crate::signal::SignalContext;
+ use executor;
+ use super::signal::SignalContext;
  use crate::trap::TrapContext;
  use alloc::sync::Arc;
  use core::cell::UnsafeCell;

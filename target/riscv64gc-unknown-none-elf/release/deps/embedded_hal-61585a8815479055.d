@@ -1,0 +1,15 @@
+/home/kawaii/WorkSpace/Pantheon/target/riscv64gc-unknown-none-elf/release/deps/embedded_hal-61585a8815479055.rmeta: /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/lib.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/delay.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/digital.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/pwm.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/../README.md /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c-shared-bus.svg /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi-shared-bus.svg
+
+/home/kawaii/WorkSpace/Pantheon/target/riscv64gc-unknown-none-elf/release/deps/libembedded_hal-61585a8815479055.rlib: /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/lib.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/delay.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/digital.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/pwm.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/../README.md /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c-shared-bus.svg /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi-shared-bus.svg
+
+/home/kawaii/WorkSpace/Pantheon/target/riscv64gc-unknown-none-elf/release/deps/embedded_hal-61585a8815479055.d: /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/lib.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/delay.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/digital.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/pwm.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi.rs /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/../README.md /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c-shared-bus.svg /home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi-shared-bus.svg
+
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/lib.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/delay.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/digital.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/pwm.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi.rs:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/../README.md:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/i2c-shared-bus.svg:
+/home/kawaii/WorkSpace/Pantheon/part/vendor/embedded-hal-1.0.0/src/spi-shared-bus.svg:

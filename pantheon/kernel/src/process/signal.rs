@@ -1,60 +1,9 @@
 use crate::trap::UserContext;
-
-use super::SigSet;
-
-pub struct SignalContext {
-    pub blocked_sigs: SigSet,
-    pub user_context: UserContext,
-}
-
-use log::debug;
-
-use crate::{process::thread::exit_and_terminate_all_threads, stack_trace};
-
-pub fn term_sig_handler(signo: usize) {
-    stack_trace!();
-    debug!("term sig handler, sig {}", signo);
-    // TODO: not sure what the exit code should be here
-    exit_and_terminate_all_threads(-1);
-}
-
-pub fn ign_sig_handler(signo: usize) {
-    stack_trace!();
-    debug!("ignore this sig {}", signo);
-}
-
-pub fn core_sig_handler(signo: usize) {
-    stack_trace!();
-    debug!("core sig handler, sig {}", signo);
-    // TODO: not sure what the exit code should be here
-    exit_and_terminate_all_threads(-1);
-    // TODO: add core dump ?
-}
-
-pub fn stop_sig_handler(signo: usize) {
-    // TODO: add process `stop` state
-    todo!()
-}
-
-pub fn cont_sig_handler(signo: usize) {
-    // TODO: implement here when finishing `stop_sig_handler`
-    todo!()
-}
-
-pub fn default_sig_handler(signo: usize) {
-    // Nothing to do here
-    stack_trace!();
-    debug!("default handler for this sig {}", signo);
-}
-
 use alloc::collections::VecDeque;
-use log::debug;
 
 use crate::{
     config::signal::SIG_NUM,
     processor::{current_process, current_task, current_trap_cx},
-    signal::signal_handler::default_sig_handler,
-    trap::UserContext,
 };
 
 
@@ -137,8 +86,6 @@ pub struct SigAction {
     // pub sa_sigaction: usize,
     pub sa_restorer: usize,
     pub sa_mask: [SigSet; 1],
-    // pub sa_mask: [SigSet; 2],
-    // pub sa_restorer: fn(),
 }
 
 impl SigAction {
@@ -262,3 +209,49 @@ impl SigQueue {
         });
     }
 }
+
+pub struct SignalContext {
+    pub blocked_sigs: SigSet,
+    pub user_context: UserContext,
+}
+
+use log::debug;
+
+use crate::process::thread::exit_and_terminate_all_threads;
+
+pub fn term_sig_handler(signo: usize) {
+    stack_trace!();
+    debug!("term sig handler, sig {}", signo);
+    // TODO: not sure what the exit code should be here
+    exit_and_terminate_all_threads(-1);
+}
+
+pub fn ign_sig_handler(signo: usize) {
+    stack_trace!();
+    debug!("ignore this sig {}", signo);
+}
+
+pub fn core_sig_handler(signo: usize) {
+    stack_trace!();
+    debug!("core sig handler, sig {}", signo);
+    // TODO: not sure what the exit code should be here
+    exit_and_terminate_all_threads(-1);
+    // TODO: add core dump ?
+}
+
+pub fn stop_sig_handler(signo: usize) {
+    // TODO: add process `stop` state
+    todo!()
+}
+
+pub fn cont_sig_handler(signo: usize) {
+    // TODO: implement here when finishing `stop_sig_handler`
+    todo!()
+}
+
+pub fn default_sig_handler(signo: usize) {
+    // Nothing to do here
+    stack_trace!();
+    debug!("default handler for this sig {}", signo);
+}
+

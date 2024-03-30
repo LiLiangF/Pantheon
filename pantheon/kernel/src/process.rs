@@ -3,25 +3,25 @@ mod aux;
 mod manager;
 mod pid;
 pub mod thread;
-mod signal;
+pub mod signal;
+use spin::Mutex;
 // #[allow(clippy::module_inception)]
 // mod task;
 
 use crate::{
     config::{mm::USER_STACK_SIZE, process::CLONE_STACK_SIZE},
     fs::FdTable,
-    loader::get_app_data_by_name,
+    // loader::get_app_data_by_name,
     mm::{user_check::UserCheck, MemorySet, RecycleAllocator},
     process::{
         aux::{AuxHeader, AT_EXECFN, AT_NULL, AT_RANDOM},
         thread::terminate_all_threads_except_main,
     },
     processor::{current_process, current_task, hart::local_hart, SumGuard},
-    self::signal::{SigHandlerManager, SigInfo, SigQueue},
-    // stack_trace,
-    sync::{mutex::SpinNoIrqLock, CondVar},
+    process::signal::{SigHandlerManager, SigInfo, SigQueue},
+    // sync::{mutex::Mutex, CondVar},
     trap::TrapContext,
-    utils::error::{GeneralRet, SyscallRet},
+    // utils::error::{GeneralRet, SyscallRet},
 };
 use alloc::{
     collections::BTreeMap,
@@ -69,22 +69,22 @@ pub struct ProcessInner {
     // pub threads: BTreeMap<usize, Weak<Thread>>,
     // pub futex_queue: FutexQueue, // futex_queue
     /// Signal handlers for every signal
-    pub sig_handler: Arc<SpinNoIrqLock<SigHandlerManager>>,
+    pub sig_handler: Arc<Mutex<SigHandlerManager>>,
     //Pending sigs that wait for the prcoess to handle
     pub pending_sigs: SigQueue,
     /// UStack base of all threads(the lowest bound)
     pub ustack_base: usize,
-    /// Addr -> Condvar map
-    pub addr_to_condvar_map: BTreeMap<usize, CondVar>,
+    // Addr -> Condvar map
+    // pub addr_to_condvar_map: BTreeMap<usize, CondVar>,
     /// Exit code of the current process
     /// Note that we may need to put this member in every thread
     pub exit_code: i8,
     /// Current Work Directory
     /// Maybe change to Dentry later.
     pub cwd: String,
-    // /// Process Resource
+    //  Process Resource
     // pub rlimit: RLimit,
-    /// REAL, VIRTUAL, PROF timer
+    // REAL, VIRTUAL, PROF timer
     // pub timers: [ITimerval; 3],
 }
 
@@ -98,19 +98,18 @@ pub struct Process {
     /// immutable
     pid: PidHandle,
     /// mutable
-    inner: SpinNoIrqLock<ProcessInner>,
+    inner: Mutex<ProcessInner>,
 }
 
 impl Process {
-    ///
-    // pub fn alloc_tid(&self) -> TidHandle {
-    //     TidHandle(self.inner.lock().tid_allocator.alloc())
-    // }
+    pub fn alloc_tid(&self) -> TidHandle {
+        TidHandle(self.inner.lock().tid_allocator.alloc())
+    }
 
-    // ///
-    // pub fn dealloc_tid(&self, tid: usize) {
-    //     self.inner.lock().tid_allocator.dealloc(tid);
-    // }
+    ///
+    pub fn dealloc_tid(&self, tid: usize) {
+        self.inner.lock().tid_allocator.dealloc(tid);
+    }
 
     /// Main thread's trap context
     // pub fn trap_context_main(&self) -> &mut TrapContext {
@@ -118,10 +117,10 @@ impl Process {
     //     assert!(inner.thread_count() > 0);
     //     unsafe { (*inner.threads[0].as_ptr()).trap_context_mut() }
     // }
-    pub fn main_thread(&self) -> Option<Weak<Thread>> {
-        stack_trace!();
-        self.inner.lock().threads.get(&self.pid()).cloned()
-    }
+    // pub fn main_thread(&self) -> Option<Weak<Thread>> {
+    //     stack_trace!();
+    //     self.inner.lock().threads.get(&self.pid()).cloned()
+    // }
     /// Get the process's pid
     pub fn pid(&self) -> usize {
         self.pid.0
@@ -137,20 +136,20 @@ impl Process {
         self.inner.lock().is_zombie
     }
 
-    ///
-    // pub fn set_zombie(&self) {
-    //     self.inner.lock().is_zombie = true;
-    // }
+    //
+    pub fn set_zombie(&self) {
+        self.inner.lock().is_zombie = true;
+    }
 
     ///
     pub fn exit_code(&self) -> i8 {
         self.inner.lock().exit_code
     }
 
-    ///
-    // pub fn set_exit_code(&self, exit_code: i8) {
-    //     self.inner.lock().exit_code = exit_code;
-    // }
+    //
+    pub fn set_exit_code(&self, exit_code: i8) {
+        self.inner.lock().exit_code = exit_code;
+    }
 
     ///
     pub fn alloc_fd(&self) -> usize {
@@ -162,43 +161,43 @@ impl Process {
         self.inner.lock().pending_sigs.sig_queue.push_back(sig_info);
     }
 
-        /// Send signal to this process
-    pub fn recv_signal(&self, signo: Signal) -> GeneralRet<()> {
-        stack_trace!();
-        if signo == 0 {
-            return Err(SyscallErr::EINVAL);
-        }
-        log::info!(
-            "[Process:recv_signal] proc {} recv signo {}",
-            self.pid(),
-            signo
-        );
-        self.inner_handler(|proc| {
-            for (_, thread) in proc.threads.iter() {
-                if let Some(thread) = thread.upgrade() {
-                    thread.recv_signal(signo)
-                }
-            }
-        });
-        Ok(())
-    }
+        // Send signal to this process
+    // pub fn recv_signal(&self, signo: Signal) -> GeneralRet<()> {
+    //     stack_trace!();
+    //     if signo == 0 {
+    //         return Err(SyscallErr::EINVAL);
+    //     }
+    //     log::info!(
+    //         "[Process:recv_signal] proc {} recv signo {}",
+    //         self.pid(),
+    //         signo
+    //     );
+    //     self.inner_handler(|proc| {
+    //         for (_, thread) in proc.threads.iter() {
+    //             if let Some(thread) = thread.upgrade() {
+    //                 thread.recv_signal(signo)
+    //             }
+    //         }
+    //     });
+    //     Ok(())
+    // }
 
-    /// Set sigaction for all threads in this process
-    pub fn set_sigaction(&self, signo: Signal, sigaction: KSigAction) -> GeneralRet<()> {
-        stack_trace!();
-        self.inner_handler(|proc| {
-            for (_, thread) in proc.threads.iter() {
-                if let Some(thread) = thread.upgrade() {
-                    thread
-                        .sig_queue
-                        .lock()
-                        .sig_handlers
-                        .set_sigaction(signo, sigaction)
-                }
-            }
-        });
-        Ok(())
-    }
+    // Set sigaction for all threads in this process
+    // pub fn set_sigaction(&self, signo: Signal, sigaction: KSigAction) -> GeneralRet<()> {
+    //     stack_trace!();
+    //     self.inner_handler(|proc| {
+    //         for (_, thread) in proc.threads.iter() {
+    //             if let Some(thread) = thread.upgrade() {
+    //                 thread
+    //                     .sig_queue
+    //                     .lock()
+    //                     .sig_handlers
+    //                     .set_sigaction(signo, sigaction)
+    //             }
+    //         }
+    //     });
+    //     Ok(())
+    // }
 }
 
 impl Drop for Process {
@@ -227,7 +226,7 @@ impl Process {
         let pid_handle = pid_alloc();
         let process = Arc::new(Self {
             pid: pid_handle,
-            inner: SpinNoIrqLock::new(ProcessInner {
+            inner: Mutex::new(ProcessInner {
                 is_zombie: false,
                 memory_set,
                 parent: None,
@@ -235,10 +234,10 @@ impl Process {
                 fd_table: FdTable::new(),
                 tid_allocator: RecycleAllocator::new(0),
                 threads: Vec::new(),
-                sig_handler: Arc::new(SpinNoIrqLock::new(SigHandlerManager::new())),
+                sig_handler: Arc::new(Mutex::new(SigHandlerManager::new())),
                 pending_sigs: SigQueue::new(),
                 ustack_base: user_sp_base,
-                addr_to_condvar_map: BTreeMap::new(),
+                // addr_to_condvar_map: BTreeMap::new(),
                 exit_code: 0,
                 cwd: String::from("/"),
             }),
@@ -537,7 +536,7 @@ impl Process {
             // create child process pcb
             let child = Arc::new(Self {
                 pid,
-                inner: SpinNoIrqLock::new(ProcessInner {
+                inner: Mutex::new(ProcessInner {
                     is_zombie: false,
                     memory_set,
                     parent: Some(Arc::downgrade(self)),
@@ -545,10 +544,10 @@ impl Process {
                     fd_table: FdTable::from_another(&parent_inner.fd_table),
                     tid_allocator: RecycleAllocator::new(0),
                     threads: Vec::new(),
-                    sig_handler: Arc::new(SpinNoIrqLock::new(SigHandlerManager::new())),
+                    sig_handler: Arc::new(Mutex::new(SigHandlerManager::new())),
                     pending_sigs: SigQueue::new(),
                     ustack_base: parent_inner.ustack_base,
-                    addr_to_condvar_map: BTreeMap::new(),
+                    // addr_to_condvar_map: BTreeMap::new(),
                     exit_code: 0,
                     cwd: parent_inner.cwd.clone(),
                 }),

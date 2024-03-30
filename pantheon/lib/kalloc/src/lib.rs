@@ -1,7 +1,7 @@
 #![cfg_attr(not(feature = "test"), no_std)]
 
 pub mod imp;
-
+pub mod recyclealloc;
 #[cfg(not(feature = "test"))]
 #[global_allocator]
 pub static HEAP_ALLOCATOR: imp::Allocator= imp::Allocator::new();

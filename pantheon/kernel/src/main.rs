@@ -5,6 +5,7 @@
 #![feature(alloc_error_handler)]
 #![feature(slice_from_ptr_range)]
 #![feature(error_in_core)]
+#![feature(sync_unsafe_cell)]
 
 #[macro_use]
 extern crate klog;
@@ -13,16 +14,24 @@ extern crate klog;
 #[macro_use]
 extern crate hart_id;
 
+#[macro_use]
+extern crate debug;
+
+#[macro_use]
+extern crate bitflags;
+
 extern crate alloc;
 
 use core::{
     arch::{asm, global_asm},
-    slice,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
 };
 
 mod rxx;
-
+mod trace;
 mod process;
+mod trap;
 
 mod processor;
 
@@ -39,24 +48,24 @@ const BANNER: &str = r#"
  "#;
 
 #[no_mangle]
-pub fn fake_main() {
+pub fn fake_main(hart_id: usize) {
     unsafe {
         asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
         asm!("la t0, rust_main");
         asm!("add t0, t0, {}", in(reg) VIRT_ADDR_OFFSET);
-        //asm!("mv a0, {}", in(reg) hart_id);
+        asm!("mv a0, {}", in(reg) hart_id);
         asm!("jalr zero, 0(t0)");
     }
 }
 
+static FIRST_HART: AtomicBool = AtomicBool::new(true);
+static INIT_FINISHED: AtomicBool = AtomicBool::new(false);
 #[no_mangle]
-pub fn rust_main(){
-    // if hartid_init!() == 0
-    // {   
-        
-    // }else {
-    //     loop{}
-    // }
+pub fn rust_main(hart_id: usize){
+    if FIRST_HART
+    .compare_exchange(true, false, Ordering::SeqCst, Ordering::SeqCst)
+    .is_ok()
+    {
         unsafe {
             rxx::global_init();
         }
@@ -65,6 +74,12 @@ pub fn rust_main(){
         println!("[kernel] Hello, world!");
         println!("[kernel] -------- hart {} start -------- ", hartid_init!());
         log::info!("Finish");
+        trap::init();
+        executor::init();
+        INIT_FINISHED.store(true, Ordering::SeqCst);
+        trap::enable_timer_interrupt();
+        ktime::set_next_trigger();
+    }
 }
 
 #[alloc_error_handler]

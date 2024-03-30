@@ -5,3 +5,7 @@ pub mod logger;
 pub mod sbi;
 
 pub use self::logger::init as logger_init;
+
+pub fn set_timer(timer: usize) {
+    sbi::set_timer(timer);
+}

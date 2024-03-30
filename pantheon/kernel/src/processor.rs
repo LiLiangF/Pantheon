@@ -1,6 +1,6 @@
-mod context;
-mod hart;
-mod env;
+pub mod context;
+pub mod hart;
+pub mod env;
 
 use crate::{
     process::{thread::Thread, Process},
@@ -11,9 +11,6 @@ use crate::{
 pub use self::hart::{local_hart, HARTS};
 
 use self::context::EnvContext;
-pub mod context;
-pub mod env;
-pub mod hart;
 
 use alloc::sync::Arc;
 pub use env::SumGuard;
@@ -43,9 +40,9 @@ pub fn hart_idle_now() -> bool {
 }
 
 pub fn init() {
-    unsafe {
-        for hart in HARTS.iter_mut() {
-            hart.env().stack_tracker = Some(StackTracker::new());
-        }
-    }
+    // unsafe {
+    //     for hart in HARTS.iter_mut() {
+    //         hart.env().stack_tracker = Some(StackTracker::new());
+    //     }
+    // }
 }

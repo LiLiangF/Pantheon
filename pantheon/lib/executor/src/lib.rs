@@ -1,16 +1,18 @@
+#![cfg_attr(not(test), no_std)]
 extern crate alloc;
 use alloc::collections::VecDeque;
 use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use core::future::Future;
-use crate::sync::mutex::SpinNoIrqLock;
+use spin::Mutex;
+// use crate::sync::mutex::SpinNoIrqLock;
 struct TaskQueue {
-    queue: SpinNoIrqLock<Option<VecDeque<Runnable>>>,
+    queue: Mutex<Option<VecDeque<Runnable>>>,
 }
 
 impl TaskQueue {
     pub const fn new() -> Self {
         Self {
-            queue: SpinNoIrqLock::new(None),
+            queue: Mutex::new(None),
         }
     }
     pub fn init(&self) {

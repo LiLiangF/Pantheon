@@ -1,8 +1,0 @@
-[package]
-edition = "2021"
-name = "hart_id"
-version = "0.1.0"
-
-[features]
-
-[dependencies]

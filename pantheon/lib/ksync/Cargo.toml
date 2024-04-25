@@ -1,0 +1,16 @@
+[package]
+name = "ksync"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+test = []
+
+[dependencies]
+# Local crates
+utlis = {path = "../utlis"}
+hart = {path = "../hart"}
+# External crates
+kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
+spin = "0"
+log = "0"

@@ -1,54 +1,45 @@
+#![allow(warnings)]
 use core::{
     alloc::{GlobalAlloc, Layout},
-    ptr::{self, NonNull},
+    ptr::NonNull,
 };
-use buddy_system_allocator::LockedHeap;
 
-pub struct Allocator(LockedHeap<32>);
+use buddy_system_allocator::Heap;
+use config::KERNEL_HEAP_SIZE;
+use ksync::mutex::SpinMutex;
 
-impl Allocator {
-    pub const fn new() -> Self {
-        Allocator(LockedHeap::empty())
-    }
-    /// # Safety
-    ///
-    /// The function must be called only once during initialization
-    pub unsafe fn init_heap(&self, start:usize ,len:usize) {
-            self.0.lock().init(start, len);
+#[global_allocator]
+static HEAP_ALLOCATOR: GlobalHeap = GlobalHeap::empty();
+
+struct GlobalHeap(SpinMutex<Heap<32>>);
+
+impl GlobalHeap {
+    const fn empty() -> Self {
+        Self(SpinMutex::new(Heap::empty()))
     }
 }
-
-
-unsafe impl GlobalAlloc for Allocator {
+unsafe impl GlobalAlloc for GlobalHeap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let res = self.0.lock().alloc(layout);
-        res.map_or(ptr::null_mut(), NonNull::as_ptr)
+        self.0
+            .lock()
+            .alloc(layout)
+            .ok()
+            .map_or(0 as *mut u8, |allocation| allocation.as_ptr())
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        if let Some(ptr) = NonNull::new(ptr) {
-            self.0.lock().dealloc(ptr, layout)
-        }
+        self.0.lock().dealloc(NonNull::new_unchecked(ptr), layout)
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+// 给全局分配器用于分配的一块内存，位于内核的 .bss 段中
+static mut KERNEL_HEAP: [u8; KERNEL_HEAP_SIZE] = [0; KERNEL_HEAP_SIZE];
 
-    #[test]
-    fn alloc_dealloc() {
-        static mut SPACE: [u64; 256] = [0; 256];
-        let layout = Layout::from_size_align(4, 8).unwrap();
-        unsafe {
-            let allocator = Allocator::new();
-            assert!(allocator.alloc(layout).is_null());
-
-            allocator.init_heap(SPACE.as_ptr() as usize, SPACE.len() * 8);
-
-            let ptr = allocator.alloc(layout);
-            assert!(!ptr.is_null());
-            allocator.dealloc(ptr, layout);
-        }
+pub fn init_heap() {
+    unsafe {
+        HEAP_ALLOCATOR
+            .0
+            .lock()
+            .init(KERNEL_HEAP.as_ptr() as usize, KERNEL_HEAP_SIZE);
     }
 }

@@ -1,0 +1,1 @@
+{"rustc":15887206025166922214,"features":"","target":0,"profile":0,"path":0,"deps":[[12472310565568025518,"build_script_build",false,8262516760579880684]],"local":[{"RerunIfChanged":{"output":"debug/build/pantheon-7945df26b99ff65d/output","paths":["../../target/riscv64gc-unknown-none-elf/release/initproc"]}}],"rustflags":[],"metadata":0,"config":0,"compile_kind":0}

@@ -1,22 +1,32 @@
-#![cfg_attr(not(feature = "test"), no_std)]
-
+#![no_std]
+extern crate alloc;
 pub mod imp;
-pub mod recyclealloc;
-#[cfg(not(feature = "test"))]
-#[global_allocator]
-pub static HEAP_ALLOCATOR: imp::Allocator= imp::Allocator::new();
+use alloc::{boxed::Box, vec::Vec};
 
+pub use self::imp::init_heap;
 
-
-
-// #[cfg(not(feature = "test"))]
-// pub unsafe fn init<T: Copy>(start: &mut T, end: &mut T) {
-//     let start_ptr = (start as *mut T).cast();
-//     let end_ptr = (end as *mut T).cast::<u8>();
-//     let len = end_ptr.offset_from(start_ptr);
-//     HEAP_ALLOCATOR.init_(start_ptr as usize, len as usize)
-// }
-
-
-
-
+#[allow(unused)]
+pub fn heap_test() {
+    log::info!("heap_test start...");
+    extern "C" {
+        fn sbss();
+        fn ebss();
+    }
+    let bss_range = sbss as usize..ebss as usize;
+    let a = Box::new(5);
+    assert_eq!(*a, 5);
+    assert!(bss_range.contains(&(a.as_ref() as *const _ as usize)));
+    drop(a);
+    let mut v: Vec<usize> = Vec::new();
+    const KERNEL_HEAP_SIZE: usize = 4096 * 256; // 1M
+    let max_len = (KERNEL_HEAP_SIZE - 10000) / core::mem::size_of::<usize>();
+    for i in 0..500 {
+        v.push(i);
+    }
+    for (i, val) in v.iter().take(500).enumerate() {
+        assert_eq!(*val, i);
+    }
+    assert!(bss_range.contains(&(v.as_ptr() as usize)));
+    drop(v);
+    log::info!("heap_test passed!");
+}

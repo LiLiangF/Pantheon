@@ -4,21 +4,21 @@ name = "pantheon"
 version = "0.1.0"
 
 [features]
-default = ["qemu-virt"]
-qemu-virt = ["config/qemu-virt"]
+default = []
 
 [dependencies]
 # Local
 config = {path = "../lib/config", default-features = false}
 klog = {path = "../lib/klog"}
 kmem = {path = "../lib/kmem"}
-hart_id = {path = "../lib/hart_id"}
+hart = {path = "../lib/hart"}
 kalloc = {path = "../lib/kalloc"}
-# virtio = {path = "../drivers/virtio"}
-# trap = {path = "../lib/trap"}
 ktime = {path = "../lib/ktime"}
-debug = {path = "../lib/debug"}
 executor = {path = "../lib/executor"}
+utlis = {path = "../lib/utlis"}
+nix = {path = "../lib/nix"}
+file = {path = "../lib/file"}
+kpath = {path = "../lib/kpath" }
 
 # External crates
 log = "0"

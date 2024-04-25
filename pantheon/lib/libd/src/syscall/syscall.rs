@@ -1,5 +1,4 @@
 #![allow(unused)]
-
 use core::arch::asm;
 
 const SYS_GETCWD: usize = 17;
@@ -48,12 +47,50 @@ pub fn syscall(id: usize, args: [usize; 3]) -> isize {
     ret
 }
 
+fn syscall6(id: usize, args: [usize; 6]) -> isize {
+    let mut ret: isize;
+    unsafe {
+        asm!(
+            "ecall",
+            inlateout("x10") args[0] => ret,
+            in("x11") args[1],
+            in("x12") args[2],
+            in("x13") args[3],
+            in("x14") args[4],
+            in("x15") args[5],
+            in("x17") id
+        );
+    }
+    ret
+}
+
 pub fn sys_fork() -> isize {
     syscall(SYS_CLONE, [0, 0, 0])
 }
 
-pub fn sys_exec(path: *const u8, argv: *const u8, envp: *const u8) -> isize {
-    syscall(SYS_EXECVE, [path as usize, argv as usize, envp as usize])
+pub fn sys_clone(f: fn(*const u8) -> isize, stack: *const u8, flags: i32, arg: *const u8) -> isize {
+    syscall6(
+        SYS_CLONE,
+        [
+            f as *const u8 as usize,
+            stack as usize,
+            flags as usize,
+            arg as usize,
+            0,
+            0,
+        ],
+    )
+}
+
+pub fn sys_exec(path: &str, args: &[*const u8], envp: &[*const u8]) -> isize {
+    syscall(
+        SYS_EXECVE,
+        [
+            path.as_ptr() as usize,
+            args.as_ptr() as usize,
+            envp.as_ptr() as usize,
+        ],
+    )
 }
 
 pub fn sys_waitpid(pid: usize, exit_code_ptr: *mut usize) -> isize {
@@ -65,8 +102,8 @@ pub fn sys_exit(exit_code: isize) -> ! {
     unreachable!("should not reach here(after sys_exit)!");
 }
 
-pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
-    syscall(SYS_WRITE, [fd, buf as usize, len])
+pub fn sys_write(fd: usize, buf: &[u8], len: usize) -> isize {
+    syscall(SYS_WRITE, [fd, buf.as_ptr() as usize, buf.len()])
 }
 
 pub fn sys_sched_yield() {

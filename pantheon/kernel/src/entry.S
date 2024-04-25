@@ -7,12 +7,15 @@
 .globl _entry
 _entry:
     # mv tp, a0
-    la sp, stack0
-    li a0, KSTACK_SIZ  # 64KiB
+    # la sp, stack0
+    # li a0, KSTACK_SIZ  # 64KiB
 
-    addi a1, tp, 1
-    mul a0, a0, a1
-    add sp, sp, a0       
+    # addi a1, tp, 1
+    # mul a0, a0, a1
+    # add sp, sp, a0
+    slli t0, a0, 16
+    la sp, stack0
+    add sp, sp, t0
 
     la t0, boot_pagetable
     srli t0, t0, 12

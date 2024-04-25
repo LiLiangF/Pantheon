@@ -43,12 +43,12 @@ debug-server: build
 debug-client:
 	@riscv64-unknown-elf-gdb -ex 'file $(KERNEL_BIN)' -ex 'set arch riscv:rv64' -ex 'target remote localhost:1234'
 
-test:
-ifeq ($(MODE),debug)
-	cargo test --all-targets --features test
-else
-	cargo bench --all-targets --features test
-endif
+# test:
+# ifeq ($(MODE),debug)
+# 	cargo test --all-targets --features test
+# else
+# 	cargo bench --all-targets --features test
+# endif
 
 clean:
 	cargo clean

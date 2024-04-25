@@ -1,8 +1,7 @@
 #![allow(unused)]
 
-use core::fmt::{self, Write};
-
 use crate::syscall::write;
+use core::fmt::{self, Write};
 
 const STDIN: usize = 0;
 const STDOUT: usize = 1;

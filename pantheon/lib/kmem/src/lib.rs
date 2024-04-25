@@ -1,14 +1,16 @@
-#![cfg_attr(not(feature = "test"), no_std)]
+#![no_std]
 
-// mod frame;
+use riscv::register::satp;
+pub mod address;
+pub mod frame_allocator;
+pub mod kvmm;
+pub mod memory_set;
+pub mod page_table;
+pub mod permission;
+pub mod vm_area;
+extern crate alloc;
 
-pub fn init_bss() {
-    extern "C" {
-        fn ekstack0();
-        fn ebss();
-    }
-    unsafe {
-        core::slice::from_raw_parts_mut(ekstack0 as usize as *mut u8, ebss as usize - ekstack0 as usize)
-            .fill(0);
-    }
+pub fn enable_mmu() {
+    satp::write(acquire_kvmm().token());
+    unsafe { core::arch::asm!("sfence.vma") } // Refresh MMU's TLB
 }

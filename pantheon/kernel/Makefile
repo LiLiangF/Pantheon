@@ -10,7 +10,6 @@ KERNEL_BIN := $(KERNEL_ELF).bin
 
 CARGO_ARGS := --target $(TARGET) \
 	--no-default-features \
-	--features $(BOARD) \
 	-Zbuild-std=core,compiler_builtins,alloc,panic_abort \
 	-Zbuild-std-features=compiler-builtins-mem
 

@@ -1,0 +1,15 @@
+[package]
+edition = "2021"
+name = "file"
+version = "0.1.0"
+
+[features]
+
+
+[dependencies]
+# Local crates
+kpath = {path = "../kpath"}
+ktime = {path = "../ktime"}
+nix = {path = "../nix"}
+# External crates
+log = "0"

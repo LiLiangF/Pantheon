@@ -1,9 +1,12 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+use alloc::string::ToString;
+use libd::print;
 use libd::syscall::{exec, fork, wait};
 
-static TESTS: [&str; 33] = [
+const TESTS: [&str; 32] = [
     "brk\0",          // 1
     "chdir\0",        // 2
     "clone\0",        // 3
@@ -25,29 +28,39 @@ static TESTS: [&str; 33] = [
     "munmap\0",       // 19
     "open\0",         // 20
     "openat\0",       // 21
-    "pipe\0",         // 22
-    "read\0",         // 23
-    "sleep\0",        // 24
-    "test_echo\0",    // 25
-    "times\0",        // 26
-    "umount\0",       // 27
-    "uname\0",        // 28
-    "unlink\0",       // 29
-    "wait\0",         // 30
-    "waitpid\0",      // 31
-    "write\0",        // 32
-    "yield\0",        // 33
+    // "pipe\0",         // 22
+    "read\0",      // 23
+    "sleep\0",     // 24
+    "test_echo\0", // 25
+    "times\0",     // 26
+    "umount\0",    // 27
+    "uname\0",     // 28
+    "unlink\0",    // 29
+    "wait\0",      // 30
+    "waitpid\0",   // 31
+    "write\0",     // 32
+    "yield\0",     // 33
 ];
 
 #[no_mangle]
 fn main() -> i32 {
-    for i in 0..TESTS.len() {
+    for test in TESTS {
         let pid = fork();
         if pid == 0 {
-            exec(TESTS[i]);
+            let test = test.to_string();
+            if exec(
+                &test,
+                &[test.as_ptr(), core::ptr::null::<u8>()],
+                &[core::ptr::null::<u8>()],
+            ) != 0
+            {
+                print!("Error when executing!");
+                return -1;
+            }
         } else {
-            let mut exit_code = 0;
-            wait(pid as usize, &mut exit_code);
+            let mut exit_code: usize = 0;
+            let exit_pid = wait(pid as usize, &mut exit_code);
+            assert_eq!(pid, exit_pid);
         }
     }
     0

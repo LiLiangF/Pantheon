@@ -8,6 +8,12 @@ test = []
 
 [dependencies]
 # Local crates
-config = {path = "../config", default-features = false}
+config = {path = "../config"}
+ksync = {path = "../ksync"}
+nix = {path = "../nix"}
+file = {path = "../file"}
 # External crates
 spin = "0"
+log = "0"
+riscv = "0"
+bitflags = "2.0.0"

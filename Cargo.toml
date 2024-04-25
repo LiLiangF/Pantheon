@@ -1,12 +1,5 @@
 [workspace]
 members = [
   "pantheon/kernel",
-  "pantheon/lib/config",
-  "pantheon/lib/kalloc",
-  "pantheon/lib/klog",
-  "pantheon/lib/kmem",
-  "pantheon/lib/libd",
-  "pantheon/lib/ktime",
-  "pantheon/lib/debug",
-  "pantheon/lib/executor",
+  "pantheon/lib/*",
 ]

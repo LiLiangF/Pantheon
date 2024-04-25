@@ -1,10 +1,11 @@
-#![cfg_attr(not(test), no_std)]
+#![no_std]
 extern crate alloc;
 use alloc::collections::VecDeque;
-use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use core::future::Future;
+
+use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use spin::Mutex;
-// use crate::sync::mutex::SpinNoIrqLock;
+
 struct TaskQueue {
     queue: Mutex<Option<VecDeque<Runnable>>>,
 }
@@ -19,12 +20,9 @@ impl TaskQueue {
         *self.queue.lock() = Some(VecDeque::new());
     }
     pub fn push(&self, runnable: Runnable) {
-        // log::error!("push lock before");
         let mut lock = self.queue.lock();
-        // log::error!("push before, queue len {}", lock.as_mut().unwrap().len());
+
         lock.as_mut().unwrap().push_back(runnable);
-        // self.queue.lock().as_mut().unwrap().push_back(runnable);
-        // log::error!("push after");
     }
     pub fn push_preempt(&self, runnable: Runnable) {
         self.queue.lock().as_mut().unwrap().push_front(runnable);

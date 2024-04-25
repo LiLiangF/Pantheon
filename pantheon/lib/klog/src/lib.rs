@@ -1,10 +1,10 @@
-#![cfg_attr(not(feature = "test"), no_std)]
-
-pub mod imp;
-pub mod logger;
+#![no_std]
+extern crate alloc;
+pub mod console;
+pub mod logging;
 pub mod sbi;
 
-pub use self::logger::init as logger_init;
+pub use self::logging::init as logging_init;
 
 pub fn set_timer(timer: usize) {
     sbi::set_timer(timer);

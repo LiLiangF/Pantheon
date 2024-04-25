@@ -3,8 +3,5 @@ name = "libd"
 version = "0.1.0"
 edition = "2021"
 
-[features]
-test = []
-
 [dependencies]
 buddy_system_allocator = "0.9"

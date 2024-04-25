@@ -1,0 +1,13 @@
+[package]
+edition = "2021"
+name = "kpath"
+version = "0.1.0"
+
+[features]
+
+
+[dependencies]
+# Local crates
+# External crates
+log = "0"
+spin = "0"

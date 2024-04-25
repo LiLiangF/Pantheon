@@ -1,12 +1,10 @@
-#![cfg_attr(not(feature = "test"), no_std)]
-//! RISC-V timer-related functionality
+#![no_std]
+
 extern crate alloc;
-// use crate::config::board::CLOCK_FREQ;
-use klog::set_timer;
-// use crate::sync::mutex::SpinNoIrqLock;
+use alloc::collections::BTreeMap;
 
 use config::CLOCK_FREQ;
-use alloc::collections::BTreeMap;
+use klog::set_timer;
 use lazy_static::*;
 use log::info;
 use riscv::register::time;
@@ -34,8 +32,6 @@ pub struct TimeSpec {
     pub nsec: usize,
 }
 
-/// Used for clock_gettime
-/// arg_timespec - device_timespec = diff
 pub struct TimeDiff {
     pub sec: isize,
     pub nsec: isize,
@@ -50,7 +46,7 @@ pub struct Tms {
     pub cstime: usize,
 }
 
-///get current time
+/// get current time
 fn get_time() -> usize {
     time::read()
 }

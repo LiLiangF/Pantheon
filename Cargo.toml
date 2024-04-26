@@ -1,5 +1,6 @@
 [workspace]
 members = [
   "pantheon/kernel",
+  "pantheon/drivers/*",
   "pantheon/lib/*",
 ]

@@ -466,7 +466,7 @@ impl MemorySet {
         let ph_head_addr = head_va + elf.header.pt2.ph_offset() as usize;
 
         let max_end_va: VirtAddr = max_end_vpn.into();
-        let user_stack_bottom: usize = max_end_va.into();
+        let mut user_stack_bottom: usize = max_end_va.into();
         user_stack_bottom += PAGE_SIZE;
         let user_stack_top = user_stack_bottom + USER_STACK_SIZE;
 

@@ -53,7 +53,7 @@ impl VmArea {
     }
 
     pub fn from_another(another: &Self) -> Self {
-        let mut ret = Self {
+        let ret = Self {
             area_type: another.area_type,
             vpn_range: another.vpn_range,
             frame_map: BTreeMap::new(),

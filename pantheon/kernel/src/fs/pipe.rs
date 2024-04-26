@@ -29,10 +29,6 @@ impl Pipe {
             buffer,
         }
     }
-
-    fn inner_handler<T>(&self, f: impl FnOnce(&mut PipeRingBuffer) -> T) -> T {
-        f(&mut self.buffer.lock())
-    }
 }
 
 /// 管道缓冲区状态

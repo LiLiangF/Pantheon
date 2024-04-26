@@ -6,8 +6,9 @@ use core::{
 };
 
 pub use address::*;
+use config::PAGE_SIZE;
 pub use frame_allocator::{alloc_frame, dealloc_frame, FrameTracker};
-use kmem::frame_allocator;
+use kmem::{address::VirtAddr, frame_allocator, kvmm::acquire_kvmm, page_table::PageTable};
 pub use memory_set::{MapPermission, MemorySet};
 pub use page_table::{PageTable, PageTableEntry};
 use riscv::register::satp;
@@ -49,47 +50,6 @@ pub fn init_frame_allocator() {
 pub fn enable_mmu() {
     satp::write(acquire_kvmm().token());
     unsafe { core::arch::asm!("sfence.vma") } // 刷新 MMU 的 TLB
-}
-
-/// 以向量的形式返回一组可以在内存空间中直接访问的字节数组切片
-///
-/// - `token`: 某个应用地址空间的 token
-/// - `ptr`: 应用地址空间中的一段缓冲区的起始地址
-/// - `len`: 应用地址空间中的一段缓冲区的长度
-pub fn translated_bytes_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<&'static mut [u8]> {
-    let page_table = PageTable::from_token(token);
-
-    let mut start = VirtAddr::from(ptr as usize);
-    let end = VirtAddr::from(start.0 + len);
-
-    let mut v = Vec::new();
-    while start < end {
-        let mut vpn: VirtPageNum = start.floor();
-
-        let ppn = match page_table.translate(vpn) {
-            Some(pte) => pte.ppn(),
-            None => {
-                if take_current_task().check_lazy(start, true) != 0 {
-                    panic!("check lazy error");
-                }
-                page_table.translate(vpn).unwrap().ppn()
-            }
-        };
-
-        vpn.step();
-
-        // 避免跨页
-        let in_page_end_va: VirtAddr = min(vpn.into(), end);
-        if in_page_end_va.page_offset() == 0 {
-            v.push(&mut ppn.as_bytes_array()[start.page_offset()..]);
-        } else {
-            v.push(&mut ppn.as_bytes_array()[start.page_offset()..in_page_end_va.page_offset()]);
-        }
-
-        start = in_page_end_va.into();
-    }
-
-    v
 }
 
 /// 从内核地址空间之外的某个应用的用户态地址空间中拿到一个字符串
@@ -136,7 +96,6 @@ pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
 }
 
 pub fn remap_test() {
-    // todo!();
     info!("remap_test start...");
     let page_table = PageTable::from_token(acquire_kvmm().token());
     // let mid_text: VirtAddr = ((stext as usize + etext as usize) / 2).into();

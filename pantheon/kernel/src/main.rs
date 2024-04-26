@@ -6,6 +6,7 @@
 #![feature(slice_from_ptr_range)]
 #![feature(error_in_core)]
 #![feature(sync_unsafe_cell)]
+#![feature(build_hasher_simple_hash_one)]
 
 #[macro_use]
 extern crate klog;
@@ -28,7 +29,7 @@ use core::{
 use config::VIRT_ADDR_OFFSET;
 use kalloc::init_heap;
 use klog::logging_init;
-use kmem::frame_allocator;
+use kmem::{frame_allocator, kvmm};
 use log::info;
 
 global_asm!(include_str!("entry.S"));
@@ -65,6 +66,7 @@ pub fn rust_main() {
         init_bss();
         logging_init();
         init_heap();
+        kmm::init();
         println!("{}", BANNER);
         println!("[kernel] Hello, world!");
         println!("[kernel] -------- hart {} start -------- ", hartid!());

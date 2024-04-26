@@ -19,6 +19,9 @@ utlis = {path = "../lib/utlis"}
 nix = {path = "../lib/nix"}
 file = {path = "../lib/file"}
 kpath = {path = "../lib/kpath" }
+ksync = {path = "../lib/ksync" }
+fat32 = {path = "../lib/fat32" }
+time_tracer = {path = "../lib/time_tracer" }
 
 # External crates
 log = "0"

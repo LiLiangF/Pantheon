@@ -1,9 +1,10 @@
 use alloc::{collections::BTreeMap, sync::Arc};
 
 use config::{KERNEL_DIRECT_OFFSET, PAGE_SIZE};
+use file::file::File;
 
 use crate::{
-    address::{PhysPageNum, VPNRange, VirtAddr, VirtPageNum},
+    address::{PhysPageNum, Step, VPNRange, VirtAddr, VirtPageNum},
     frame_allocator::{alloc_frame, FrameTracker},
     page_table::{PTEFlags, PageTable},
     permission::{MapPermission, MapType},
@@ -32,18 +33,18 @@ pub enum VmAreaType {
 
 impl VmArea {
     pub fn new(
-        area_type: VmAreaType,
         start_va: VirtAddr,
         end_va: VirtAddr,
         map_type: MapType,
+        area_type: VmAreaType,
         permission: MapPermission,
         file: Option<Arc<dyn File>>,
         file_offset: usize,
     ) -> Self {
         Self {
-            area_type,
             vpn_range: VPNRange::from_va(start_va, end_va),
             map_type,
+            area_type,
             permission,
             frame_map: BTreeMap::new(),
             file,

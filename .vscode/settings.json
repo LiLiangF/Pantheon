@@ -17,4 +17,5 @@
         "test"
     ],
     "rust-analyzer.showUnlinkedFileNotification": false,
+    "rust-analyzer.checkOnSave": true,
 }

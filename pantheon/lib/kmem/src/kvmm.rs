@@ -1,9 +1,10 @@
 use config::{MMIO, VIRT_ADDR_END, VIRT_ADDR_OFFSET};
-use ksync::mutex::SpinMutex;
+use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::info;
-use spin::{Lazy, Mutex, MutexGuard};
+use spin::Lazy;
 
 use crate::{
+    memory_set::MemorySet,
     permission::{MapPermission, MapType},
     vm_area::{VmArea, VmAreaType},
 };
@@ -132,9 +133,9 @@ static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
         );
     }
 
-    Mutex::new(memory_set)
+    SpinMutex::new(memory_set)
 });
 
-pub fn acquire_kvmm<'a>() -> MutexGuard<'a, MemorySet> {
+pub fn acquire_kvmm<'a>() -> kernel_sync::spin::SpinMutexGuard<'a, MemorySet, KernelLockAction> {
     KERNEL_VMM.lock()
 }

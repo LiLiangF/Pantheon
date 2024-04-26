@@ -8,3 +8,4 @@ test = []
 
 [dependencies]
 riscv = "0"
+thiserror = { version = "1.0", package = "thiserror-core", default-features = false }

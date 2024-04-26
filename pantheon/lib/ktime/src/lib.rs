@@ -1,5 +1,5 @@
 #![no_std]
-
+#![feature(build_hasher_simple_hash_one)]
 extern crate alloc;
 use alloc::collections::BTreeMap;
 

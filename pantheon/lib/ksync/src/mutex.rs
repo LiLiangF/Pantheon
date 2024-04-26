@@ -1,6 +1,8 @@
 use kernel_sync::{ticket::TicketMutexGuard, LockAction};
 use utlis::interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
+use crate::guard::SieGuard;
+
 pub type SpinMutex<T> = kernel_sync::spin::SpinMutex<T, KernelLockAction>;
 pub type TicketMutex<T> = kernel_sync::ticket::TicketMutex<T, KernelLockAction>;
 pub type RwLock<T> = kernel_sync::RwLock<T>;
@@ -25,31 +27,6 @@ pub(crate) fn push_off() {
 
 pub(crate) fn pop_off() {}
 
-pub struct SieGuard(bool);
-
-impl SieGuard {
-    /// Construct a SieGuard
-    pub fn new() -> Self {
-        Self({
-            interrupt_disable();
-            is_interrupt_enable()
-        })
-    }
-}
-
-impl Default for SieGuard {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl Drop for SieGuard {
-    fn drop(&mut self) {
-        if self.0 {
-            interrupt_enable();
-        }
-    }
-}
 pub trait MutexSupport {
     /// Guard data
     type GuardData;
@@ -108,28 +85,3 @@ impl MutexSupport for SpinNoIrq {
     #[inline(always)]
     fn after_lock(_: &mut Self::GuardData) {}
 }
-
-// pub(crate) fn push_off() {
-//     let old = is_interrupt_enable();
-//     interrupt_disable();
-//     let mut cpu = get_current_processor();
-//     if cpu.noff == 0 {
-//         cpu.interrupt_enable = old;
-//     }
-//     cpu.noff += 1;
-// }
-
-// pub(crate) fn pop_off() {
-//     let mut cpu = get_current_processor();
-//     if is_interrupt_enable() || cpu.noff < 1 {
-//         panic!("pop_off");
-//     }
-//     cpu.noff -= 1;
-//     let should_enable = cpu.noff == 0 && cpu.interrupt_enable;
-//     drop(cpu);
-//     // NOTICE: intr_on() may lead to an immediate inerrupt, so we *MUST*
-// drop(cpu)     // in advance.
-//     if should_enable {
-//         interrupt_enable();
-//     }
-// }

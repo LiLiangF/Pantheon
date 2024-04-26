@@ -3,7 +3,7 @@ use core::fmt::{self, Debug, Formatter};
 
 use kpath::AbsolutePath;
 use ktime::TimeSpec;
-use nix::OpenFlags;
+use nix::{Dirent, Kstat, OpenFlags};
 
 pub trait File: Send + Sync {
     fn readable(&self) -> bool;
@@ -20,7 +20,6 @@ pub trait File: Send + Sync {
         panic!("{} not implement read_to_vec", self.name());
     }
 
-    // TODO seek mode
     fn seek(&self, _pos: usize) {
         panic!("{} not implement seek", self.name());
     }
@@ -78,6 +77,12 @@ pub trait File: Send + Sync {
         true
     }
     fn path(&self) -> AbsolutePath {
+        unimplemented!("not implemente yet");
+    }
+    fn truncate(&self, _new_length: usize) {
+        unimplemented!("not implemente yet");
+    }
+    fn fid(&self) -> u64 {
         unimplemented!("not implemente yet");
     }
 }

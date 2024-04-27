@@ -1,4 +1,5 @@
 //! 内核 fs
+pub mod fat32;
 mod mount;
 mod page;
 mod page_cache;
@@ -8,8 +9,10 @@ use alloc::string::ToString;
 
 use kpath::AbsolutePath;
 
-pub fn init() {
+use crate::fs::fat32::list_apps;
+
+pub fn fs_init() {
     println!("======== Pantheon OS Load Files ========");
-    // list_apps(AbsolutePath::from_string("/".to_string()));
+    list_apps(AbsolutePath::from_string("/".to_string()));
     println!("========================================");
 }

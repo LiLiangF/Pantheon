@@ -21,7 +21,6 @@ mod panic;
 
 use core::{
     arch::{asm, global_asm},
-    slice,
     sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -30,7 +29,10 @@ use klog::logging_init;
 use log::info;
 use spin::Lazy;
 
-use crate::kmm::{init_bss, mm_init, mm_test};
+use crate::{
+    fs::fs_init,
+    kmm::{init_bss, mm_init, mm_test},
+};
 
 global_asm!(include_str!("entry.S"));
 
@@ -71,6 +73,7 @@ pub fn rust_main() {
     logging_init();
     mm_init();
     mm_test();
+    fs_init();
     println!("{}", BANNER);
     println!("[kernel] ------- Hello  world! -------");
     println!("[kernel] -------- Boot hart {} -------- ", hartid!());

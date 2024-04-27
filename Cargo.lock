@@ -120,10 +120,12 @@ dependencies = [
 name = "file"
 version = "0.1.0"
 dependencies = [
+ "fat32",
  "kpath",
  "ktime",
  "log",
  "nix",
+ "spin 0.5.2",
 ]
 
 [[package]]
@@ -210,6 +212,7 @@ dependencies = [
  "klog",
  "lazy_static",
  "log",
+ "nix",
  "riscv 0.11.1",
  "spin 0.9.8",
 ]
@@ -306,6 +309,7 @@ dependencies = [
  "spin 0.9.8",
  "time_tracer",
  "utlis",
+ "virtio",
 ]
 
 [[package]]
@@ -452,6 +456,7 @@ dependencies = [
  "fat32",
  "kmem",
  "ksync",
+ "lazy_static",
  "spin 0.9.8",
  "virtio-drivers",
 ]

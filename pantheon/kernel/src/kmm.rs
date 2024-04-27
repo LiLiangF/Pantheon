@@ -3,10 +3,7 @@ use core::mem::size_of;
 
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
-use kmem::{
-    address::VirtAddr, frame_allocator, frame_allocator_init, kvmm::acquire_kvmm,
-    page_table::PageTable,
-};
+use kmem::{address::VirtAddr, frame_allocator_init, kvmm::acquire_kvmm, page_table::PageTable};
 use log::{debug, info};
 use riscv::register::satp;
 extern "C" {

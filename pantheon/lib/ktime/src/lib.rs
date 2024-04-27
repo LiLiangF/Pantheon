@@ -1,82 +1,73 @@
 #![no_std]
-
+#![allow(unused)]
 extern crate alloc;
-use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
+use core::ops::{Add, Sub};
 
 use config::CLOCK_FREQ;
-use klog::set_timer;
-use lazy_static::*;
-use log::info;
+use klog::sbi::set_timer;
+use nix::{SigMask, TimeVal};
 use riscv::register::time;
-use spin::Mutex;
 
-const TICKS_PER_SEC: usize = 100;
-const MSEC_PER_SEC: usize = 1000;
+pub const TIME_SLICE: usize = 100;
+pub const MSEC_PER_SEC: usize = 1000;
+pub const USEC_PER_SEC: usize = 1000_000;
+pub const NSEC_PER_SEC: usize = 1000_000_000;
 
-/// for clock_gettime
-pub const CLOCK_REALTIME: usize = 0;
-pub const CLOCK_MONOTONIC: usize = 1;
-
-/// Used for get time
-#[repr(C)]
-pub struct TimeVal {
-    pub sec: usize,
-    pub usec: usize,
-}
-
-/// Used for nanosleep
-#[derive(Clone, Copy)]
-#[repr(C)]
-pub struct TimeSpec {
-    pub sec: usize,
-    pub nsec: usize,
-}
-
-pub struct TimeDiff {
-    pub sec: isize,
-    pub nsec: isize,
-}
-
-/// Used for times
-#[repr(C)]
-pub struct Tms {
-    pub utime: usize,
-    pub stime: usize,
-    pub cutime: usize,
-    pub cstime: usize,
-}
-
-/// get current time
-fn get_time() -> usize {
+/// 取得当前 `mtime` 计数器的值
+///
+/// - `mtime`: 统计处理器自上电以来经过了多少个内置时钟的时钟周期,64bit
+pub fn get_time() -> usize {
     time::read()
 }
-/// get current time in microseconds
+
+/// 获取CPU上电时间(单位: ms)
 pub fn get_time_ms() -> usize {
-    time::read() / (CLOCK_FREQ / MSEC_PER_SEC)
+    get_time() / (CLOCK_FREQ / MSEC_PER_SEC)
 }
-/// set the next timer interrupt
+
+pub fn get_time_ns() -> usize {
+    (get_time() / (CLOCK_FREQ / USEC_PER_SEC)) * MSEC_PER_SEC
+}
+
+pub fn get_time_us() -> usize {
+    get_time() / (CLOCK_FREQ / USEC_PER_SEC)
+}
+
+pub fn get_time_s() -> usize {
+    get_time() / CLOCK_FREQ
+}
+
+/// 获取 `TimeVal` 格式的时间信息
+pub fn get_timeval() -> TimeVal {
+    let ticks = get_time();
+    let sec = ticks / CLOCK_FREQ;
+    let usec = (ticks % CLOCK_FREQ) * USEC_PER_SEC / CLOCK_FREQ;
+    TimeVal { sec, usec }
+}
+
+/// Setup the next time interrupt time.
 pub fn set_next_trigger() {
-    set_timer(get_time() + CLOCK_FREQ / TICKS_PER_SEC);
+    set_timer((get_time() + CLOCK_FREQ / TIME_SLICE) as u64);
 }
 
-pub struct ClockManager(pub BTreeMap<usize, TimeDiff>);
+// pub fn check_interval_timer() {
+//     let task = current_task().unwrap();
+//     let mut inner = task.inner_mut();
+//     if inner.interval_timer.is_none() {
+//         return;
+//     }
 
-lazy_static! {
-    /// Clock manager that used for looking for a given process
-    pub static ref CLOCK_MANAGER: Mutex<ClockManager> =
-        Mutex::new(ClockManager(BTreeMap::new()));
-}
-
-pub fn init() {
-    CLOCK_MANAGER
-        .lock()
-        .0
-        .insert(CLOCK_MONOTONIC, TimeDiff { sec: 0, nsec: 0 });
-
-    CLOCK_MANAGER
-        .lock()
-        .0
-        .insert(CLOCK_REALTIME, TimeDiff { sec: 0, nsec: 0 });
-
-    info!("init clock manager success");
-}
+//     let itimer = inner.interval_timer.as_mut().unwrap();
+//     let duration = get_timeval() - itimer.creation_time;
+//     let itime_value = itimer.timer_value;
+//     // INFO: 现在只处理 ITIMER_REAL
+//     if duration > itime_value.it_value {
+//         if itime_value.it_interval == TimeVal::zero() {
+//             inner.interval_timer = None;
+//         } else {
+//             itimer.timer_value.it_value = itimer.timer_value.it_interval;
+//         }
+//         inner.pending_signals.set(SigMask::SIGALRM, true);
+//     }
+// }

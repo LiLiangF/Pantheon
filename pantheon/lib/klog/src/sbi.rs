@@ -21,8 +21,8 @@ fn sbi_call(which: usize, arg0: usize, arg1: usize, arg2: usize) -> usize {
     ret
 }
 
-pub fn set_timer(stime_value: usize) -> usize {
-    sbi_call(SBI_SET_TIMER, stime_value, 0, 0) as usize
+pub fn set_timer(stime_value: u64) -> usize {
+    sbi_call(SBI_SET_TIMER, stime_value as usize, 0, 0) as usize
 }
 
 pub fn console_putchar(c: usize) -> usize {

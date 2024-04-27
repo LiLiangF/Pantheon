@@ -2,8 +2,7 @@ use alloc::vec::Vec;
 use core::fmt::{self, Debug, Formatter};
 
 use kpath::AbsolutePath;
-use ktime::TimeSpec;
-use nix::{Dirent, Kstat, OpenFlags};
+use nix::{Dirent, Kstat, OpenFlags, TimeSpec};
 
 pub trait File: Send + Sync {
     fn readable(&self) -> bool;

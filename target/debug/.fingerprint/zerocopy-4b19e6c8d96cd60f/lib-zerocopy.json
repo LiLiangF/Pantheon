@@ -1,1 +1,0 @@
-{"rustc":15887206025166922214,"features":"[\"simd\"]","target":7987905013544258263,"profile":3735503092003429423,"path":14302655288662391246,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/zerocopy-4b19e6c8d96cd60f/dep-lib-zerocopy"}}],"rustflags":["-Zshare-generics=n"],"metadata":12085453815966418680,"config":2202906307356721367,"compile_kind":0}

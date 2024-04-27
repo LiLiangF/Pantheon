@@ -4,3 +4,4 @@ members = [
   "pantheon/drivers/*",
   "pantheon/lib/*",
 ]
+resolver = "1"

@@ -1,1 +1,0 @@
-{"rustc":15887206025166922214,"features":"[\"alloc\"]","target":2431414798556788511,"profile":3735503092003429423,"path":16517938709826767991,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug/.fingerprint/allocator-api2-6905bfa446fff898/dep-lib-allocator-api2"}}],"rustflags":["-Zshare-generics=n"],"metadata":363439559241483613,"config":2202906307356721367,"compile_kind":0}

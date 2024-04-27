@@ -528,11 +528,11 @@ ffffffc0802014e4: 23 34 24 e7  	sd	s2, -408(s0)
 ffffffc0802014e8: 03 05 89 00  	lb	a0, 8(s2)
 ffffffc0802014ec: 89 45	li	a1, 2
 ffffffc0802014ee: 0f 00 30 02  	fence	r, rw
-ffffffc0802014f2: e3 11 b5 4a  	bne	a0, a1, 0xffffffc080202194 <.Lpcrel_hi135+0x5a>
+ffffffc0802014f2: e3 11 b5 4a  	bne	a0, a1, 0xffffffc080202194 <.Lpcrel_hi135+0x42>
 ffffffc0802014f6: 0f 00 30 03  	fence	rw, rw
 ffffffc0802014fa: 03 05 99 00  	lb	a0, 9(s2)
 ffffffc0802014fe: 0f 00 30 02  	fence	r, rw
-ffffffc080201502: e3 17 05 4a  	bnez	a0, 0xffffffc0802021b0 <.Lpcrel_hi99>
+ffffffc080201502: e3 17 05 4a  	bnez	a0, 0xffffffc0802021b0 <.Lpcrel_hi131>
 
 ffffffc080201506 <.Lpcrel_hi34>:
 ffffffc080201506: 17 d5 02 00  	auipc	a0, 45
@@ -844,7 +844,7 @@ ffffffc08020186e: 23 34 94 e6  	sd	s1, -408(s0)
 ffffffc080201872: 03 85 84 11  	lb	a0, 280(s1)
 ffffffc080201876: 89 45	li	a1, 2
 ffffffc080201878: 0f 00 30 02  	fence	r, rw
-ffffffc08020187c: e3 17 b5 14  	bne	a0, a1, 0xffffffc0802021ca <.Lpcrel_hi100+0x12>
+ffffffc08020187c: e3 17 b5 14  	bne	a0, a1, 0xffffffc0802021ca <.Lpcrel_hi132+0x12>
 ffffffc080201880: 09 45	li	a0, 2
 ffffffc080201882: 73 30 05 10  	csrc	sstatus, a0
 ffffffc080201886: 73 25 00 10  	csrr	a0, sstatus
@@ -941,7 +941,7 @@ ffffffc080201986: 23 34 94 e6  	sd	s1, -408(s0)
 ffffffc08020198a: 03 85 84 11  	lb	a0, 280(s1)
 ffffffc08020198e: 89 45	li	a1, 2
 ffffffc080201990: 0f 00 30 02  	fence	r, rw
-ffffffc080201994: e3 13 b5 04  	bne	a0, a1, 0xffffffc0802021da <.Lpcrel_hi100+0x22>
+ffffffc080201994: e3 13 b5 04  	bne	a0, a1, 0xffffffc0802021da <.Lpcrel_hi132+0x22>
 ffffffc080201998: 09 45	li	a0, 2
 ffffffc08020199a: 73 30 05 10  	csrc	sstatus, a0
 ffffffc08020199e: 73 25 00 10  	csrr	a0, sstatus
@@ -1219,24 +1219,24 @@ ffffffc080201cd6: 13 8d 45 09  	addi	s10, a1, 148
 ffffffc080201cda: 19 c5	beqz	a0, 0xffffffc080201ce8 <.Lpcrel_hi94+0x16>
 ffffffc080201cdc: 13 75 f5 0f  	andi	a0, a0, 255
 ffffffc080201ce0: 93 05 f0 0f  	li	a1, 255
-ffffffc080201ce4: 63 16 b5 08  	bne	a0, a1, 0xffffffc080201d70 <.Lpcrel_hi106+0x4a>
+ffffffc080201ce4: 63 16 b5 08  	bne	a0, a1, 0xffffffc080201d70 <.Lpcrel_hi99>
 ffffffc080201ce8: 03 b5 09 00  	ld	a0, 0(s3)
 ffffffc080201cec: 0f 00 30 02  	fence	r, rw
 ffffffc080201cf0: 89 45	li	a1, 2
 
-ffffffc080201cf2 <.Lpcrel_hi103>:
+ffffffc080201cf2 <.Lpcrel_hi101>:
 ffffffc080201cf2: 17 96 00 00  	auipc	a2, 9
 ffffffc080201cf6: 13 06 e6 14  	addi	a2, a2, 334
-ffffffc080201cfa: 63 0b b5 00  	beq	a0, a1, 0xffffffc080201d10 <.Lpcrel_hi105+0xa>
+ffffffc080201cfa: 63 0b b5 00  	beq	a0, a1, 0xffffffc080201d10 <.Lpcrel_hi103+0xa>
 
-ffffffc080201cfe <.Lpcrel_hi104>:
+ffffffc080201cfe <.Lpcrel_hi102>:
 ffffffc080201cfe: 17 95 00 00  	auipc	a0, 9
 ffffffc080201d02: 93 05 25 14  	addi	a1, a0, 322
 
-ffffffc080201d06 <.Lpcrel_hi105>:
+ffffffc080201d06 <.Lpcrel_hi103>:
 ffffffc080201d06: 17 95 00 00  	auipc	a0, 9
 ffffffc080201d0a: 13 05 25 1e  	addi	a0, a0, 482
-ffffffc080201d0e: 21 a0	j	0xffffffc080201d16 <.Lpcrel_hi105+0x10>
+ffffffc080201d0e: 21 a0	j	0xffffffc080201d16 <.Lpcrel_hi103+0x10>
 ffffffc080201d10: 83 35 cb c8  	ld	a1, -884(s6)
 ffffffc080201d14: 32 85	mv	a0, a2
 ffffffc080201d16: 8d 46	li	a3, 3
@@ -1245,7 +1245,7 @@ ffffffc080201d1c: 23 30 b4 eb  	sd	s11, -352(s0)
 ffffffc080201d20: 99 46	li	a3, 6
 ffffffc080201d22: 23 34 d4 ea  	sd	a3, -344(s0)
 
-ffffffc080201d26 <.Lpcrel_hi106>:
+ffffffc080201d26 <.Lpcrel_hi104>:
 ffffffc080201d26: 17 87 00 00  	auipc	a4, 8
 ffffffc080201d2a: 13 07 a7 02  	addi	a4, a4, 42
 ffffffc080201d2e: 23 3c e4 ea  	sd	a4, -328(s0)
@@ -1268,357 +1268,356 @@ ffffffc080201d64: 23 38 c4 ea  	sd	a2, -336(s0)
 ffffffc080201d68: 90 71	ld	a2, 32(a1)
 ffffffc080201d6a: 93 05 84 e6  	addi	a1, s0, -408
 ffffffc080201d6e: 02 96	jalr	a2
-ffffffc080201d70: ca 8b	mv	s7, s2
 
-ffffffc080201d72 <.Lpcrel_hi101>:
-ffffffc080201d72: 17 c5 02 02  	auipc	a0, 8236
-ffffffc080201d76: 03 45 e5 3b  	lbu	a0, 958(a0)
-ffffffc080201d7a: 11 45	li	a0, 4
-ffffffc080201d7c: 91 45	li	a1, 4
-ffffffc080201d7e: 97 20 00 00  	auipc	ra, 2
-ffffffc080201d82: e7 80 00 d8  	jalr	-640(ra)
-ffffffc080201d86: 63 08 05 5a  	beqz	a0, 0xffffffc080202336 <.Lpcrel_hi92+0x18>
+ffffffc080201d70 <.Lpcrel_hi99>:
+ffffffc080201d70: 17 c5 02 02  	auipc	a0, 8236
+ffffffc080201d74: 03 45 05 3c  	lbu	a0, 960(a0)
+ffffffc080201d78: 11 45	li	a0, 4
+ffffffc080201d7a: 91 45	li	a1, 4
+ffffffc080201d7c: 97 20 00 00  	auipc	ra, 2
+ffffffc080201d80: e7 80 20 d8  	jalr	-638(ra)
+ffffffc080201d84: 63 09 05 5a  	beqz	a0, 0xffffffc080202336 <.Lpcrel_hi92+0x18>
 
-ffffffc080201d8a <.Lpcrel_hi102>:
-ffffffc080201d8a: 97 c5 00 00  	auipc	a1, 12
-ffffffc080201d8e: 13 89 65 27  	addi	s2, a1, 630
-ffffffc080201d92: b3 35 25 01  	sltu	a1, a0, s2
-ffffffc080201d96: 93 c5 f5 ff  	not	a1, a1
-ffffffc080201d9a: 03 36 04 e2  	ld	a2, -480(s0)
-ffffffc080201d9e: 33 36 c5 00  	sltu	a2, a0, a2
-ffffffc080201da2: f1 8d	and	a1, a1, a2
-ffffffc080201da4: 15 46	li	a2, 5
-ffffffc080201da6: 10 c1	sw	a2, 0(a0)
-ffffffc080201da8: 63 8d 05 58  	beqz	a1, 0xffffffc080202342 <.Lpcrel_hi107>
-ffffffc080201dac: 89 45	li	a1, 2
-ffffffc080201dae: 73 b0 05 10  	csrc	sstatus, a1
-ffffffc080201db2: f3 25 00 10  	csrr	a1, sstatus
-ffffffc080201db6: 89 89	andi	a1, a1, 2
-ffffffc080201db8: 81 c5	beqz	a1, 0xffffffc080201dc0 <.Lpcrel_hi102+0x36>
-ffffffc080201dba: 89 45	li	a1, 2
-ffffffc080201dbc: 73 a0 05 10  	csrs	sstatus, a1
-ffffffc080201dc0: 85 42	li	t0, 1
-ffffffc080201dc2: af 25 5c 44  	amoor.w.aq	a1, t0, (s8)
-ffffffc080201dc6: 93 f5 f5 0f  	andi	a1, a1, 255
-ffffffc080201dca: 91 c9	beqz	a1, 0xffffffc080201dde <.Lpcrel_hi102+0x54>
-ffffffc080201dcc: 83 05 0a 00  	lb	a1, 0(s4)
-ffffffc080201dd0: ed d9	beqz	a1, 0xffffffc080201dc2 <.Lpcrel_hi102+0x38>
-ffffffc080201dd2: 0f 00 00 01  	fence	w, 0
-ffffffc080201dd6: 83 05 0a 00  	lb	a1, 0(s4)
-ffffffc080201dda: e5 fd	bnez	a1, 0xffffffc080201dd2 <.Lpcrel_hi102+0x48>
-ffffffc080201ddc: dd b7	j	0xffffffc080201dc2 <.Lpcrel_hi102+0x38>
-ffffffc080201dde: 5a 8c	mv	s8, s6
+ffffffc080201d88 <.Lpcrel_hi100>:
+ffffffc080201d88: 97 c5 00 00  	auipc	a1, 12
+ffffffc080201d8c: 93 8b 85 27  	addi	s7, a1, 632
+ffffffc080201d90: b3 35 75 01  	sltu	a1, a0, s7
+ffffffc080201d94: 93 c5 f5 ff  	not	a1, a1
+ffffffc080201d98: 03 36 04 e2  	ld	a2, -480(s0)
+ffffffc080201d9c: 33 36 c5 00  	sltu	a2, a0, a2
+ffffffc080201da0: f1 8d	and	a1, a1, a2
+ffffffc080201da2: 15 46	li	a2, 5
+ffffffc080201da4: 10 c1	sw	a2, 0(a0)
+ffffffc080201da6: 63 8e 05 58  	beqz	a1, 0xffffffc080202342 <.Lpcrel_hi105>
+ffffffc080201daa: 89 45	li	a1, 2
+ffffffc080201dac: 73 b0 05 10  	csrc	sstatus, a1
+ffffffc080201db0: f3 25 00 10  	csrr	a1, sstatus
+ffffffc080201db4: 89 89	andi	a1, a1, 2
+ffffffc080201db6: 81 c5	beqz	a1, 0xffffffc080201dbe <.Lpcrel_hi100+0x36>
+ffffffc080201db8: 89 45	li	a1, 2
+ffffffc080201dba: 73 a0 05 10  	csrs	sstatus, a1
+ffffffc080201dbe: 85 42	li	t0, 1
+ffffffc080201dc0: af 25 5c 44  	amoor.w.aq	a1, t0, (s8)
+ffffffc080201dc4: 93 f5 f5 0f  	andi	a1, a1, 255
+ffffffc080201dc8: 91 c9	beqz	a1, 0xffffffc080201ddc <.Lpcrel_hi100+0x54>
+ffffffc080201dca: 83 05 0a 00  	lb	a1, 0(s4)
+ffffffc080201dce: ed d9	beqz	a1, 0xffffffc080201dc0 <.Lpcrel_hi100+0x38>
+ffffffc080201dd0: 0f 00 00 01  	fence	w, 0
+ffffffc080201dd4: 83 05 0a 00  	lb	a1, 0(s4)
+ffffffc080201dd8: e5 fd	bnez	a1, 0xffffffc080201dd0 <.Lpcrel_hi100+0x48>
+ffffffc080201dda: dd b7	j	0xffffffc080201dc0 <.Lpcrel_hi100+0x38>
+ffffffc080201ddc: 5a 8c	mv	s8, s6
 
-ffffffc080201de0 <.Lpcrel_hi109>:
-ffffffc080201de0: 97 95 00 00  	auipc	a1, 9
-ffffffc080201de4: 93 85 05 06  	addi	a1, a1, 96
-ffffffc080201de8: 23 3c b4 e0  	sd	a1, -488(s0)
+ffffffc080201dde <.Lpcrel_hi107>:
+ffffffc080201dde: 97 95 00 00  	auipc	a1, 9
+ffffffc080201de2: 93 85 25 06  	addi	a1, a1, 98
+ffffffc080201de6: 23 3c b4 e0  	sd	a1, -488(s0)
 
-ffffffc080201dec <.Lpcrel_hi110>:
-ffffffc080201dec: 97 95 00 00  	auipc	a1, 9
-ffffffc080201df0: 03 36 0a 02  	ld	a2, 32(s4)
-ffffffc080201df4: 93 85 c5 0f  	addi	a1, a1, 252
-ffffffc080201df8: 23 38 b4 e0  	sd	a1, -496(s0)
+ffffffc080201dea <.Lpcrel_hi108>:
+ffffffc080201dea: 97 95 00 00  	auipc	a1, 9
+ffffffc080201dee: 03 36 0a 02  	ld	a2, 32(s4)
+ffffffc080201df2: 93 85 e5 0f  	addi	a1, a1, 254
+ffffffc080201df6: 23 38 b4 e0  	sd	a1, -496(s0)
 
-ffffffc080201dfc <.Lpcrel_hi111>:
-ffffffc080201dfc: 97 95 00 00  	auipc	a1, 9
-ffffffc080201e00: 93 8c 45 04  	addi	s9, a1, 68
-ffffffc080201e04: 10 e1	sd	a2, 0(a0)
-ffffffc080201e06: 23 30 aa 02  	sd	a0, 32(s4)
-ffffffc080201e0a: 8d 47	li	a5, 3
-ffffffc080201e0c: 79 48	li	a6, 30
-ffffffc080201e0e: be 86	mv	a3, a5
-ffffffc080201e10: b3 98 f2 00  	sll	a7, t0, a5
-ffffffc080201e14: 93 95 37 00  	slli	a1, a5, 3
-ffffffc080201e18: d2 95	add	a1, a1, s4
-ffffffc080201e1a: 93 87 85 00  	addi	a5, a1, 8
-ffffffc080201e1e: 33 c7 a8 00  	xor	a4, a7, a0
-ffffffc080201e22: aa 85	mv	a1, a0
-ffffffc080201e24: be 84	mv	s1, a5
-ffffffc080201e26: 85 c9	beqz	a1, 0xffffffc080201e56 <.Lpcrel_hi111+0x5a>
-ffffffc080201e28: 26 86	mv	a2, s1
-ffffffc080201e2a: ae 84	mv	s1, a1
-ffffffc080201e2c: 8c 61	ld	a1, 0(a1)
-ffffffc080201e2e: e3 1c 97 fe  	bne	a4, s1, 0xffffffc080201e26 <.Lpcrel_hi111+0x2a>
-ffffffc080201e32: 0c e2	sd	a1, 0(a2)
-ffffffc080201e34: 8c 63	ld	a1, 0(a5)
-ffffffc080201e36: 99 c1	beqz	a1, 0xffffffc080201e3c <.Lpcrel_hi111+0x40>
-ffffffc080201e38: 8c 61	ld	a1, 0(a1)
-ffffffc080201e3a: 8c e3	sd	a1, 0(a5)
-ffffffc080201e3c: 93 87 16 00  	addi	a5, a3, 1
-ffffffc080201e40: 93 95 37 00  	slli	a1, a5, 3
-ffffffc080201e44: d2 95	add	a1, a1, s4
-ffffffc080201e46: 90 65	ld	a2, 8(a1)
-ffffffc080201e48: 13 c7 f8 ff  	not	a4, a7
-ffffffc080201e4c: 79 8d	and	a0, a0, a4
-ffffffc080201e4e: 10 e1	sd	a2, 0(a0)
-ffffffc080201e50: 88 e5	sd	a0, 8(a1)
-ffffffc080201e52: e3 9e 06 fb  	bne	a3, a6, 0xffffffc080201e0e <.Lpcrel_hi111+0x12>
-ffffffc080201e56: 03 35 8a 10  	ld	a0, 264(s4)
-ffffffc080201e5a: 03 36 0a 11  	ld	a2, 272(s4)
-ffffffc080201e5e: 81 45	li	a1, 0
-ffffffc080201e60: 01 4b	li	s6, 0
-ffffffc080201e62: 71 15	addi	a0, a0, -4
-ffffffc080201e64: 23 34 aa 10  	sd	a0, 264(s4)
-ffffffc080201e68: 61 16	addi	a2, a2, -8
-ffffffc080201e6a: 23 38 ca 10  	sd	a2, 272(s4)
-ffffffc080201e6e: 0f 00 10 03  	fence	rw, w
-ffffffc080201e72: 23 00 0a 00  	sb	zero, 0(s4)
-ffffffc080201e76: 23 3c 04 f0  	sd	zero, -232(s0)
-ffffffc080201e7a: 21 45	li	a0, 8
-ffffffc080201e7c: 23 30 a4 f2  	sd	a0, -224(s0)
-ffffffc080201e80: 23 34 04 f2  	sd	zero, -216(s0)
-ffffffc080201e84: 93 04 40 1f  	li	s1, 500
-ffffffc080201e88: 39 a8	j	0xffffffc080201ea6 <.Lpcrel_hi111+0xaa>
-ffffffc080201e8a: 93 06 1b 00  	addi	a3, s6, 1
-ffffffc080201e8e: 13 96 35 00  	slli	a2, a1, 3
-ffffffc080201e92: 33 07 c5 00  	add	a4, a0, a2
-ffffffc080201e96: 23 30 67 01  	sd	s6, 0(a4)
-ffffffc080201e9a: 85 05	addi	a1, a1, 1
-ffffffc080201e9c: 23 34 b4 f2  	sd	a1, -216(s0)
-ffffffc080201ea0: 36 8b	mv	s6, a3
-ffffffc080201ea2: 63 81 96 02  	beq	a3, s1, 0xffffffc080201ec4 <.Lpcrel_hi111+0xc8>
-ffffffc080201ea6: 03 36 84 f1  	ld	a2, -232(s0)
-ffffffc080201eaa: e3 90 c5 fe  	bne	a1, a2, 0xffffffc080201e8a <.Lpcrel_hi111+0x8e>
-ffffffc080201eae: 13 05 84 f1  	addi	a0, s0, -232
-ffffffc080201eb2: 97 40 00 00  	auipc	ra, 4
-ffffffc080201eb6: e7 80 e0 35  	jalr	862(ra)
-ffffffc080201eba: 83 35 84 f2  	ld	a1, -216(s0)
-ffffffc080201ebe: 03 35 04 f2  	ld	a0, -224(s0)
-ffffffc080201ec2: e1 b7	j	0xffffffc080201e8a <.Lpcrel_hi111+0x8e>
-ffffffc080201ec4: 03 35 04 f2  	ld	a0, -224(s0)
-ffffffc080201ec8: 81 45	li	a1, 0
-ffffffc080201eca: 21 06	addi	a2, a2, 8
-ffffffc080201ecc: 13 07 40 1f  	li	a4, 500
-ffffffc080201ed0: aa 86	mv	a3, a0
-ffffffc080201ed2: 19 ca	beqz	a2, 0xffffffc080201ee8 <.Lpcrel_hi111+0xec>
-ffffffc080201ed4: 23 3c b4 e2  	sd	a1, -456(s0)
-ffffffc080201ed8: 9c 62	ld	a5, 0(a3)
-ffffffc080201eda: 63 99 f5 32  	bne	a1, a5, 0xffffffc08020220c <.Lpcrel_hi48+0x14>
-ffffffc080201ede: 85 05	addi	a1, a1, 1
-ffffffc080201ee0: a1 06	addi	a3, a3, 8
-ffffffc080201ee2: 61 16	addi	a2, a2, -8
-ffffffc080201ee4: e3 97 e5 fe  	bne	a1, a4, 0xffffffc080201ed2 <.Lpcrel_hi111+0xd6>
-ffffffc080201ee8: b3 35 25 01  	sltu	a1, a0, s2
-ffffffc080201eec: 93 c5 f5 ff  	not	a1, a1
-ffffffc080201ef0: 03 36 04 e2  	ld	a2, -480(s0)
-ffffffc080201ef4: 33 36 c5 00  	sltu	a2, a0, a2
-ffffffc080201ef8: f1 8d	and	a1, a1, a2
-ffffffc080201efa: 63 82 05 46  	beqz	a1, 0xffffffc08020235e <.Lpcrel_hi112>
-ffffffc080201efe: 03 36 84 f1  	ld	a2, -232(s0)
-ffffffc080201f02: 19 c6	beqz	a2, 0xffffffc080201f10 <.Lpcrel_hi111+0x114>
-ffffffc080201f04: 0e 06	slli	a2, a2, 3
-ffffffc080201f06: a1 45	li	a1, 8
-ffffffc080201f08: 97 20 00 00  	auipc	ra, 2
-ffffffc080201f0c: e7 80 80 df  	jalr	-520(ra)
-ffffffc080201f10: 03 b5 aa bc  	ld	a0, -1078(s5)
-ffffffc080201f14: 93 35 45 00  	sltiu	a1, a0, 4
-ffffffc080201f18: 75 15	addi	a0, a0, -3
-ffffffc080201f1a: 33 35 a0 00  	snez	a0, a0
-ffffffc080201f1e: fd 15	addi	a1, a1, -1
-ffffffc080201f20: 4d 8d	or	a0, a0, a1
-ffffffc080201f22: fd 55	li	a1, -1
-ffffffc080201f24: 63 05 b5 00  	beq	a0, a1, 0xffffffc080201f2e <.Lpcrel_hi111+0x132>
-ffffffc080201f28: 13 75 f5 0f  	andi	a0, a0, 255
-ffffffc080201f2c: 49 e5	bnez	a0, 0xffffffc080201fb6 <.Lpcrel_hi118>
-ffffffc080201f2e: 03 b5 09 00  	ld	a0, 0(s3)
-ffffffc080201f32: 0f 00 30 02  	fence	r, rw
-ffffffc080201f36: 89 45	li	a1, 2
+ffffffc080201dfa <.Lpcrel_hi109>:
+ffffffc080201dfa: 97 95 00 00  	auipc	a1, 9
+ffffffc080201dfe: 93 8c 65 04  	addi	s9, a1, 70
+ffffffc080201e02: 10 e1	sd	a2, 0(a0)
+ffffffc080201e04: 23 30 aa 02  	sd	a0, 32(s4)
+ffffffc080201e08: 8d 47	li	a5, 3
+ffffffc080201e0a: 79 48	li	a6, 30
+ffffffc080201e0c: be 86	mv	a3, a5
+ffffffc080201e0e: b3 98 f2 00  	sll	a7, t0, a5
+ffffffc080201e12: 93 95 37 00  	slli	a1, a5, 3
+ffffffc080201e16: d2 95	add	a1, a1, s4
+ffffffc080201e18: 93 87 85 00  	addi	a5, a1, 8
+ffffffc080201e1c: 33 c7 a8 00  	xor	a4, a7, a0
+ffffffc080201e20: aa 85	mv	a1, a0
+ffffffc080201e22: be 84	mv	s1, a5
+ffffffc080201e24: 85 c9	beqz	a1, 0xffffffc080201e54 <.Lpcrel_hi109+0x5a>
+ffffffc080201e26: 26 86	mv	a2, s1
+ffffffc080201e28: ae 84	mv	s1, a1
+ffffffc080201e2a: 8c 61	ld	a1, 0(a1)
+ffffffc080201e2c: e3 1c 97 fe  	bne	a4, s1, 0xffffffc080201e24 <.Lpcrel_hi109+0x2a>
+ffffffc080201e30: 0c e2	sd	a1, 0(a2)
+ffffffc080201e32: 8c 63	ld	a1, 0(a5)
+ffffffc080201e34: 99 c1	beqz	a1, 0xffffffc080201e3a <.Lpcrel_hi109+0x40>
+ffffffc080201e36: 8c 61	ld	a1, 0(a1)
+ffffffc080201e38: 8c e3	sd	a1, 0(a5)
+ffffffc080201e3a: 93 87 16 00  	addi	a5, a3, 1
+ffffffc080201e3e: 93 95 37 00  	slli	a1, a5, 3
+ffffffc080201e42: d2 95	add	a1, a1, s4
+ffffffc080201e44: 90 65	ld	a2, 8(a1)
+ffffffc080201e46: 13 c7 f8 ff  	not	a4, a7
+ffffffc080201e4a: 79 8d	and	a0, a0, a4
+ffffffc080201e4c: 10 e1	sd	a2, 0(a0)
+ffffffc080201e4e: 88 e5	sd	a0, 8(a1)
+ffffffc080201e50: e3 9e 06 fb  	bne	a3, a6, 0xffffffc080201e0c <.Lpcrel_hi109+0x12>
+ffffffc080201e54: 03 35 8a 10  	ld	a0, 264(s4)
+ffffffc080201e58: 03 36 0a 11  	ld	a2, 272(s4)
+ffffffc080201e5c: 81 45	li	a1, 0
+ffffffc080201e5e: 01 4b	li	s6, 0
+ffffffc080201e60: 71 15	addi	a0, a0, -4
+ffffffc080201e62: 23 34 aa 10  	sd	a0, 264(s4)
+ffffffc080201e66: 61 16	addi	a2, a2, -8
+ffffffc080201e68: 23 38 ca 10  	sd	a2, 272(s4)
+ffffffc080201e6c: 0f 00 10 03  	fence	rw, w
+ffffffc080201e70: 23 00 0a 00  	sb	zero, 0(s4)
+ffffffc080201e74: 23 3c 04 f0  	sd	zero, -232(s0)
+ffffffc080201e78: 21 45	li	a0, 8
+ffffffc080201e7a: 23 30 a4 f2  	sd	a0, -224(s0)
+ffffffc080201e7e: 23 34 04 f2  	sd	zero, -216(s0)
+ffffffc080201e82: 93 04 40 1f  	li	s1, 500
+ffffffc080201e86: 39 a8	j	0xffffffc080201ea4 <.Lpcrel_hi109+0xaa>
+ffffffc080201e88: 93 06 1b 00  	addi	a3, s6, 1
+ffffffc080201e8c: 13 96 35 00  	slli	a2, a1, 3
+ffffffc080201e90: 33 07 c5 00  	add	a4, a0, a2
+ffffffc080201e94: 23 30 67 01  	sd	s6, 0(a4)
+ffffffc080201e98: 85 05	addi	a1, a1, 1
+ffffffc080201e9a: 23 34 b4 f2  	sd	a1, -216(s0)
+ffffffc080201e9e: 36 8b	mv	s6, a3
+ffffffc080201ea0: 63 81 96 02  	beq	a3, s1, 0xffffffc080201ec2 <.Lpcrel_hi109+0xc8>
+ffffffc080201ea4: 03 36 84 f1  	ld	a2, -232(s0)
+ffffffc080201ea8: e3 90 c5 fe  	bne	a1, a2, 0xffffffc080201e88 <.Lpcrel_hi109+0x8e>
+ffffffc080201eac: 13 05 84 f1  	addi	a0, s0, -232
+ffffffc080201eb0: 97 40 00 00  	auipc	ra, 4
+ffffffc080201eb4: e7 80 00 36  	jalr	864(ra)
+ffffffc080201eb8: 83 35 84 f2  	ld	a1, -216(s0)
+ffffffc080201ebc: 03 35 04 f2  	ld	a0, -224(s0)
+ffffffc080201ec0: e1 b7	j	0xffffffc080201e88 <.Lpcrel_hi109+0x8e>
+ffffffc080201ec2: 03 35 04 f2  	ld	a0, -224(s0)
+ffffffc080201ec6: 81 45	li	a1, 0
+ffffffc080201ec8: 21 06	addi	a2, a2, 8
+ffffffc080201eca: 13 07 40 1f  	li	a4, 500
+ffffffc080201ece: aa 86	mv	a3, a0
+ffffffc080201ed0: 19 ca	beqz	a2, 0xffffffc080201ee6 <.Lpcrel_hi109+0xec>
+ffffffc080201ed2: 23 3c b4 e2  	sd	a1, -456(s0)
+ffffffc080201ed6: 9c 62	ld	a5, 0(a3)
+ffffffc080201ed8: 63 9a f5 32  	bne	a1, a5, 0xffffffc08020220c <.Lpcrel_hi48+0x14>
+ffffffc080201edc: 85 05	addi	a1, a1, 1
+ffffffc080201ede: a1 06	addi	a3, a3, 8
+ffffffc080201ee0: 61 16	addi	a2, a2, -8
+ffffffc080201ee2: e3 97 e5 fe  	bne	a1, a4, 0xffffffc080201ed0 <.Lpcrel_hi109+0xd6>
+ffffffc080201ee6: b3 35 75 01  	sltu	a1, a0, s7
+ffffffc080201eea: 93 c5 f5 ff  	not	a1, a1
+ffffffc080201eee: 03 36 04 e2  	ld	a2, -480(s0)
+ffffffc080201ef2: 33 36 c5 00  	sltu	a2, a0, a2
+ffffffc080201ef6: f1 8d	and	a1, a1, a2
+ffffffc080201ef8: 63 83 05 46  	beqz	a1, 0xffffffc08020235e <.Lpcrel_hi110>
+ffffffc080201efc: 03 36 84 f1  	ld	a2, -232(s0)
+ffffffc080201f00: 19 c6	beqz	a2, 0xffffffc080201f0e <.Lpcrel_hi109+0x114>
+ffffffc080201f02: 0e 06	slli	a2, a2, 3
+ffffffc080201f04: a1 45	li	a1, 8
+ffffffc080201f06: 97 20 00 00  	auipc	ra, 2
+ffffffc080201f0a: e7 80 a0 df  	jalr	-518(ra)
+ffffffc080201f0e: 03 b5 aa bc  	ld	a0, -1078(s5)
+ffffffc080201f12: 93 35 45 00  	sltiu	a1, a0, 4
+ffffffc080201f16: 75 15	addi	a0, a0, -3
+ffffffc080201f18: 33 35 a0 00  	snez	a0, a0
+ffffffc080201f1c: fd 15	addi	a1, a1, -1
+ffffffc080201f1e: 4d 8d	or	a0, a0, a1
+ffffffc080201f20: fd 55	li	a1, -1
+ffffffc080201f22: 63 05 b5 00  	beq	a0, a1, 0xffffffc080201f2c <.Lpcrel_hi109+0x132>
+ffffffc080201f26: 13 75 f5 0f  	andi	a0, a0, 255
+ffffffc080201f2a: 49 e5	bnez	a0, 0xffffffc080201fb4 <.Lpcrel_hi116>
+ffffffc080201f2c: 03 b5 09 00  	ld	a0, 0(s3)
+ffffffc080201f30: 0f 00 30 02  	fence	r, rw
+ffffffc080201f34: 89 45	li	a1, 2
 
-ffffffc080201f38 <.Lpcrel_hi114>:
-ffffffc080201f38: 17 96 00 00  	auipc	a2, 9
-ffffffc080201f3c: 13 06 86 f0  	addi	a2, a2, -248
-ffffffc080201f40: 63 0b b5 00  	beq	a0, a1, 0xffffffc080201f56 <.Lpcrel_hi116+0xa>
+ffffffc080201f36 <.Lpcrel_hi112>:
+ffffffc080201f36: 17 96 00 00  	auipc	a2, 9
+ffffffc080201f3a: 13 06 a6 f0  	addi	a2, a2, -246
+ffffffc080201f3e: 63 0b b5 00  	beq	a0, a1, 0xffffffc080201f54 <.Lpcrel_hi114+0xa>
 
-ffffffc080201f44 <.Lpcrel_hi115>:
-ffffffc080201f44: 17 95 00 00  	auipc	a0, 9
-ffffffc080201f48: 93 05 c5 ef  	addi	a1, a0, -260
+ffffffc080201f42 <.Lpcrel_hi113>:
+ffffffc080201f42: 17 95 00 00  	auipc	a0, 9
+ffffffc080201f46: 93 05 e5 ef  	addi	a1, a0, -258
 
-ffffffc080201f4c <.Lpcrel_hi116>:
-ffffffc080201f4c: 17 95 00 00  	auipc	a0, 9
-ffffffc080201f50: 13 05 c5 f9  	addi	a0, a0, -100
-ffffffc080201f54: 21 a0	j	0xffffffc080201f5c <.Lpcrel_hi116+0x10>
-ffffffc080201f56: 83 35 cc c8  	ld	a1, -884(s8)
-ffffffc080201f5a: 32 85	mv	a0, a2
-ffffffc080201f5c: 8d 46	li	a3, 3
-ffffffc080201f5e: 23 3c d4 e8  	sd	a3, -360(s0)
-ffffffc080201f62: 23 30 b4 eb  	sd	s11, -352(s0)
-ffffffc080201f66: 99 46	li	a3, 6
-ffffffc080201f68: 23 34 d4 ea  	sd	a3, -344(s0)
+ffffffc080201f4a <.Lpcrel_hi114>:
+ffffffc080201f4a: 17 95 00 00  	auipc	a0, 9
+ffffffc080201f4e: 13 05 e5 f9  	addi	a0, a0, -98
+ffffffc080201f52: 21 a0	j	0xffffffc080201f5a <.Lpcrel_hi114+0x10>
+ffffffc080201f54: 83 35 cc c8  	ld	a1, -884(s8)
+ffffffc080201f58: 32 85	mv	a0, a2
+ffffffc080201f5a: 8d 46	li	a3, 3
+ffffffc080201f5c: 23 3c d4 e8  	sd	a3, -360(s0)
+ffffffc080201f60: 23 30 b4 eb  	sd	s11, -352(s0)
+ffffffc080201f64: 99 46	li	a3, 6
+ffffffc080201f66: 23 34 d4 ea  	sd	a3, -344(s0)
 
-ffffffc080201f6c <.Lpcrel_hi117>:
-ffffffc080201f6c: 17 87 00 00  	auipc	a4, 8
-ffffffc080201f70: 13 07 c7 ee  	addi	a4, a4, -276
-ffffffc080201f74: 23 3c e4 ea  	sd	a4, -328(s0)
-ffffffc080201f78: 05 47	li	a4, 1
-ffffffc080201f7a: 23 30 e4 ec  	sd	a4, -320(s0)
-ffffffc080201f7e: 23 34 c4 ec  	sd	a2, -312(s0)
-ffffffc080201f82: 23 38 04 ec  	sd	zero, -304(s0)
-ffffffc080201f86: 23 3c 04 ec  	sd	zero, -296(s0)
-ffffffc080201f8a: 23 34 04 e6  	sd	zero, -408(s0)
-ffffffc080201f8e: 23 38 b4 e7  	sd	s11, -400(s0)
-ffffffc080201f92: 23 3c d4 e6  	sd	a3, -392(s0)
-ffffffc080201f96: 23 30 04 e8  	sd	zero, -384(s0)
-ffffffc080201f9a: 23 34 a4 e9  	sd	s10, -376(s0)
-ffffffc080201f9e: 79 46	li	a2, 30
-ffffffc080201fa0: 23 38 c4 e8  	sd	a2, -368(s0)
-ffffffc080201fa4: 7d 46	li	a2, 31
-ffffffc080201fa6: 02 16	slli	a2, a2, 32
-ffffffc080201fa8: 05 06	addi	a2, a2, 1
-ffffffc080201faa: 23 38 c4 ea  	sd	a2, -336(s0)
-ffffffc080201fae: 90 71	ld	a2, 32(a1)
-ffffffc080201fb0: 93 05 84 e6  	addi	a1, s0, -408
-ffffffc080201fb4: 02 96	jalr	a2
+ffffffc080201f6a <.Lpcrel_hi115>:
+ffffffc080201f6a: 17 87 00 00  	auipc	a4, 8
+ffffffc080201f6e: 13 07 e7 ee  	addi	a4, a4, -274
+ffffffc080201f72: 23 3c e4 ea  	sd	a4, -328(s0)
+ffffffc080201f76: 05 47	li	a4, 1
+ffffffc080201f78: 23 30 e4 ec  	sd	a4, -320(s0)
+ffffffc080201f7c: 23 34 c4 ec  	sd	a2, -312(s0)
+ffffffc080201f80: 23 38 04 ec  	sd	zero, -304(s0)
+ffffffc080201f84: 23 3c 04 ec  	sd	zero, -296(s0)
+ffffffc080201f88: 23 34 04 e6  	sd	zero, -408(s0)
+ffffffc080201f8c: 23 38 b4 e7  	sd	s11, -400(s0)
+ffffffc080201f90: 23 3c d4 e6  	sd	a3, -392(s0)
+ffffffc080201f94: 23 30 04 e8  	sd	zero, -384(s0)
+ffffffc080201f98: 23 34 a4 e9  	sd	s10, -376(s0)
+ffffffc080201f9c: 79 46	li	a2, 30
+ffffffc080201f9e: 23 38 c4 e8  	sd	a2, -368(s0)
+ffffffc080201fa2: 7d 46	li	a2, 31
+ffffffc080201fa4: 02 16	slli	a2, a2, 32
+ffffffc080201fa6: 05 06	addi	a2, a2, 1
+ffffffc080201fa8: 23 38 c4 ea  	sd	a2, -336(s0)
+ffffffc080201fac: 90 71	ld	a2, 32(a1)
+ffffffc080201fae: 93 05 84 e6  	addi	a1, s0, -408
+ffffffc080201fb2: 02 96	jalr	a2
 
-ffffffc080201fb6 <.Lpcrel_hi118>:
-ffffffc080201fb6: 17 75 00 00  	auipc	a0, 7
-ffffffc080201fba: 13 05 a5 4f  	addi	a0, a0, 1274
-ffffffc080201fbe: 23 3c a4 f0  	sd	a0, -232(s0)
+ffffffc080201fb4 <.Lpcrel_hi116>:
+ffffffc080201fb4: 17 75 00 00  	auipc	a0, 7
+ffffffc080201fb8: 13 05 c5 4f  	addi	a0, a0, 1276
+ffffffc080201fbc: 23 3c a4 f0  	sd	a0, -232(s0)
 
-ffffffc080201fc2 <.Lpcrel_hi119>:
-ffffffc080201fc2: 17 15 00 00  	auipc	a0, 1
-ffffffc080201fc6: 13 05 85 ef  	addi	a0, a0, -264
-ffffffc080201fca: 23 30 a4 f2  	sd	a0, -224(s0)
+ffffffc080201fc0 <.Lpcrel_hi117>:
+ffffffc080201fc0: 17 15 00 00  	auipc	a0, 1
+ffffffc080201fc4: 13 05 a5 ef  	addi	a0, a0, -262
+ffffffc080201fc8: 23 30 a4 f2  	sd	a0, -224(s0)
 
-ffffffc080201fce <.Lpcrel_hi120>:
-ffffffc080201fce: 17 75 00 00  	auipc	a0, 7
-ffffffc080201fd2: 13 05 a5 37  	addi	a0, a0, 890
-ffffffc080201fd6: 23 34 a4 e6  	sd	a0, -408(s0)
-ffffffc080201fda: 09 45	li	a0, 2
-ffffffc080201fdc: 23 38 a4 e6  	sd	a0, -400(s0)
-ffffffc080201fe0: 23 34 04 e8  	sd	zero, -376(s0)
-ffffffc080201fe4: 13 05 84 f1  	addi	a0, s0, -232
-ffffffc080201fe8: 23 3c a4 e6  	sd	a0, -392(s0)
-ffffffc080201fec: 85 44	li	s1, 1
-ffffffc080201fee: 23 30 94 e8  	sd	s1, -384(s0)
+ffffffc080201fcc <.Lpcrel_hi118>:
+ffffffc080201fcc: 17 75 00 00  	auipc	a0, 7
+ffffffc080201fd0: 13 05 c5 37  	addi	a0, a0, 892
+ffffffc080201fd4: 23 34 a4 e6  	sd	a0, -408(s0)
+ffffffc080201fd8: 09 45	li	a0, 2
+ffffffc080201fda: 23 38 a4 e6  	sd	a0, -400(s0)
+ffffffc080201fde: 23 34 04 e8  	sd	zero, -376(s0)
+ffffffc080201fe2: 13 05 84 f1  	addi	a0, s0, -232
+ffffffc080201fe6: 23 3c a4 e6  	sd	a0, -392(s0)
+ffffffc080201fea: 85 44	li	s1, 1
+ffffffc080201fec: 23 30 94 e8  	sd	s1, -384(s0)
 
-ffffffc080201ff2 <.Lpcrel_hi121>:
-ffffffc080201ff2: 17 85 00 00  	auipc	a0, 8
-ffffffc080201ff6: 93 05 65 ea  	addi	a1, a0, -346
-ffffffc080201ffa: 13 05 04 f1  	addi	a0, s0, -240
-ffffffc080201ffe: 13 06 84 e6  	addi	a2, s0, -408
-ffffffc080202002: 97 00 00 00  	auipc	ra, 0
-ffffffc080202006: e7 80 e0 5a  	jalr	1454(ra)
-ffffffc08020200a: 63 18 05 36  	bnez	a0, 0xffffffc08020237a <.Lpcrel_hi122>
+ffffffc080201ff0 <.Lpcrel_hi119>:
+ffffffc080201ff0: 17 85 00 00  	auipc	a0, 8
+ffffffc080201ff4: 93 05 85 ea  	addi	a1, a0, -344
+ffffffc080201ff8: 13 05 04 f1  	addi	a0, s0, -240
+ffffffc080201ffc: 13 06 84 e6  	addi	a2, s0, -408
+ffffffc080202000: 97 00 00 00  	auipc	ra, 0
+ffffffc080202004: e7 80 00 5b  	jalr	1456(ra)
+ffffffc080202008: 63 19 05 36  	bnez	a0, 0xffffffc08020237a <.Lpcrel_hi120>
 
-ffffffc08020200e <.Lpcrel_hi124>:
-ffffffc08020200e: 17 75 00 00  	auipc	a0, 7
-ffffffc080202012: 13 05 a5 4d  	addi	a0, a0, 1242
-ffffffc080202016: 23 34 a4 e6  	sd	a0, -408(s0)
-ffffffc08020201a: 23 38 94 e6  	sd	s1, -400(s0)
-ffffffc08020201e: 23 34 04 e8  	sd	zero, -376(s0)
-ffffffc080202022: 23 3c 94 e7  	sd	s9, -392(s0)
-ffffffc080202026: 23 30 04 e8  	sd	zero, -384(s0)
+ffffffc08020200c <.Lpcrel_hi122>:
+ffffffc08020200c: 17 75 00 00  	auipc	a0, 7
+ffffffc080202010: 13 05 c5 4d  	addi	a0, a0, 1244
+ffffffc080202014: 23 34 a4 e6  	sd	a0, -408(s0)
+ffffffc080202018: 23 38 94 e6  	sd	s1, -400(s0)
+ffffffc08020201c: 23 34 04 e8  	sd	zero, -376(s0)
+ffffffc080202020: 23 3c 94 e7  	sd	s9, -392(s0)
+ffffffc080202024: 23 30 04 e8  	sd	zero, -384(s0)
 
-ffffffc08020202a <.Lpcrel_hi125>:
-ffffffc08020202a: 17 85 00 00  	auipc	a0, 8
-ffffffc08020202e: 93 05 e5 e6  	addi	a1, a0, -402
-ffffffc080202032: 13 05 04 f1  	addi	a0, s0, -240
-ffffffc080202036: 13 06 84 e6  	addi	a2, s0, -408
-ffffffc08020203a: 97 00 00 00  	auipc	ra, 0
-ffffffc08020203e: e7 80 60 57  	jalr	1398(ra)
-ffffffc080202042: 63 1a 05 34  	bnez	a0, 0xffffffc080202396 <.Lpcrel_hi126>
-ffffffc080202046: 12 85	mv	a0, tp
-ffffffc080202048: 23 3c a4 e2  	sd	a0, -456(s0)
-ffffffc08020204c: 13 05 84 e3  	addi	a0, s0, -456
-ffffffc080202050: 23 3c a4 f0  	sd	a0, -232(s0)
+ffffffc080202028 <.Lpcrel_hi123>:
+ffffffc080202028: 17 85 00 00  	auipc	a0, 8
+ffffffc08020202c: 93 05 05 e7  	addi	a1, a0, -400
+ffffffc080202030: 13 05 04 f1  	addi	a0, s0, -240
+ffffffc080202034: 13 06 84 e6  	addi	a2, s0, -408
+ffffffc080202038: 97 00 00 00  	auipc	ra, 0
+ffffffc08020203c: e7 80 80 57  	jalr	1400(ra)
+ffffffc080202040: 63 1b 05 34  	bnez	a0, 0xffffffc080202396 <.Lpcrel_hi124>
+ffffffc080202044: 12 85	mv	a0, tp
+ffffffc080202046: 23 3c a4 e2  	sd	a0, -456(s0)
+ffffffc08020204a: 13 05 84 e3  	addi	a0, s0, -456
+ffffffc08020204e: 23 3c a4 f0  	sd	a0, -232(s0)
 
-ffffffc080202054 <.Lpcrel_hi128>:
-ffffffc080202054: 17 15 00 00  	auipc	a0, 1
-ffffffc080202058: 13 05 65 04  	addi	a0, a0, 70
-ffffffc08020205c: 23 30 a4 f2  	sd	a0, -224(s0)
+ffffffc080202052 <.Lpcrel_hi126>:
+ffffffc080202052: 17 15 00 00  	auipc	a0, 1
+ffffffc080202056: 13 05 85 04  	addi	a0, a0, 72
+ffffffc08020205a: 23 30 a4 f2  	sd	a0, -224(s0)
 
-ffffffc080202060 <.Lpcrel_hi129>:
-ffffffc080202060: 17 75 00 00  	auipc	a0, 7
-ffffffc080202064: 13 05 05 4c  	addi	a0, a0, 1216
-ffffffc080202068: 23 34 a4 e6  	sd	a0, -408(s0)
-ffffffc08020206c: 09 45	li	a0, 2
-ffffffc08020206e: 23 38 a4 e6  	sd	a0, -400(s0)
-ffffffc080202072: 23 34 04 e8  	sd	zero, -376(s0)
-ffffffc080202076: 13 05 84 f1  	addi	a0, s0, -232
-ffffffc08020207a: 23 3c a4 e6  	sd	a0, -392(s0)
-ffffffc08020207e: 05 45	li	a0, 1
-ffffffc080202080: 23 30 a4 e8  	sd	a0, -384(s0)
+ffffffc08020205e <.Lpcrel_hi127>:
+ffffffc08020205e: 17 75 00 00  	auipc	a0, 7
+ffffffc080202062: 13 05 25 4c  	addi	a0, a0, 1218
+ffffffc080202066: 23 34 a4 e6  	sd	a0, -408(s0)
+ffffffc08020206a: 89 44	li	s1, 2
+ffffffc08020206c: 23 38 94 e6  	sd	s1, -400(s0)
+ffffffc080202070: 23 34 04 e8  	sd	zero, -376(s0)
+ffffffc080202074: 13 05 84 f1  	addi	a0, s0, -232
+ffffffc080202078: 23 3c a4 e6  	sd	a0, -392(s0)
+ffffffc08020207c: 05 45	li	a0, 1
+ffffffc08020207e: 23 30 a4 e8  	sd	a0, -384(s0)
 
-ffffffc080202084 <.Lpcrel_hi130>:
-ffffffc080202084: 17 85 00 00  	auipc	a0, 8
-ffffffc080202088: 93 05 45 e1  	addi	a1, a0, -492
-ffffffc08020208c: 13 05 04 f1  	addi	a0, s0, -240
-ffffffc080202090: 13 06 84 e6  	addi	a2, s0, -408
-ffffffc080202094: 97 00 00 00  	auipc	ra, 0
-ffffffc080202098: e7 80 c0 51  	jalr	1308(ra)
-ffffffc08020209c: 63 1b 05 30  	bnez	a0, 0xffffffc0802023b2 <.Lpcrel_hi131>
-ffffffc0802020a0: 73 25 10 c0  	rdtime	a0
-ffffffc0802020a4: fd 65	lui	a1, 31
-ffffffc0802020a6: 9b 85 85 84  	addiw	a1, a1, -1976
-ffffffc0802020aa: 2e 95	add	a0, a0, a1
-ffffffc0802020ac: 81 45	li	a1, 0
-ffffffc0802020ae: 01 46	li	a2, 0
-ffffffc0802020b0: 81 48	li	a7, 0
-ffffffc0802020b2: 73 00 00 00  	ecall
-ffffffc0802020b6: 03 b5 aa bc  	ld	a0, -1078(s5)
-ffffffc0802020ba: 93 35 45 00  	sltiu	a1, a0, 4
-ffffffc0802020be: 75 15	addi	a0, a0, -3
-ffffffc0802020c0: 33 35 a0 00  	snez	a0, a0
-ffffffc0802020c4: fd 15	addi	a1, a1, -1
-ffffffc0802020c6: 4d 8d	or	a0, a0, a1
-ffffffc0802020c8: 19 c5	beqz	a0, 0xffffffc0802020d6 <.Lpcrel_hi130+0x52>
-ffffffc0802020ca: 13 75 f5 0f  	andi	a0, a0, 255
-ffffffc0802020ce: 93 05 f0 0f  	li	a1, 255
-ffffffc0802020d2: 63 16 b5 08  	bne	a0, a1, 0xffffffc08020215e <.Lpcrel_hi135+0x24>
-ffffffc0802020d6: 03 b5 09 00  	ld	a0, 0(s3)
-ffffffc0802020da: 89 45	li	a1, 2
-ffffffc0802020dc: 0f 00 30 02  	fence	r, rw
-ffffffc0802020e0: 63 07 b5 00  	beq	a0, a1, 0xffffffc0802020ee <.Lpcrel_hi130+0x6a>
-ffffffc0802020e4: 83 36 84 e1  	ld	a3, -488(s0)
-ffffffc0802020e8: 03 35 04 e1  	ld	a0, -496(s0)
-ffffffc0802020ec: 21 a0	j	0xffffffc0802020f4 <.Lpcrel_hi130+0x70>
-ffffffc0802020ee: 83 36 cc c8  	ld	a3, -884(s8)
-ffffffc0802020f2: 66 85	mv	a0, s9
-ffffffc0802020f4: 8d 45	li	a1, 3
-ffffffc0802020f6: 23 3c b4 e8  	sd	a1, -360(s0)
+ffffffc080202082 <.Lpcrel_hi128>:
+ffffffc080202082: 17 85 00 00  	auipc	a0, 8
+ffffffc080202086: 93 05 65 e1  	addi	a1, a0, -490
+ffffffc08020208a: 13 05 04 f1  	addi	a0, s0, -240
+ffffffc08020208e: 13 06 84 e6  	addi	a2, s0, -408
+ffffffc080202092: 97 00 00 00  	auipc	ra, 0
+ffffffc080202096: e7 80 e0 51  	jalr	1310(ra)
+ffffffc08020209a: 63 1c 05 30  	bnez	a0, 0xffffffc0802023b2 <.Lpcrel_hi129>
+ffffffc08020209e: 73 25 10 c0  	rdtime	a0
+ffffffc0802020a2: fd 65	lui	a1, 31
+ffffffc0802020a4: 9b 85 85 84  	addiw	a1, a1, -1976
+ffffffc0802020a8: 2e 95	add	a0, a0, a1
+ffffffc0802020aa: 81 45	li	a1, 0
+ffffffc0802020ac: 01 46	li	a2, 0
+ffffffc0802020ae: 81 48	li	a7, 0
+ffffffc0802020b0: 73 00 00 00  	ecall
+ffffffc0802020b4: 23 34 24 e7  	sd	s2, -408(s0)
+ffffffc0802020b8: 03 05 89 00  	lb	a0, 8(s2)
+ffffffc0802020bc: 0f 00 30 02  	fence	r, rw
+ffffffc0802020c0: 63 15 95 12  	bne	a0, s1, 0xffffffc0802021ea <.Lpcrel_hi132+0x32>
+ffffffc0802020c4: 0f 00 10 03  	fence	rw, w
+ffffffc0802020c8: 05 45	li	a0, 1
+ffffffc0802020ca: a3 04 a9 00  	sb	a0, 9(s2)
+ffffffc0802020ce: 03 b5 aa bc  	ld	a0, -1078(s5)
+ffffffc0802020d2: 93 35 45 00  	sltiu	a1, a0, 4
+ffffffc0802020d6: 75 15	addi	a0, a0, -3
+ffffffc0802020d8: 33 35 a0 00  	snez	a0, a0
+ffffffc0802020dc: fd 15	addi	a1, a1, -1
+ffffffc0802020de: 4d 8d	or	a0, a0, a1
+ffffffc0802020e0: 19 c5	beqz	a0, 0xffffffc0802020ee <.Lpcrel_hi128+0x6c>
+ffffffc0802020e2: 13 75 f5 0f  	andi	a0, a0, 255
+ffffffc0802020e6: 93 05 f0 0f  	li	a1, 255
+ffffffc0802020ea: 63 16 b5 08  	bne	a0, a1, 0xffffffc080202176 <.Lpcrel_hi135+0x24>
+ffffffc0802020ee: 03 b5 09 00  	ld	a0, 0(s3)
+ffffffc0802020f2: 89 45	li	a1, 2
+ffffffc0802020f4: 0f 00 30 02  	fence	r, rw
+ffffffc0802020f8: 63 07 b5 00  	beq	a0, a1, 0xffffffc080202106 <.Lpcrel_hi128+0x84>
+ffffffc0802020fc: 83 36 84 e1  	ld	a3, -488(s0)
+ffffffc080202100: 03 35 04 e1  	ld	a0, -496(s0)
+ffffffc080202104: 21 a0	j	0xffffffc08020210c <.Lpcrel_hi128+0x8a>
+ffffffc080202106: 83 36 cc c8  	ld	a3, -884(s8)
+ffffffc08020210a: 66 85	mv	a0, s9
+ffffffc08020210c: 8d 45	li	a1, 3
+ffffffc08020210e: 23 3c b4 e8  	sd	a1, -360(s0)
 
-ffffffc0802020fa <.Lpcrel_hi133>:
-ffffffc0802020fa: 97 75 00 00  	auipc	a1, 7
-ffffffc0802020fe: 13 87 65 46  	addi	a4, a1, 1126
-ffffffc080202102: 23 30 e4 ea  	sd	a4, -352(s0)
-ffffffc080202106: a1 45	li	a1, 8
-ffffffc080202108: 23 34 b4 ea  	sd	a1, -344(s0)
+ffffffc080202112 <.Lpcrel_hi133>:
+ffffffc080202112: 97 75 00 00  	auipc	a1, 7
+ffffffc080202116: 13 87 e5 44  	addi	a4, a1, 1102
+ffffffc08020211a: 23 30 e4 ea  	sd	a4, -352(s0)
+ffffffc08020211e: a1 45	li	a1, 8
+ffffffc080202120: 23 34 b4 ea  	sd	a1, -344(s0)
 
-ffffffc08020210c <.Lpcrel_hi134>:
-ffffffc08020210c: 17 76 00 00  	auipc	a2, 7
-ffffffc080202110: 13 06 c6 43  	addi	a2, a2, 1084
-ffffffc080202114: 23 3c c4 ea  	sd	a2, -328(s0)
-ffffffc080202118: 05 46	li	a2, 1
-ffffffc08020211a: 23 30 c4 ec  	sd	a2, -320(s0)
-ffffffc08020211e: 23 34 94 ed  	sd	s9, -312(s0)
-ffffffc080202122: 23 38 04 ec  	sd	zero, -304(s0)
-ffffffc080202126: 23 3c 04 ec  	sd	zero, -296(s0)
-ffffffc08020212a: 23 34 04 e6  	sd	zero, -408(s0)
-ffffffc08020212e: 23 38 e4 e6  	sd	a4, -400(s0)
-ffffffc080202132: 23 3c b4 e6  	sd	a1, -392(s0)
-ffffffc080202136: 23 30 04 e8  	sd	zero, -384(s0)
+ffffffc080202124 <.Lpcrel_hi134>:
+ffffffc080202124: 17 76 00 00  	auipc	a2, 7
+ffffffc080202128: 13 06 46 42  	addi	a2, a2, 1060
+ffffffc08020212c: 23 3c c4 ea  	sd	a2, -328(s0)
+ffffffc080202130: 05 46	li	a2, 1
+ffffffc080202132: 23 30 c4 ec  	sd	a2, -320(s0)
+ffffffc080202136: 23 34 94 ed  	sd	s9, -312(s0)
+ffffffc08020213a: 23 38 04 ec  	sd	zero, -304(s0)
+ffffffc08020213e: 23 3c 04 ec  	sd	zero, -296(s0)
+ffffffc080202142: 23 34 04 e6  	sd	zero, -408(s0)
+ffffffc080202146: 23 38 e4 e6  	sd	a4, -400(s0)
+ffffffc08020214a: 23 3c b4 e6  	sd	a1, -392(s0)
+ffffffc08020214e: 23 30 04 e8  	sd	zero, -384(s0)
 
-ffffffc08020213a <.Lpcrel_hi135>:
-ffffffc08020213a: 97 75 00 00  	auipc	a1, 7
-ffffffc08020213e: 93 85 e5 42  	addi	a1, a1, 1070
-ffffffc080202142: 23 34 b4 e8  	sd	a1, -376(s0)
-ffffffc080202146: ed 45	li	a1, 27
-ffffffc080202148: 23 38 b4 e8  	sd	a1, -368(s0)
-ffffffc08020214c: 95 45	li	a1, 5
-ffffffc08020214e: 92 15	slli	a1, a1, 36
-ffffffc080202150: 85 05	addi	a1, a1, 1
-ffffffc080202152: 23 38 b4 ea  	sd	a1, -336(s0)
-ffffffc080202156: 90 72	ld	a2, 32(a3)
-ffffffc080202158: 93 05 84 e6  	addi	a1, s0, -408
-ffffffc08020215c: 02 96	jalr	a2
-ffffffc08020215e: 23 34 74 e7  	sd	s7, -408(s0)
-ffffffc080202162: 03 85 8b 00  	lb	a0, 8(s7)
-ffffffc080202166: 89 45	li	a1, 2
-ffffffc080202168: 0f 00 30 02  	fence	r, rw
-ffffffc08020216c: 63 1f b5 06  	bne	a0, a1, 0xffffffc0802021ea <.Lpcrel_hi100+0x32>
-ffffffc080202170: 05 45	li	a0, 1
-ffffffc080202172: a3 84 ab 00  	sb	a0, 9(s7)
+ffffffc080202152 <.Lpcrel_hi135>:
+ffffffc080202152: 97 75 00 00  	auipc	a1, 7
+ffffffc080202156: 93 85 65 41  	addi	a1, a1, 1046
+ffffffc08020215a: 23 34 b4 e8  	sd	a1, -376(s0)
+ffffffc08020215e: ed 45	li	a1, 27
+ffffffc080202160: 23 38 b4 e8  	sd	a1, -368(s0)
+ffffffc080202164: 95 45	li	a1, 5
+ffffffc080202166: 92 15	slli	a1, a1, 36
+ffffffc080202168: 85 05	addi	a1, a1, 1
+ffffffc08020216a: 23 38 b4 ea  	sd	a1, -336(s0)
+ffffffc08020216e: 90 72	ld	a2, 32(a3)
+ffffffc080202170: 93 05 84 e6  	addi	a1, s0, -408
+ffffffc080202174: 02 96	jalr	a2
 ffffffc080202176: be 70	ld	ra, 488(sp)
 ffffffc080202178: 1e 74	ld	s0, 480(sp)
 ffffffc08020217a: fe 64	ld	s1, 472(sp)
@@ -1642,11 +1641,11 @@ ffffffc0802021a4: 03 05 99 00  	lb	a0, 9(s2)
 ffffffc0802021a8: 0f 00 30 02  	fence	r, rw
 ffffffc0802021ac: 63 0d 05 b4  	beqz	a0, 0xffffffc080201506 <.Lpcrel_hi34>
 
-ffffffc0802021b0 <.Lpcrel_hi99>:
+ffffffc0802021b0 <.Lpcrel_hi131>:
 ffffffc0802021b0: 17 75 00 00  	auipc	a0, 7
 ffffffc0802021b4: 13 05 35 3d  	addi	a0, a0, 979
 
-ffffffc0802021b8 <.Lpcrel_hi100>:
+ffffffc0802021b8 <.Lpcrel_hi132>:
 ffffffc0802021b8: 97 75 00 00  	auipc	a1, 7
 ffffffc0802021bc: 13 86 05 3e  	addi	a2, a1, 992
 ffffffc0802021c0: cd 45	li	a1, 19
@@ -1663,7 +1662,7 @@ ffffffc0802021e6: 6f f0 2f fb  	j	0xffffffc080201998 <.Lpcrel_hi67+0x5c>
 ffffffc0802021ea: 13 05 84 e6  	addi	a0, s0, -408
 ffffffc0802021ee: 97 f0 ff ff  	auipc	ra, 1048575
 ffffffc0802021f2: e7 80 80 03  	jalr	56(ra)
-ffffffc0802021f6: ad bf	j	0xffffffc080202170 <.Lpcrel_hi135+0x36>
+ffffffc0802021f6: f9 b5	j	0xffffffc0802020c4 <.Lpcrel_hi128+0x42>
 
 ffffffc0802021f8 <.Lpcrel_hi48>:
 ffffffc0802021f8: 97 85 00 00  	auipc	a1, 8
@@ -1778,55 +1777,55 @@ ffffffc080202338: 91 45	li	a1, 4
 ffffffc08020233a: 97 00 00 00  	auipc	ra, 0
 ffffffc08020233e: e7 80 40 1a  	jalr	420(ra)
 
-ffffffc080202342 <.Lpcrel_hi107>:
+ffffffc080202342 <.Lpcrel_hi105>:
 ffffffc080202342: 17 85 00 00  	auipc	a0, 8
 ffffffc080202346: 13 05 25 a4  	addi	a0, a0, -1470
 
-ffffffc08020234a <.Lpcrel_hi108>:
+ffffffc08020234a <.Lpcrel_hi106>:
 ffffffc08020234a: 97 85 00 00  	auipc	a1, 8
 ffffffc08020234e: 13 86 65 a8  	addi	a2, a1, -1402
 ffffffc080202352: 93 05 80 04  	li	a1, 72
 ffffffc080202356: 97 10 00 00  	auipc	ra, 1
 ffffffc08020235a: e7 80 a0 d9  	jalr	-614(ra)
 
-ffffffc08020235e <.Lpcrel_hi112>:
+ffffffc08020235e <.Lpcrel_hi110>:
 ffffffc08020235e: 17 85 00 00  	auipc	a0, 8
 ffffffc080202362: 13 05 a5 a8  	addi	a0, a0, -1398
 
-ffffffc080202366 <.Lpcrel_hi113>:
+ffffffc080202366 <.Lpcrel_hi111>:
 ffffffc080202366: 97 85 00 00  	auipc	a1, 8
 ffffffc08020236a: 13 86 25 ac  	addi	a2, a1, -1342
 ffffffc08020236e: 93 05 c0 03  	li	a1, 60
 ffffffc080202372: 97 10 00 00  	auipc	ra, 1
 ffffffc080202376: e7 80 e0 d7  	jalr	-642(ra)
 
-ffffffc08020237a <.Lpcrel_hi122>:
+ffffffc08020237a <.Lpcrel_hi120>:
 ffffffc08020237a: 17 85 00 00  	auipc	a0, 8
 ffffffc08020237e: 93 05 e5 b7  	addi	a1, a0, -1154
 
-ffffffc080202382 <.Lpcrel_hi123>:
+ffffffc080202382 <.Lpcrel_hi121>:
 ffffffc080202382: 17 85 00 00  	auipc	a0, 8
 ffffffc080202386: 13 06 65 b9  	addi	a2, a0, -1130
 ffffffc08020238a: 13 05 04 f1  	addi	a0, s0, -240
 ffffffc08020238e: 97 10 00 00  	auipc	ra, 1
 ffffffc080202392: e7 80 c0 0a  	jalr	172(ra)
 
-ffffffc080202396 <.Lpcrel_hi126>:
+ffffffc080202396 <.Lpcrel_hi124>:
 ffffffc080202396: 17 85 00 00  	auipc	a0, 8
 ffffffc08020239a: 93 05 25 b6  	addi	a1, a0, -1182
 
-ffffffc08020239e <.Lpcrel_hi127>:
+ffffffc08020239e <.Lpcrel_hi125>:
 ffffffc08020239e: 17 85 00 00  	auipc	a0, 8
 ffffffc0802023a2: 13 06 a5 b7  	addi	a2, a0, -1158
 ffffffc0802023a6: 13 05 04 f1  	addi	a0, s0, -240
 ffffffc0802023aa: 97 10 00 00  	auipc	ra, 1
 ffffffc0802023ae: e7 80 00 09  	jalr	144(ra)
 
-ffffffc0802023b2 <.Lpcrel_hi131>:
+ffffffc0802023b2 <.Lpcrel_hi129>:
 ffffffc0802023b2: 17 85 00 00  	auipc	a0, 8
 ffffffc0802023b6: 93 05 65 b4  	addi	a1, a0, -1210
 
-ffffffc0802023ba <.Lpcrel_hi132>:
+ffffffc0802023ba <.Lpcrel_hi130>:
 ffffffc0802023ba: 17 85 00 00  	auipc	a0, 8
 ffffffc0802023be: 13 06 e5 b5  	addi	a2, a0, -1186
 ffffffc0802023c2: 13 05 04 f1  	addi	a0, s0, -240

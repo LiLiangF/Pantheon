@@ -1,1 +1,0 @@
-{"rustc":15887206025166922214,"features":"","target":0,"profile":0,"path":0,"deps":[[8906141033938625407,"build_script_build",false,8802343352419435818]],"local":[{"RerunIfChanged":{"output":"debug/build/libd-57131ced2f9428f8/output","paths":["src/linker.ld"]}}],"rustflags":[],"metadata":0,"config":0,"compile_kind":0}

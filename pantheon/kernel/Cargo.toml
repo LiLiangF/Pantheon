@@ -7,28 +7,30 @@ version = "0.1.0"
 default = []
 
 [dependencies]
-# Local
+
+# Local crates
 config = {path = "../lib/config", default-features = false}
-klog = {path = "../lib/klog"}
-kmem = {path = "../lib/kmem"}
-hart = {path = "../lib/hart"}
+klog   = {path = "../lib/klog"}
+kmem   = {path = "../lib/kmem"}
+hart   = {path = "../lib/hart"}
 kalloc = {path = "../lib/kalloc"}
-ktime = {path = "../lib/ktime"}
-executor = {path = "../lib/executor"}
-utlis = {path = "../lib/utlis"}
-nix = {path = "../lib/nix"}
-file = {path = "../lib/file"}
-kpath = {path = "../lib/kpath" }
-ksync = {path = "../lib/ksync" }
-fat32 = {path = "../lib/fat32" }
-time_tracer = {path = "../lib/time_tracer" }
+ktime  = {path = "../lib/ktime"}
+utlis  = {path = "../lib/utlis"}
+nix    = {path = "../lib/nix"}
+file   = {path = "../lib/file"}
+kpath  = {path = "../lib/kpath" }
+ksync  = {path = "../lib/ksync" }
+fat32  = {path = "../lib/fat32" }
 virtio = {path = "../drivers/virtio"}
+executor = {path = "../lib/executor"}
+time_tracer = {path = "../lib/time_tracer" }
 
 # External crates
-log = "0"
+log  = "0"
 spin = "0"
-lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
 riscv = "0"
 bitflags = "1.2.1"
+lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
+
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}

@@ -3,8 +3,11 @@
 
 extern crate alloc;
 use alloc::string::ToString;
-use libd::print;
-use libd::syscall::{exec, fork, wait};
+
+use libd::{
+    print,
+    syscall::{exec, fork, wait},
+};
 
 const TESTS: [&str; 32] = [
     "brk\0",          // 1
@@ -28,18 +31,18 @@ const TESTS: [&str; 32] = [
     "munmap\0",       // 19
     "open\0",         // 20
     "openat\0",       // 21
-    // "pipe\0",         // 22
-    "read\0",      // 23
-    "sleep\0",     // 24
-    "test_echo\0", // 25
-    "times\0",     // 26
-    "umount\0",    // 27
-    "uname\0",     // 28
-    "unlink\0",    // 29
-    "wait\0",      // 30
-    "waitpid\0",   // 31
-    "write\0",     // 32
-    "yield\0",     // 33
+    "pipe\0",         // 22
+    "read\0",         // 23
+    "sleep\0",        // 24
+    "test_echo\0",    // 25
+    "times\0",        // 26
+    "umount\0",       // 27
+    "uname\0",        // 28
+    "unlink\0",       // 29
+    "wait\0",         // 30
+    "waitpid\0",      // 31
+    "write\0",        // 32
+    "yield\0",        // 33
 ];
 
 #[no_mangle]

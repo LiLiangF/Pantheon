@@ -6,5 +6,9 @@ version = "0.1.0"
 [features]
 
 [dependencies]
+
+# Local crates
+
+# External crates
 spin = "0"
 async-task = {version = "4", default-features = false}

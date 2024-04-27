@@ -449,6 +449,9 @@ name = "virtio"
 version = "0.1.0"
 dependencies = [
  "config",
+ "fat32",
+ "kmem",
+ "ksync",
  "spin 0.9.8",
  "virtio-drivers",
 ]

@@ -1,5 +1,5 @@
 #![no_std]
-#![feature(build_hasher_simple_hash_one)]
+
 extern crate alloc;
 extern crate spin;
 // #[macro_use]

@@ -1,29 +1,14 @@
-use alloc::{string::String, vec::Vec};
-use core::{
-    borrow::{Borrow, BorrowMut},
-    cmp::min,
-    mem::size_of,
-};
+use alloc::{slice, string::String};
+use core::mem::size_of;
 
-pub use address::*;
 use config::PAGE_SIZE;
-pub use frame_allocator::{alloc_frame, dealloc_frame, FrameTracker};
-use kmem::{address::VirtAddr, frame_allocator, kvmm::acquire_kvmm, page_table::PageTable};
-pub use memory_set::{MapPermission, MemorySet};
-pub use page_table::{PageTable, PageTableEntry};
-use riscv::register::satp;
-pub use vma::*;
-
-use self::{address::Step, kernel_vmm::acquire_kvmm};
-// use crate::consts::{KERNEL_DIRECT_OFFSET, PAGE_SIZE_BITS};
-use crate::{
-    consts::PAGE_SIZE,
-    task::{
-        processor::{env::SumGuard, HARTS},
-        take_current_task,
-    },
+use kalloc::{heap_test, init_heap};
+use kmem::{
+    address::VirtAddr, frame_allocator, frame_allocator_init, kvmm::acquire_kvmm,
+    page_table::PageTable,
 };
-
+use log::{debug, info};
+use riscv::register::satp;
 extern "C" {
     fn stext();
     fn etext();
@@ -33,9 +18,10 @@ extern "C" {
     fn edata();
 }
 /// 内存管理子系统的初始化
-pub fn init() {
-    init_frame_allocator();
-    enable_mmu();
+pub fn mm_init() {
+    init_heap();
+    frame_allocator_init();
+    refresh_tlb();
     // unsafe {
     //     for hart in HARTS.iter_mut() {
     //         hart.init_local_ctx();
@@ -43,11 +29,12 @@ pub fn init() {
     // }
 }
 
-pub fn init_frame_allocator() {
-    frame_allocator::init();
+pub fn mm_test() {
+    remap_test();
+    heap_test();
 }
 
-pub fn enable_mmu() {
+pub fn refresh_tlb() {
     satp::write(acquire_kvmm().token());
     unsafe { core::arch::asm!("sfence.vma") } // 刷新 MMU 的 TLB
 }
@@ -57,7 +44,7 @@ pub fn enable_mmu() {
 /// 针对应用的字符串中字符的用户态虚拟地址，查页表，找到对应的内核虚拟地址，
 /// 逐字节地构造字符串，直到发现一个 \0 为止
 pub fn translated_str(ptr: *const u8) -> String {
-    let _sum_guard = SumGuard::new();
+    // let _sum_guard = SumGuard::new();
     let mut ptr = ptr as usize;
     let mut string = String::new();
     loop {
@@ -95,10 +82,23 @@ pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
         .as_mut()
 }
 
+pub fn init_bss() {
+    extern "C" {
+        fn ekstack0();
+        fn ebss();
+    }
+    unsafe {
+        let sbss = ekstack0 as usize as *mut u8;
+        let ebss = ebss as usize as *mut u8;
+        slice::from_mut_ptr_range(sbss..ebss)
+            .into_iter()
+            .for_each(|byte| (byte as *mut u8).write_volatile(0));
+    }
+}
+
 pub fn remap_test() {
     info!("remap_test start...");
     let page_table = PageTable::from_token(acquire_kvmm().token());
-    // let mid_text: VirtAddr = ((stext as usize + etext as usize) / 2).into();
     let mid_text: VirtAddr = (stext as usize + (etext as usize - stext as usize) / 2).into();
     let mid_rodata: VirtAddr =
         (srodata as usize + (erodata as usize - srodata as usize) / 2).into();

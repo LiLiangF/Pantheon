@@ -1,5 +1,5 @@
 #![no_std] // if test in std environment, comment this line
-#![feature(build_hasher_simple_hash_one)]
+
 pub mod bpb;
 pub mod cache;
 pub mod device;

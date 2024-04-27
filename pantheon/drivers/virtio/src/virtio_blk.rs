@@ -3,7 +3,8 @@
 use core::ptr::NonNull;
 
 use config::VIRT_ADDR_OFFSET;
-use fat32::{BlockDevice, BLOCK_SIZE};
+use fat32::BLOCK_SIZE;
+use ksync::mutex::SpinMutex;
 use virtio_drivers::{
     device::blk::VirtIOBlk,
     transport::mmio::{MmioTransport, VirtIOHeader},

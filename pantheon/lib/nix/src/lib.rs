@@ -1,6 +1,6 @@
 //! Linux 相关数据结构
 #![no_std]
-#![feature(build_hasher_simple_hash_one)]
+
 extern crate alloc;
 
 #[macro_use]

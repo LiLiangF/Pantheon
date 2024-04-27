@@ -1,7 +1,7 @@
 [source.crates-io]
 replace-with = "vendored-sources"
 
-[source."https://github.com/os-module/kernel-sync.git"]
+[source."git+https://github.com/os-module/kernel-sync.git"]
 git = "https://github.com/os-module/kernel-sync.git"
 replace-with = "vendored-sources"
 

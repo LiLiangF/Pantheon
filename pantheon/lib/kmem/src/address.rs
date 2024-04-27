@@ -202,6 +202,14 @@ impl PhysPageNum {
         let kernel_pa: usize = pa.0 + VIRT_ADDR_OFFSET;
         unsafe { (kernel_pa as *mut T).as_mut().unwrap() }
     }
+
+    /// Get an immutable reference to a type T data that is exactly placed at
+    /// the beginning of a physical page frame
+    pub fn as_ref<T>(&self) -> &'static T {
+        let pa: PhysAddr = (*self).into();
+        let kernel_pa: usize = pa.0 + VIRT_ADDR_OFFSET;
+        unsafe { (kernel_pa as *const T).as_ref().unwrap() }
+    }
 }
 
 /// 虚拟页号范围，是个左闭右开的区间

@@ -1,14 +1,20 @@
-use alloc::sync::{Arc, Weak};
-use fat32::{VirtFile, BLOCK_SIZE};
-use spin::Mutex;
-
-use crate::{
-    consts::PAGE_SIZE,
-    mm::{alloc_frame, FrameTracker, MapPermission},
-    syscall::impls::Errno,
+use alloc::{
+    sync::{Arc, Weak},
+    vec,
 };
 
-// The difference compared to MmapPage is that it does not require a virtual address.
+use config::PAGE_SIZE;
+use fat32::{VirtFile, BLOCK_SIZE};
+use kmem::{
+    frame_allocator::{alloc_frame, FrameTracker},
+    permission::MapPermission,
+};
+use log::trace;
+use spin::Mutex;
+use utlis::errno::Errno;
+
+// The difference compared to MmapPage is that it does not require a virtual
+// address.
 pub struct FilePage {
     /// Immutable page permission
     pub permission: MapPermission,
@@ -96,7 +102,8 @@ impl FilePage {
         let file_info = self.file_info.as_ref().unwrap().lock();
         let inode = file_info.inode.upgrade().ok_or(Errno::EBADF)?;
         // let file_size = inode.file_size();
-        // log::trace!("[Page::sync] sync page, file offset {:#x}",file_info.file_offset);
+        // log::trace!("[Page::sync] sync page, file offset
+        // {:#x}",file_info.file_offset);
         log::trace!(
             "[Page::sync] sync page, file offset {:#x}",
             file_info.file_offset
@@ -106,16 +113,17 @@ impl FilePage {
                 DataState::Dirty => {
                     let page_offset = idx * BLOCK_SIZE;
                     let file_offset = file_info.file_offset + page_offset;
-                    // log::trace!("[Page::sync] sync block of the page, file offset {:#x}",file_offset);
+                    // log::trace!("[Page::sync] sync block of the page, file offset
+                    // {:#x}",file_offset);
                     log::trace!(
                         "[Page::sync] sync block of the page, file offset {:#x}",
                         file_offset
                     );
                     // // In case of truncate
                     // if file_size <= file_offset {
-                    //     // info!("[Page::sync] file has been truncated, now len {:#x}, page's file offset {:#x}", file_size, file_offset);
-                    //     return Ok(());
-                    // }
+                    //     // info!("[Page::sync] file has been truncated, now len {:#x}, page's
+                    // file offset {:#x}", file_size, file_offset);     return
+                    // Ok(()); }
                     let data = &self.data_frame.ppn.as_bytes_array()
                         [page_offset..page_offset + BLOCK_SIZE]
                         .to_vec();
@@ -131,7 +139,8 @@ impl FilePage {
 
     /// Load all buffers
     pub fn load_all_buffers(&self) -> Result<(), Errno> {
-        // trace!("[Page::load_all_buffers]: page addr {:#x}", self.bytes_array_ptr() as usize);
+        // trace!("[Page::load_all_buffers]: page addr {:#x}", self.bytes_array_ptr() as
+        // usize);
         trace!(
             "[Page::load_all_buffers]: page addr {:#x}",
             self.as_bytes_array_ptr() as usize
@@ -213,7 +222,6 @@ impl FilePage {
                     .unwrap()
                     .read_at(file_offset, &mut src);
                 dst.copy_from_slice(src.as_slice());
-                // trace!("outdated block, idx {}, start_page_off {:#x}",idx,start_off);
                 trace!(
                     "outdated block, idx {}, start_page_off {:#x}",
                     idx,

@@ -5,379 +5,912 @@ start address: 0xffffffc080200000
 
 Program Header:
     LOAD off    0x0000000000001000 vaddr 0xffffffc080200000 paddr 0xffffffc080200000 align 2**12
-         filesz 0x00000000000030c0 memsz 0x00000000000030c0 flags r-x
-    LOAD off    0x00000000000040c0 vaddr 0xffffffc0802030c0 paddr 0xffffffc0802030c0 align 2**12
-         filesz 0x0000000000001cd8 memsz 0x0000000000001cd8 flags r--
-    LOAD off    0x0000000000005d98 vaddr 0xffffffc080204d98 paddr 0xffffffc080204d98 align 2**12
+         filesz 0x0000000000008770 memsz 0x0000000000008770 flags r-x
+    LOAD off    0x0000000000009770 vaddr 0xffffffc080208770 paddr 0xffffffc080208770 align 2**12
+         filesz 0x00000000000027a8 memsz 0x00000000000027a8 flags r--
+    LOAD off    0x000000000000bf18 vaddr 0xffffffc08020af18 paddr 0xffffffc08020af18 align 2**12
          filesz 0x0000000000000100 memsz 0x0000000000000100 flags rw-
-    LOAD off    0x0000000000006000 vaddr 0xffffffc080205000 paddr 0xffffffc080205000 align 2**12
-         filesz 0x0000000000001160 memsz 0x0000000002022130 flags rw-
- DYNAMIC off    0x0000000000005d98 vaddr 0xffffffc080204d98 paddr 0xffffffc080204d98 align 2**3
+    LOAD off    0x000000000000d000 vaddr 0xffffffc08020c000 paddr 0xffffffc08020c000 align 2**12
+         filesz 0x0000000000001288 memsz 0x0000000002022131 flags rw-
+ DYNAMIC off    0x000000000000bf18 vaddr 0xffffffc08020af18 paddr 0xffffffc08020af18 align 2**3
          filesz 0x0000000000000100 memsz 0x0000000000000100 flags rw-
-   RELRO off    0x0000000000005d98 vaddr 0xffffffc080204d98 paddr 0xffffffc080204d98 align 2**0
-         filesz 0x0000000000000100 memsz 0x0000000000000268 flags r--
+   RELRO off    0x000000000000bf18 vaddr 0xffffffc08020af18 paddr 0xffffffc08020af18 align 2**0
+         filesz 0x0000000000000100 memsz 0x00000000000010e8 flags r--
    STACK off    0x0000000000000000 vaddr 0x0000000000000000 paddr 0x0000000000000000 align 2**64
          filesz 0x0000000000000000 memsz 0x0000000000000000 flags rw-
+ UNKNOWN off    0x000000000000e288 vaddr 0x0000000000000000 paddr 0x0000000000000000 align 2**0
+         filesz 0x000000000000004a memsz 0x000000000000004a flags r--
 
 Dynamic Section:
   FLAGS_1  0x0000000008000000
   DEBUG    0x0000000000000000
-  RELR     0xffffffc080203108
-  RELRSZ   0x0000000000000008
+  RELR     0xffffffc0802087b8
+  RELRSZ   0x0000000000000010
   RELRENT  0x0000000000000008
-  JMPREL   0xffffffc080203110
-  PLTRELSZ 0x00000000000001c8
-  PLTGOT   0xffffffc0802060b8
+  JMPREL   0xffffffc0802087c8
+  PLTRELSZ 0x00000000000001e0
+  PLTGOT   0xffffffc08020d1d8
   PLTREL   0x0000000000000007
-  SYMTAB   0xffffffc0802030c0
+  SYMTAB   0xffffffc080208770
   SYMENT   0x0000000000000018
-  STRTAB   0xffffffc080203104
+  STRTAB   0xffffffc0802087b4
   STRSZ    0x0000000000000001
-  GNU_HASH 0xffffffc0802030d8
-  HASH     0xffffffc0802030f4
+  GNU_HASH 0xffffffc080208788
+  HASH     0xffffffc0802087a4
 
 Sections:
 Idx Name              Size     VMA              Type
   0                   00000000 0000000000000000 
-  1 .text             00002f70 ffffffc080200000 TEXT
-  2 .plt              00000150 ffffffc080202f70 TEXT
-  3 .dynsym           00000018 ffffffc0802030c0 
-  4 .gnu.hash         0000001c ffffffc0802030d8 
-  5 .hash             00000010 ffffffc0802030f4 
-  6 .dynstr           00000001 ffffffc080203104 
-  7 .relr.dyn         00000008 ffffffc080203108 
-  8 .rela.plt         000001c8 ffffffc080203110 
-  9 .rodata           00000d98 ffffffc080204000 DATA
- 10 .dynamic          00000100 ffffffc080204d98 
- 11 .data             000010b8 ffffffc080205000 DATA
- 12 .got.plt          000000a8 ffffffc0802060b8 DATA
- 13 .bss              02020130 ffffffc080207000 BSS
- 14 .riscv.attributes 00000035 0000000000000000 
- 15 .comment          00000013 0000000000000000 
- 16 .symtab           00001c38 0000000000000000 
+  1 .text             00008602 ffffffc080200000 TEXT
+  2 .plt              00000160 ffffffc080208610 TEXT
+  3 .dynsym           00000018 ffffffc080208770 
+  4 .gnu.hash         0000001c ffffffc080208788 
+  5 .hash             00000010 ffffffc0802087a4 
+  6 .dynstr           00000001 ffffffc0802087b4 
+  7 .relr.dyn         00000010 ffffffc0802087b8 
+  8 .rela.plt         000001e0 ffffffc0802087c8 
+  9 .rodata           00001f18 ffffffc080209000 DATA
+ 10 .dynamic          00000100 ffffffc08020af18 
+ 11 .data             000011d8 ffffffc08020c000 DATA
+ 12 .got.plt          000000b0 ffffffc08020d1d8 DATA
+ 13 .bss              02020131 ffffffc08020e000 BSS
+ 14 .comment          00000048 0000000000000000 
+ 15 .riscv.attributes 0000004a 0000000000000000 
+ 16 .symtab           00004de8 0000000000000000 
  17 .shstrtab         0000008f 0000000000000000 
- 18 .strtab           000021f2 0000000000000000 
+ 18 .strtab           00005dc9 0000000000000000 
 
 SYMBOL TABLE:
 0000000000000002 l       *ABS*	0000000000000000 NCPU
 0000000000010000 l       *ABS*	0000000000000000 KSTACK_SIZ
 ffffffc080200004 l       .text	0000000000000000 .Lpcrel_hi0
-ffffffc08020000e l       .text	0000000000000000 .Lpcrel_hi1
-ffffffc080205000 l       .data	0000000000000000 boot_pagetable
-ffffffc08020100e l       .text	0000000000000000 .Lpcrel_hi2
-ffffffc080206050 l       .data	0000000000000000 .LCPI1_0
-ffffffc080206058 l       .data	0000000000000000 .LCPI1_1
-ffffffc080206060 l       .data	0000000000000000 .LCPI1_2
-ffffffc080206068 l       .data	0000000000000000 .LCPI1_3
-ffffffc080201036 l       .text	0000000000000000 .LBB1_53
-ffffffc0802060a8 l     O .data	0000000000000001 pantheon::FIRST_HART::h4ef934233dea6c29
-ffffffc080201080 l       .text	0000000000000000 .LBB1_54
-ffffffc080201088 l       .text	0000000000000000 .LBB1_55
-ffffffc0802010a2 l       .text	0000000000000000 .LBB1_56
-ffffffc082227120 l     O .bss	0000000000000008 log::STATE::hc31f7e08943e7087
-ffffffc0802010bc l       .text	0000000000000000 .LBB1_57
-ffffffc0802060b0 l     O .data	0000000000000008 log::LOGGER::hbe5eee2e1f48dac1 (.1)
-ffffffc0802010c4 l       .text	0000000000000000 .LBB1_58
-ffffffc080204a10 l     O .rodata	0000000000000038 .Lanon.aef92b263270b27cef9d1850bbc2d51f.19
-ffffffc0802010da l       .text	0000000000000000 .LBB1_59
-ffffffc082227128 l     O .bss	0000000000000008 log::MAX_LOG_LEVEL_FILTER::h5fb6373706ce40eb (.0)
-ffffffc0802010f8 l       .text	0000000000000000 .LBB1_60
-ffffffc082227000 l     O .bss	0000000000000120 kalloc::imp::HEAP_ALLOCATOR::h8d4e5931b40c8e06
-ffffffc080201136 l       .text	0000000000000000 .LBB1_61
-ffffffc080227000 l     O .bss	0000000002000000 kalloc::imp::KERNEL_HEAP::h2f943304949d416d
-ffffffc08020116a l       .text	0000000000000000 .LBB1_62
-ffffffc080201176 l       .text	0000000000000000 .LBB1_63
-ffffffc080201180 l       .text	0000000000000000 .LBB1_64
-ffffffc08020118c l       .text	0000000000000000 .LBB1_65
-ffffffc080201284 l       .text	0000000000000000 .LBB1_66
-ffffffc080206000 l     O .data	0000000000000050 kmem::frame_allocator::FRAME_ALLOCATOR::h58ae4e226c588b37
-ffffffc0802012c6 l       .text	0000000000000000 .LBB1_67
-ffffffc080201316 l       .text	0000000000000000 .LBB1_68
-ffffffc080201652 l     F .text	000000000000008e core::fmt::num::_$LT$impl$u20$core..fmt..LowerHex$u20$for$u20$usize$GT$::fmt::h013a40a83c8701cc
-ffffffc080201322 l       .text	0000000000000000 .LBB1_69
-ffffffc080201340 l       .text	0000000000000000 .LBB1_70
-ffffffc080204c08 l     O .rodata	0000000000000038 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.2
-ffffffc080201348 l       .text	0000000000000000 .LBB1_71
-ffffffc080204cb8 l     O .rodata	0000000000000000 log::logger::NOP::h0ce0a6147f3e2612
-ffffffc080201356 l       .text	0000000000000000 .LBB1_72
-ffffffc080204bf0 l     O .rodata	0000000000000000 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.0
-ffffffc080201364 l       .text	0000000000000000 .LBB1_73
-ffffffc080204b98 l     O .rodata	0000000000000015 .Lanon.31b70d343a962c4d91a2ac064e694513.21
-ffffffc080201376 l       .text	0000000000000000 .LBB1_74
-ffffffc080204b08 l     O .rodata	0000000000000020 .Lanon.31b70d343a962c4d91a2ac064e694513.18
-ffffffc080201386 l       .text	0000000000000000 .LBB1_75
-ffffffc080204b28 l     O .rodata	0000000000000070 .Lanon.31b70d343a962c4d91a2ac064e694513.20
-ffffffc0802013b2 l       .text	0000000000000000 .LBB1_76
-ffffffc080204ab0 l     O .rodata	0000000000000028 .Lanon.31b70d343a962c4d91a2ac064e694513.6
-ffffffc0802013da l       .text	0000000000000000 .LBB1_77
-ffffffc080204168 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.4
-ffffffc0802013e6 l       .text	0000000000000000 .LBB1_78
-ffffffc080202660 l     F .text	000000000000001e _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::h1d24ea26744595e7
-ffffffc0802013fa l       .text	0000000000000000 .LBB1_79
-ffffffc080204000 l     O .rodata	0000000000000020 .Lanon.ba681840e77a08800c238758a9292622.2
-ffffffc08020141e l       .text	0000000000000000 .LBB1_80
-ffffffc0802046a8 l     O .rodata	0000000000000030 .Lanon.b01912950871584f07bfd31b9636f478.0
-ffffffc080201dd0 l     F .text	00000000000001c0 core::fmt::write::h5f20ddc3cea1147d
-ffffffc08020143a l       .text	0000000000000000 .LBB1_81
-ffffffc080201446 l       .text	0000000000000000 .LBB1_82
-ffffffc080204190 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.6
-ffffffc080201462 l       .text	0000000000000000 .LBB1_83
-ffffffc080201490 l       .text	0000000000000000 .LBB1_84
-ffffffc080201d34 l     F .text	000000000000001c core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$usize$GT$::fmt::h348bc1358fb0ba2d
-ffffffc0802014a4 l       .text	0000000000000000 .LBB1_85
-ffffffc0802041c8 l     O .rodata	0000000000000020 .Lanon.ba681840e77a08800c238758a9292622.9
-ffffffc0802014c4 l       .text	0000000000000000 .LBB1_86
-ffffffc08020150c l       .text	0000000000000000 .LBB1_87
-ffffffc080201514 l       .text	0000000000000000 .LBB1_88
-ffffffc08020152a l       .text	0000000000000000 .LBB1_89
-ffffffc08020153c l       .text	0000000000000000 .LBB1_90
-ffffffc0802041f0 l     O .rodata	0000000000000010 .Lanon.ba681840e77a08800c238758a9292622.11
-ffffffc08020156a l       .text	0000000000000000 .LBB1_91
-ffffffc080204210 l     O .rodata	000000000000001b .Lanon.ba681840e77a08800c238758a9292622.13
-ffffffc0802026c0 l     F .text	000000000000006c core::panicking::panic_bounds_check::hf306a84940ec22f2
-ffffffc0802015ae l       .text	0000000000000000 .LBB1_92
-ffffffc080204a48 l     O .rodata	000000000000002b .Lanon.aef92b263270b27cef9d1850bbc2d51f.20
-ffffffc0802015b6 l       .text	0000000000000000 .LBB1_93
-ffffffc0802046d8 l     O .rodata	0000000000000020 .Lanon.b01912950871584f07bfd31b9636f478.2
-ffffffc0802015be l       .text	0000000000000000 .LBB1_94
-ffffffc0802046f8 l     O .rodata	0000000000000018 .Lanon.b01912950871584f07bfd31b9636f478.4
-ffffffc0802015f2 l       .text	0000000000000000 .LBB1_95
-ffffffc0802015fa l       .text	0000000000000000 .LBB1_96
-ffffffc080204a78 l     O .rodata	0000000000000020 .Lanon.aef92b263270b27cef9d1850bbc2d51f.21
-ffffffc080201602 l       .text	0000000000000000 .LBB1_97
-ffffffc080204a98 l     O .rodata	0000000000000018 .Lanon.aef92b263270b27cef9d1850bbc2d51f.22
-ffffffc080202768 l     F .text	0000000000000076 core::result::unwrap_failed::h88e925ce5db4cc37
-ffffffc080201618 l       .text	0000000000000000 .LBB1_98
-ffffffc080204600 l     O .rodata	000000000000001e .Lanon.216ec3071b49e1868ba3683e0ef71362.0
-ffffffc080201620 l       .text	0000000000000000 .LBB1_99
-ffffffc080204678 l     O .rodata	0000000000000018 .Lanon.216ec3071b49e1868ba3683e0ef71362.2
-ffffffc08020267e l     F .text	0000000000000042 core::panicking::panic::h2fcd3526658087dd
-ffffffc080201634 l       .text	0000000000000000 .LBB1_100
-ffffffc080204bad l     O .rodata	0000000000000027 .Lanon.b75165ae4bfcd073706b54c8ec7aa21f.20
-ffffffc08020163c l       .text	0000000000000000 .LBB1_101
-ffffffc080204bd8 l     O .rodata	0000000000000018 .Lanon.b75165ae4bfcd073706b54c8ec7aa21f.21
-ffffffc0802016ac l       .text	0000000000000000 .LBB2_7
-ffffffc0802042c0 l     O .rodata	0000000000000002 .Lanon.1fdaa78b5dc6e6fb3123af1b08f09291.3
-ffffffc080201fd6 l     F .text	0000000000000218 core::fmt::Formatter::pad_integral::h05b5426713aa08de
-ffffffc0802016ca l       .text	0000000000000000 .LBB2_8
-ffffffc0802042a8 l     O .rodata	0000000000000018 .Lanon.1fdaa78b5dc6e6fb3123af1b08f09291.1
-ffffffc080201d50 l     F .text	0000000000000012 core::slice::index::slice_start_index_len_fail::hfc3e7a9468c23c18
-ffffffc080206070 l       .data	0000000000000000 .LCPI3_0
-ffffffc080206078 l       .data	0000000000000000 .LCPI3_1
-ffffffc080206080 l       .data	0000000000000000 .LCPI3_2
-0000000000000000       F *UND*	0000000000000000 _$LT$core..fmt..builders..PadAdapter$u20$as$u20$core..fmt..Write$GT$::write_str::h32584e3be10936f8
-ffffffc08020170c l       .text	0000000000000000 .LBB3_42
-ffffffc080201718 l       .text	0000000000000000 .LBB3_43
-ffffffc080201724 l       .text	0000000000000000 .LBB3_44
-ffffffc08020176a l       .text	0000000000000000 .LBB3_45
-ffffffc080201904 l       .text	0000000000000000 .LBB3_46
-ffffffc080204458 l     O .rodata	0000000000000018 .Lanon.b7d9f527775a67a19ca75cdca61c01cf.4
-0000000000000000       F *UND*	0000000000000000 core::fmt::Write::write_char::h0a01df121e103349
-0000000000000000       F *UND*	0000000000000000 core::fmt::Write::write_fmt::h883134bf2092fee5
-ffffffc080201a0c l       .text	0000000000000000 .LBB5_1
-ffffffc0802043a0 l     O .rodata	0000000000000030 .Lanon.6692abc6606f3d297fc0790d38f8f707.61
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_str::hbb8e9446024f33a3
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_char::h54b4a81d8a773d5f
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_fmt::h631aa7ac2b033832
-ffffffc080201b3e l       .text	0000000000000000 .LBB8_1
-ffffffc080206088 l       .data	0000000000000000 .LCPI9_0
-0000000000000000       F *UND*	0000000000000000 _$LT$T$u20$as$u20$core..any..Any$GT$::type_id::hbfca137527b99bb4
-ffffffc080201b66 l       .text	0000000000000000 .LBB9_1
-ffffffc080206090 l       .data	0000000000000000 .LCPI10_0
-ffffffc080201b78 l     F .text	000000000000016c core::fmt::num::imp::fmt_u64::h7d364eecd25b6e87
-ffffffc080201b92 l       .text	0000000000000000 .LBB10_10
-ffffffc0802042c2 l     O .rodata	00000000000000c8 .Lanon.1fdaa78b5dc6e6fb3123af1b08f09291.5
-ffffffc080201bc2 l       .text	0000000000000000 .LBB10_11
-ffffffc080201cc4 l       .text	0000000000000000 .LBB10_12
-ffffffc080201ce4 l     F .text	0000000000000032 core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$i32$GT$::fmt::h8ec2644a07ba279b
-ffffffc080201d16 l     F .text	000000000000001e core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$::fmt::h6a3c50fa003e5343
-ffffffc080201d62 l     F .text	0000000000000062 core::slice::index::slice_start_index_len_fail_rt::h9ca40b0f1c1d8693
-ffffffc080201d7a l       .text	0000000000000000 .LBB15_1
-ffffffc080201d92 l       .text	0000000000000000 .LBB15_2
-ffffffc0802044a8 l     O .rodata	0000000000000020 .Lanon.1160fc5fcfa61f3c39e93f8a473c6c57.24
-ffffffc08020272c l     F .text	000000000000003c core::panicking::panic_fmt::hb3aa97d7c990d54f
-ffffffc080201dc4 l     F .text	000000000000000c core::ops::function::FnOnce::call_once::h2b598354d344480a
-ffffffc080201e36 l       .text	0000000000000000 .LBB17_32
-ffffffc080201f90 l     F .text	0000000000000046 _$LT$core..fmt..Arguments$u20$as$u20$core..fmt..Display$GT$::fmt::hbc49178a34fae159
-ffffffc0802021ee l     F .text	0000000000000062 core::fmt::Formatter::pad_integral::write_prefix::h22b9269c3da895e1
-ffffffc080206098 l       .data	0000000000000000 .LCPI21_0
-ffffffc0802060a0 l       .data	0000000000000000 .LCPI21_1
-ffffffc080202250 l     F .text	00000000000003da core::fmt::Formatter::pad::h9cc4017d2a67ccb3
-ffffffc080202502 l       .text	0000000000000000 .LBB21_76
-ffffffc08020250c l       .text	0000000000000000 .LBB21_77
-ffffffc08020262a l     F .text	0000000000000016 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::h26af117cb2cfde4a
-0000000000000000       F *UND*	0000000000000000 _$LT$core..fmt..Error$u20$as$u20$core..fmt..Debug$GT$::fmt::h1edd532356eb7cc5
-ffffffc08020264e l       .text	0000000000000000 .LBB23_1
-ffffffc0802044f8 l     O .rodata	0000000000000005 .Lanon.ec8d314aadd45cf7c7d120808ddda557.20
-ffffffc0802026a0 l       .text	0000000000000000 .LBB25_1
-ffffffc0802026dc l       .text	0000000000000000 .LBB26_1
-ffffffc0802026f4 l       .text	0000000000000000 .LBB26_2
-ffffffc0802045b8 l     O .rodata	0000000000000020 .Lanon.89a3bdea2282cd78c392aadd183ac157.37
-ffffffc080202716 l       .text	0000000000000000 .LBB26_3
-ffffffc080204690 l     O .rodata	0000000000000018 .Lanon.216ec3071b49e1868ba3683e0ef71362.3
-ffffffc080202734 l       .text	0000000000000000 .LBB27_1
-ffffffc080202740 l       .text	0000000000000000 .LBB27_2
-ffffffc080204500 l     O .rodata	0000000000000020 .Lanon.89a3bdea2282cd78c392aadd183ac157.31
-ffffffc080202e1c l     F .text	000000000000010e rust_begin_unwind
-ffffffc08020278c l       .text	0000000000000000 .LBB28_1
-ffffffc0802027a0 l       .text	0000000000000000 .LBB28_2
-ffffffc0802027ac l       .text	0000000000000000 .LBB28_3
-ffffffc0802045e0 l     O .rodata	0000000000000020 .Lanon.89a3bdea2282cd78c392aadd183ac157.54
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_str::hd827ae1a8601513f
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_char::h3c6bd39180bf8b04
-0000000000000000       F *UND*	0000000000000000 _$LT$$RF$mut$u20$W$u20$as$u20$core..fmt..Write$GT$::write_fmt::hfe9da34b4aedbda3
-ffffffc0802029de l       .text	0000000000000000 .LBB31_1
-ffffffc0802029fe l     F .text	0000000000000084 klog::sbi::shutdown::h2b12263c9d107986
-ffffffc080202a12 l       .text	0000000000000000 .LBB32_1
-ffffffc080204770 l     O .rodata	0000000000000010 .Lanon.8ed4563a309b40fb5874dc85797d3895.4
-ffffffc080202a28 l       .text	0000000000000000 .LBB32_2
-ffffffc080202a40 l       .text	0000000000000000 .LBB32_3
-ffffffc080202a4c l       .text	0000000000000000 .LBB32_4
-ffffffc080204740 l     O .rodata	0000000000000010 .Lanon.8ed4563a309b40fb5874dc85797d3895.2
-ffffffc080202a6c l       .text	0000000000000000 .LBB32_5
-ffffffc0802047a0 l     O .rodata	0000000000000018 .Lanon.8ed4563a309b40fb5874dc85797d3895.6
-0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::enabled::h3e5a8820228a7818
-0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::log::h710fa25d4adcce41
-ffffffc080202b04 l       .text	0000000000000000 .LBB34_16
-ffffffc080202b18 l       .text	0000000000000000 .LBB34_17
-ffffffc080202c88 l     F .text	000000000000002c _$LT$log..Level$u20$as$u20$core..fmt..Display$GT$::fmt::hdcd570d8b8ea9bad
-ffffffc080202b2c l       .text	0000000000000000 .LBB34_18
-ffffffc080202b40 l       .text	0000000000000000 .LBB34_19
-ffffffc080202b54 l       .text	0000000000000000 .LBB34_20
-ffffffc080202f2a l     F .text	0000000000000046 _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::hfb41e1ebf71a3102
-ffffffc080202b68 l       .text	0000000000000000 .LBB34_21
-ffffffc0802047c8 l     O .rodata	0000000000000060 .Lanon.aef92b263270b27cef9d1850bbc2d51f.7
-ffffffc080202b7a l       .text	0000000000000000 .LBB34_22
-ffffffc080204828 l     O .rodata	0000000000000118 .Lanon.aef92b263270b27cef9d1850bbc2d51f.8
-ffffffc080202b98 l       .text	0000000000000000 .LBB34_23
-ffffffc080202bba l       .text	0000000000000000 .LBB34_24
-ffffffc080204cd7 l     O .rodata	000000000000002b .Lanon.86a3613c128665d32fc75176e6ae67c2.4
-ffffffc080202bc2 l       .text	0000000000000000 .LBB34_25
-ffffffc080204958 l     O .rodata	0000000000000018 .Lanon.aef92b263270b27cef9d1850bbc2d51f.12
-ffffffc080202bcc l       .text	0000000000000000 .LBB34_26
-ffffffc080202bd4 l       .text	0000000000000000 .LBB34_27
-ffffffc080204940 l     O .rodata	0000000000000018 .Lanon.aef92b263270b27cef9d1850bbc2d51f.11
-ffffffc080202bea l       .text	0000000000000000 .LBB34_28
-ffffffc080202bf2 l       .text	0000000000000000 .LBB34_29
-ffffffc080202bfa l       .text	0000000000000000 .LBB34_30
-0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::flush::h3ab2d3ced05a3649
-ffffffc080202c18 l       .text	0000000000000000 .LBB35_1
-ffffffc0802049d0 l     O .rodata	0000000000000010 .Lanon.aef92b263270b27cef9d1850bbc2d51f.16
-ffffffc080202c2e l       .text	0000000000000000 .LBB35_2
-ffffffc080202c46 l       .text	0000000000000000 .LBB35_3
-ffffffc080202c52 l       .text	0000000000000000 .LBB35_4
-ffffffc080204988 l     O .rodata	0000000000000010 .Lanon.aef92b263270b27cef9d1850bbc2d51f.14
-ffffffc080202c72 l       .text	0000000000000000 .LBB35_5
-ffffffc0802049e0 l     O .rodata	0000000000000018 .Lanon.aef92b263270b27cef9d1850bbc2d51f.17
-ffffffc080202c94 l       .text	0000000000000000 .LBB36_1
-ffffffc080204c58 l     O .rodata	0000000000000060 log::LOG_LEVEL_NAMES::heaed82199f665e66
-0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::enabled::h6fd3500d2aa78d34
-0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::log::ha40647d50c8dca72
-0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::flush::h52404a66873a87ae
-0000000000000000       F *UND*	0000000000000000 core::ptr::drop_in_place$LT$log..NopLogger$GT$::h01f4abd89c82f062
-0000000000000000       F *UND*	0000000000000000 _$LT$log..SetLoggerError$u20$as$u20$core..fmt..Debug$GT$::fmt::h07aec30e2f780abd
-ffffffc080202d18 l       .text	0000000000000000 .LBB41_9
-ffffffc080204cb8 l     O .rodata	000000000000000e .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.46
-ffffffc080202d34 l       .text	0000000000000000 .LBB41_10
-ffffffc08020439a l     O .rodata	0000000000000001 .Lanon.6692abc6606f3d297fc0790d38f8f707.41
-ffffffc080202d46 l       .text	0000000000000000 .LBB41_11
-ffffffc080204cc6 l     O .rodata	0000000000000002 .Lanon.d18c80c791f3ccbefebe22633d9ec395.0
-ffffffc080202d60 l       .text	0000000000000000 .LBB41_12
-ffffffc080204398 l     O .rodata	0000000000000002 .Lanon.6692abc6606f3d297fc0790d38f8f707.40
-ffffffc080202db8 l       .text	0000000000000000 .LBB41_13
-ffffffc0802044c8 l     O .rodata	0000000000000030 .Lanon.ec8d314aadd45cf7c7d120808ddda557.3
-ffffffc080202dc4 l       .text	0000000000000000 .LBB41_14
-ffffffc080202ddc l       .text	0000000000000000 .LBB41_15
-ffffffc080204396 l     O .rodata	0000000000000002 .Lanon.6692abc6606f3d297fc0790d38f8f707.32
-ffffffc080202df6 l       .text	0000000000000000 .LBB41_16
-ffffffc08020439b l     O .rodata	0000000000000001 .Lanon.6692abc6606f3d297fc0790d38f8f707.43
-ffffffc080202e42 l       .text	0000000000000000 .LBB42_5
-ffffffc080202e4a l       .text	0000000000000000 .LBB42_6
-ffffffc080204d80 l     O .rodata	0000000000000018 .Lanon.86a3613c128665d32fc75176e6ae67c2.11
-ffffffc080202e6c l       .text	0000000000000000 .LBB42_7
-ffffffc080202e80 l       .text	0000000000000000 .LBB42_8
-ffffffc080202e94 l       .text	0000000000000000 .LBB42_9
-ffffffc080202ea8 l       .text	0000000000000000 .LBB42_10
-ffffffc080202ebc l       .text	0000000000000000 .LBB42_11
-ffffffc080204d30 l     O .rodata	0000000000000050 .Lanon.86a3613c128665d32fc75176e6ae67c2.10
-ffffffc080202ee0 l       .text	0000000000000000 .LBB42_12
-ffffffc080202efa l       .text	0000000000000000 .LBB42_13
-ffffffc080202f02 l       .text	0000000000000000 .LBB42_14
-ffffffc080202f0a l       .text	0000000000000000 .LBB42_15
-ffffffc080204cd6 l     O .rodata	0000000000000001 .Lanon.86a3613c128665d32fc75176e6ae67c2.2
-ffffffc080204020 l     O .rodata	0000000000000147 .Lanon.ba681840e77a08800c238758a9292622.3
-ffffffc080204178 l     O .rodata	0000000000000017 .Lanon.ba681840e77a08800c238758a9292622.5
-ffffffc0802041a0 l     O .rodata	0000000000000017 .Lanon.ba681840e77a08800c238758a9292622.7
-ffffffc0802041b7 l     O .rodata	0000000000000011 .Lanon.ba681840e77a08800c238758a9292622.8
-ffffffc0802041e8 l     O .rodata	0000000000000006 .Lanon.ba681840e77a08800c238758a9292622.10
-ffffffc08020422b l     O .rodata	000000000000007c .Lanon.1fdaa78b5dc6e6fb3123af1b08f09291.0
-ffffffc0802043d0 l     O .rodata	0000000000000081 .Lanon.b7d9f527775a67a19ca75cdca61c01cf.3
-ffffffc080204470 l     O .rodata	0000000000000012 .Lanon.1160fc5fcfa61f3c39e93f8a473c6c57.22
-ffffffc080204482 l     O .rodata	0000000000000022 .Lanon.1160fc5fcfa61f3c39e93f8a473c6c57.23
-ffffffc0802045a0 l     O .rodata	0000000000000012 .Lanon.89a3bdea2282cd78c392aadd183ac157.36
-ffffffc0802045d8 l     O .rodata	0000000000000002 .Lanon.89a3bdea2282cd78c392aadd183ac157.53
-ffffffc08020461e l     O .rodata	0000000000000053 .Lanon.216ec3071b49e1868ba3683e0ef71362.1
-ffffffc080204710 l     O .rodata	000000000000002a .Lanon.8ed4563a309b40fb5874dc85797d3895.1
-ffffffc080204750 l     O .rodata	000000000000001b .Lanon.8ed4563a309b40fb5874dc85797d3895.3
-ffffffc080204780 l     O .rodata	000000000000001c .Lanon.8ed4563a309b40fb5874dc85797d3895.5
-ffffffc0802047b8 l     O .rodata	0000000000000002 .Lanon.aef92b263270b27cef9d1850bbc2d51f.1
-ffffffc0802047ba l     O .rodata	0000000000000002 .Lanon.aef92b263270b27cef9d1850bbc2d51f.2
-ffffffc0802047bc l     O .rodata	0000000000000002 .Lanon.aef92b263270b27cef9d1850bbc2d51f.3
-ffffffc0802047be l     O .rodata	0000000000000005 .Lanon.aef92b263270b27cef9d1850bbc2d51f.6
-ffffffc080204d2b l     O .rodata	0000000000000001 .Lanon.86a3613c128665d32fc75176e6ae67c2.8
-ffffffc080204d2c l     O .rodata	0000000000000001 .Lanon.86a3613c128665d32fc75176e6ae67c2.9
-ffffffc080204970 l     O .rodata	0000000000000011 .Lanon.aef92b263270b27cef9d1850bbc2d51f.13
-ffffffc080204998 l     O .rodata	0000000000000034 .Lanon.aef92b263270b27cef9d1850bbc2d51f.15
-ffffffc0802049f8 l     O .rodata	0000000000000018 .Lanon.aef92b263270b27cef9d1850bbc2d51f.18
-ffffffc080204ad8 l     O .rodata	0000000000000024 .Lanon.31b70d343a962c4d91a2ac064e694513.16
-ffffffc080204afc l     O .rodata	0000000000000006 .Lanon.31b70d343a962c4d91a2ac064e694513.17
-ffffffc080204bf0 l     O .rodata	0000000000000018 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.1
-ffffffc080204c40 l     O .rodata	0000000000000003 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.3
-ffffffc080204c43 l     O .rodata	0000000000000005 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.4
-ffffffc080204c48 l     O .rodata	0000000000000005 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.7
-ffffffc080204c4d l     O .rodata	0000000000000005 .Lanon.a8afb54c2a2e9161b8c69a89f81bd3c5.8
-ffffffc080204cc8 l     O .rodata	000000000000000e .Lanon.86a3613c128665d32fc75176e6ae67c2.0
-ffffffc080204d02 l     O .rodata	000000000000001c .Lanon.86a3613c128665d32fc75176e6ae67c2.5
-ffffffc080204d1e l     O .rodata	000000000000000d .Lanon.86a3613c128665d32fc75176e6ae67c2.7
-ffffffc080204d98 l       .dynamic	0000000000000000 .hidden _DYNAMIC
-ffffffc080201000 g     F .text	0000000000000022 fake_main
-ffffffc080201022 g     F .text	0000000000000630 rust_main
+ffffffc080200010 l       .text	0000000000000000 .Lpcrel_hi1
+ffffffc08020c000 l       .data	0000000000000000 boot_pagetable
+0000000000000000       F *UND*	0000000000000000 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::h7902b87adf7353e0
+ffffffc080201012 l       .text	0000000000000000 .Lpcrel_hi3
+ffffffc0802029fc l     F .text	000000000000038e core::fmt::Formatter::pad::h46a8f0c9e129fe59
+ffffffc08020102a l       .text	0000000000000000 .Lpcrel_hi2
+ffffffc080209900 l     O .rodata	0000000000000005 .Lanon.acf65198c5d67c671748a312e5e83d92.8
+ffffffc08020d188 l       .data	0000000000000000 .LCPI1_0
+ffffffc080209000 l       .rodata	0000000000000000 .LCPI1_1
+ffffffc080201042 l     F .text	000000000000009a _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::hd9a902dcb3baa1e8
+ffffffc08020104e l       .text	0000000000000000 .Lpcrel_hi4
+ffffffc080201062 l       .text	0000000000000000 .Lpcrel_hi5
+ffffffc080201080 l       .text	0000000000000000 .Lpcrel_hi6
+ffffffc08020376a l     F .text	00000000000000ee _$LT$core..num..nonzero..NonZero$LT$usize$GT$$u20$as$u20$core..fmt..Debug$GT$::fmt::h93b720daf2f82c2d
+ffffffc080201094 l       .text	0000000000000000 .Lpcrel_hi7
+ffffffc080203858 l     F .text	00000000000000f8 core::fmt::num::_$LT$impl$u20$core..fmt..Debug$u20$for$u20$u32$GT$::fmt::h7a32e7e8b386b29c
+ffffffc0802010a0 l       .text	0000000000000000 .Lpcrel_hi8
+ffffffc080209ab8 l     O .rodata	0000000000000030 .Lanon.4b7016953f94cabc459cdf3b52e1461d.7
+ffffffc0802025b0 l     F .text	00000000000001be core::fmt::write::h45407d723c838e28
+ffffffc0802010dc l     F .text	00000000000000f2 core::fmt::num::_$LT$impl$u20$core..fmt..Debug$u20$for$u20$usize$GT$::fmt::hf86f0cbe94e56729
+ffffffc080202ef8 l     F .text	0000000000000148 core::fmt::num::imp::fmt_u64::h19722bd548dc7491
+ffffffc080201154 l       .text	0000000000000000 .Lpcrel_hi9
+ffffffc0802097ec l     O .rodata	0000000000000002 .Lanon.c330276ef69c214970d23b193c5f3b0d.1
+ffffffc0802011a8 l       .text	0000000000000000 .Lpcrel_hi10
+ffffffc08020278e l     F .text	000000000000020c core::fmt::Formatter::pad_integral::hb35777cc89ec6316
+ffffffc08020395c l     F .text	000000000000006a core::slice::index::slice_start_index_len_fail::h00c1a67db2967b81
+ffffffc0802011ce l     F .text	0000000000000012 core::ops::function::FnOnce::call_once::h9cc863573d2366ae
+0000000000000000       F *UND*	0000000000000000 core::ptr::drop_in_place$LT$usize$GT$::hb92bd39f43a5182d
+ffffffc0802011f0 l     F .text	0000000000000036 core::panicking::assert_failed::h1f8578baede3eb16
+ffffffc080201200 l       .text	0000000000000000 .Lpcrel_hi11
+ffffffc0802091f8 l     O .rodata	0000000000000001 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.25
+ffffffc08020120c l       .text	0000000000000000 .Lpcrel_hi12
+ffffffc080209100 l     O .rodata	0000000000000020 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.1
+ffffffc080203190 l     F .text	000000000000010e core::panicking::assert_failed_inner::h9eaf8c6685c98ce8
+ffffffc080201226 l     F .text	00000000000000ec spin::once::Once$LT$T$C$R$GT$::try_call_once_slow::h1c6364eec29e0853
+ffffffc080201230 l       .text	0000000000000000 .Lpcrel_hi13
+ffffffc08020d000 l     O .data	0000000000000010 pantheon::BOOTED::hce4bf5bc96a9b9cd
+ffffffc080201296 l       .text	0000000000000000 .Lpcrel_hi16
+ffffffc08020aa90 l     O .rodata	0000000000000026 .Lanon.8fdbdda91af79d380f2f130e63a15379.6
+ffffffc08020129e l       .text	0000000000000000 .Lpcrel_hi17
+ffffffc08020aab8 l     O .rodata	0000000000000018 .Lanon.8fdbdda91af79d380f2f130e63a15379.7
+ffffffc0802030f0 l     F .text	0000000000000040 core::panicking::panic::h4262e840e9d05235
+ffffffc0802012dc l       .text	0000000000000000 .Lpcrel_hi18
+ffffffc08020aa28 l     O .rodata	000000000000000d .Lanon.8fdbdda91af79d380f2f130e63a15379.3
+ffffffc0802012e4 l       .text	0000000000000000 .Lpcrel_hi19
+ffffffc08020aa78 l     O .rodata	0000000000000018 .Lanon.8fdbdda91af79d380f2f130e63a15379.5
+ffffffc0802012f6 l       .text	0000000000000000 .Lpcrel_hi14
+ffffffc08020a9a0 l     O .rodata	000000000000002a .Lanon.8fdbdda91af79d380f2f130e63a15379.0
+ffffffc0802012fe l       .text	0000000000000000 .Lpcrel_hi15
+ffffffc08020aa10 l     O .rodata	0000000000000018 .Lanon.8fdbdda91af79d380f2f130e63a15379.2
+ffffffc080201312 l     F .text	00000000000000c8 _$LT$core..alloc..layout..Layout$u20$as$u20$core..fmt..Debug$GT$::fmt::he5a9e7d8982324fb
+ffffffc08020132e l       .text	0000000000000000 .Lpcrel_hi20
+ffffffc080209120 l     O .rodata	0000000000000006 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.10
+ffffffc080201348 l       .text	0000000000000000 .Lpcrel_hi21
+ffffffc080201350 l       .text	0000000000000000 .Lpcrel_hi22
+ffffffc08020329e l     F .text	000000000000019c core::fmt::builders::DebugStruct::field::he5a3d362635258e2
+ffffffc080201368 l       .text	0000000000000000 .Lpcrel_hi23
+ffffffc08020913a l     O .rodata	0000000000000005 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.13
+ffffffc080201370 l       .text	0000000000000000 .Lpcrel_hi24
+ffffffc0802013aa l       .text	0000000000000000 .Lpcrel_hi25
+ffffffc080209a79 l     O .rodata	0000000000000002 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.45
+ffffffc0802013c2 l       .text	0000000000000000 .Lpcrel_hi26
+ffffffc080209a78 l     O .rodata	0000000000000001 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.44
+ffffffc0802013da l     F .text	00000000000000c2 rust_begin_unwind
+ffffffc080201400 l       .text	0000000000000000 .Lpcrel_hi27
+ffffffc080209330 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.40
+ffffffc080203a8c l     F .text	000000000000001e core::option::unwrap_failed::h6a8d2ef34653b627
+ffffffc08020141c l       .text	0000000000000000 .Lpcrel_hi28
+ffffffc08020309a l     F .text	000000000000001c core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$usize$GT$::fmt::hf1d6c0dd3f91e5ec
+ffffffc080201430 l       .text	0000000000000000 .Lpcrel_hi29
+ffffffc080202eba l     F .text	000000000000001e _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::h0bd5c2e51154239c
+ffffffc080201444 l       .text	0000000000000000 .Lpcrel_hi30
+ffffffc08020307c l     F .text	000000000000001e core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$u32$GT$::fmt::h55b879eb278e3c2a
+ffffffc080201458 l       .text	0000000000000000 .Lpcrel_hi31
+ffffffc080204416 l     F .text	000000000000001c _$LT$$RF$T$u20$as$u20$core..fmt..Display$GT$::fmt::h10c54aa712691cbd
+ffffffc080201464 l       .text	0000000000000000 .Lpcrel_hi32
+ffffffc0802092c0 l     O .rodata	0000000000000050 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.38
+ffffffc08020408a l     F .text	0000000000000044 klog::console::print::hb76c31781e24084f
+ffffffc0802044e0 l     F .text	000000000000004a klog::sbi::shutdown::h30a7f13c836bf486
+ffffffc0802014aa l       .text	0000000000000000 .Lpcrel_hi484
+ffffffc08020d190 l       .data	0000000000000000 .LCPI10_0
+ffffffc080209040 l       .rodata	0000000000000000 .LCPI10_1
+ffffffc0802014dc l       .text	0000000000000000 .Lpcrel_hi33
+ffffffc080201506 l       .text	0000000000000000 .Lpcrel_hi34
+ffffffc08020150e l       .text	0000000000000000 .Lpcrel_hi35
+ffffffc08020152c l       .text	0000000000000000 .Lpcrel_hi36
+ffffffc08222e120 l     O .bss	0000000000000008 log::STATE::hc2154ae27fb54762
+ffffffc080201544 l       .text	0000000000000000 .Lpcrel_hi39
+ffffffc08020d1d0 l     O .data	0000000000000008 log::LOGGER::h053f9f6fac4e09bf (.1)
+ffffffc080201548 l       .text	0000000000000000 .Lpcrel_hi40
+ffffffc08020a040 l     O .rodata	0000000000000030 .Lanon.7bd448c3aa827232471c871bddde7872.22
+ffffffc08020155e l       .text	0000000000000000 .Lpcrel_hi41
+ffffffc08222e128 l     O .bss	0000000000000008 log::MAX_LOG_LEVEL_FILTER::hcc9141afb7d793af (.0)
+ffffffc08020157a l       .text	0000000000000000 .Lpcrel_hi42
+ffffffc08222e000 l     O .bss	0000000000000120 kalloc::imp::HEAP_ALLOCATOR::hdd7b5fc20c2b9498
+ffffffc0802015a0 l       .text	0000000000000000 .Lpcrel_hi43
+ffffffc08022e000 l     O .bss	0000000002000000 kalloc::imp::KERNEL_HEAP::hd2d8a7750759ed81
+ffffffc0802015d6 l       .text	0000000000000000 .Lpcrel_hi44
+ffffffc080201616 l       .text	0000000000000000 .Lpcrel_hi45
+ffffffc0802016ea l       .text	0000000000000000 .Lpcrel_hi49
+ffffffc08020d010 l     O .data	0000000000000050 kmem::frame_allocator::FRAME_ALLOCATOR::h1d103f8add9f5a5c
+ffffffc080201714 l       .text	0000000000000000 .Lpcrel_hi50
+ffffffc08020175e l       .text	0000000000000000 .Lpcrel_hi53
+ffffffc080202536 l     F .text	000000000000007a core::fmt::num::_$LT$impl$u20$core..fmt..LowerHex$u20$for$u20$usize$GT$::fmt::hd71e5edff231c65c
+ffffffc080201780 l       .text	0000000000000000 .Lpcrel_hi54
+ffffffc0802017d2 l       .text	0000000000000000 .Lpcrel_hi56
+ffffffc08020ae40 l     O .rodata	0000000000000030 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.1
+ffffffc0802017da l       .text	0000000000000000 .Lpcrel_hi57
+ffffffc08020aee8 l     O .rodata	0000000000000000 log::logger::NOP::h5b10d59616acc14f
+ffffffc0802017e8 l       .text	0000000000000000 .Lpcrel_hi55
+ffffffc08020ae40 l     O .rodata	0000000000000000 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.0
+ffffffc0802017f4 l       .text	0000000000000000 .Lpcrel_hi58
+ffffffc08020a720 l     O .rodata	0000000000000015 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.18
+ffffffc080201806 l       .text	0000000000000000 .Lpcrel_hi59
+ffffffc08020a700 l     O .rodata	0000000000000020 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.16
+ffffffc08020183e l       .text	0000000000000000 .Lpcrel_hi60
+ffffffc08020a598 l     O .rodata	0000000000000028 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.2
+ffffffc080201866 l       .text	0000000000000000 .Lpcrel_hi61
+ffffffc08020d060 l     O .data	0000000000000128 kmem::kvmm::KERNEL_VMM::h2fb18417bad68706
+ffffffc0802018e4 l       .text	0000000000000000 .Lpcrel_hi62
+ffffffc080209168 l     O .rodata	000000000000000d .Lanon.8e1cdecd18fc2ef1098698a19b02203c.17
+ffffffc0802018ec l       .text	0000000000000000 .Lpcrel_hi63
+ffffffc080209175 l     O .rodata	000000000000001a .Lanon.8e1cdecd18fc2ef1098698a19b02203c.18
+ffffffc080201908 l       .text	0000000000000000 .Lpcrel_hi64
+ffffffc080201914 l       .text	0000000000000000 .Lpcrel_hi65
+ffffffc08020191c l       .text	0000000000000000 .Lpcrel_hi66
+ffffffc08020193c l       .text	0000000000000000 .Lpcrel_hi67
+ffffffc080209158 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.16
+ffffffc0802019d2 l       .text	0000000000000000 .Lpcrel_hi68
+ffffffc0802019da l       .text	0000000000000000 .Lpcrel_hi69
+ffffffc0802019f8 l       .text	0000000000000000 .Lpcrel_hi72
+ffffffc080201a00 l       .text	0000000000000000 .Lpcrel_hi73
+ffffffc080201a1c l       .text	0000000000000000 .Lpcrel_hi76
+ffffffc080201a24 l       .text	0000000000000000 .Lpcrel_hi77
+ffffffc080201ae8 l       .text	0000000000000000 .Lpcrel_hi81
+ffffffc080201af0 l       .text	0000000000000000 .Lpcrel_hi82
+ffffffc080201afe l       .text	0000000000000000 .Lpcrel_hi80
+ffffffc080201b16 l       .text	0000000000000000 .Lpcrel_hi83
+ffffffc0802091b0 l     O .rodata	0000000000000030 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.23
+ffffffc08020601e l     F .text	0000000000000094 kmem::page_table::PageTable::translate::h0628578aaacc4e40
+ffffffc080201c38 l       .text	0000000000000000 .Lpcrel_hi95
+ffffffc080201c44 l       .text	0000000000000000 .Lpcrel_hi96
+ffffffc080201c4c l       .text	0000000000000000 .Lpcrel_hi97
+ffffffc080201c6c l       .text	0000000000000000 .Lpcrel_hi98
+ffffffc080209290 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.32
+ffffffc080201cca l       .text	0000000000000000 .Lpcrel_hi93
+ffffffc080209d60 l     O .rodata	0000000000000006 .Lanon.2867b1d2c1b4bef507cf253090f0db77.13
+ffffffc080201cd2 l       .text	0000000000000000 .Lpcrel_hi94
+ffffffc080209d66 l     O .rodata	000000000000001e .Lanon.2867b1d2c1b4bef507cf253090f0db77.14
+ffffffc080201cf2 l       .text	0000000000000000 .Lpcrel_hi103
+ffffffc080201cfe l       .text	0000000000000000 .Lpcrel_hi104
+ffffffc080201d06 l       .text	0000000000000000 .Lpcrel_hi105
+ffffffc080201d26 l       .text	0000000000000000 .Lpcrel_hi106
+ffffffc080209d50 l     O .rodata	0000000000000010 .Lanon.2867b1d2c1b4bef507cf253090f0db77.12
+ffffffc080201d72 l       .text	0000000000000000 .Lpcrel_hi101
+ffffffc08222e130 l     O .bss	0000000000000001 __rust_no_alloc_shim_is_unstable
+ffffffc080203afe l     F .text	0000000000000202 _$LT$kalloc..imp..GlobalHeap$u20$as$u20$core..alloc..global..GlobalAlloc$GT$::alloc::h6cbcbff1a3b32405
+ffffffc080201d8a l       .text	0000000000000000 .Lpcrel_hi102
+ffffffc080201de0 l       .text	0000000000000000 .Lpcrel_hi109
+ffffffc080201dec l       .text	0000000000000000 .Lpcrel_hi110
+ffffffc080201dfc l       .text	0000000000000000 .Lpcrel_hi111
+ffffffc080206210 l     F .text	000000000000009e alloc::raw_vec::RawVec$LT$T$C$A$GT$::reserve_for_push::h71074040e99bba97
+ffffffc080203d00 l     F .text	00000000000001d0 _$LT$kalloc..imp..GlobalHeap$u20$as$u20$core..alloc..global..GlobalAlloc$GT$::dealloc::h79a5546054f7722a
+ffffffc080201f38 l       .text	0000000000000000 .Lpcrel_hi114
+ffffffc080201f44 l       .text	0000000000000000 .Lpcrel_hi115
+ffffffc080201f4c l       .text	0000000000000000 .Lpcrel_hi116
+ffffffc080201f6c l       .text	0000000000000000 .Lpcrel_hi117
+ffffffc080209e58 l     O .rodata	0000000000000010 .Lanon.2867b1d2c1b4bef507cf253090f0db77.21
+ffffffc080201fb6 l       .text	0000000000000000 .Lpcrel_hi118
+ffffffc0802094b0 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.43
+ffffffc080201fc2 l       .text	0000000000000000 .Lpcrel_hi119
+ffffffc080201fce l       .text	0000000000000000 .Lpcrel_hi120
+ffffffc080209348 l     O .rodata	0000000000000020 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.41
+ffffffc080201ff2 l       .text	0000000000000000 .Lpcrel_hi121
+ffffffc080209e98 l     O .rodata	0000000000000030 .Lanon.7bd448c3aa827232471c871bddde7872.4
+ffffffc08020200e l       .text	0000000000000000 .Lpcrel_hi124
+ffffffc0802094e8 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.45
+ffffffc08020202a l       .text	0000000000000000 .Lpcrel_hi125
+ffffffc080202054 l       .text	0000000000000000 .Lpcrel_hi128
+ffffffc080202060 l       .text	0000000000000000 .Lpcrel_hi129
+ffffffc080209520 l     O .rodata	0000000000000020 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.48
+ffffffc080202084 l       .text	0000000000000000 .Lpcrel_hi130
+ffffffc0802020fa l       .text	0000000000000000 .Lpcrel_hi133
+ffffffc08020210c l       .text	0000000000000000 .Lpcrel_hi134
+ffffffc080209548 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.50
+ffffffc08020213a l       .text	0000000000000000 .Lpcrel_hi135
+ffffffc080209568 l     O .rodata	000000000000001b .Lanon.8e1cdecd18fc2ef1098698a19b02203c.52
+ffffffc0802021b0 l       .text	0000000000000000 .Lpcrel_hi99
+ffffffc080209583 l     O .rodata	0000000000000013 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.54
+ffffffc0802021b8 l       .text	0000000000000000 .Lpcrel_hi100
+ffffffc080209598 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.55
+ffffffc0802064c0 l     F .text	0000000000000100 spin::once::Once$LT$T$C$R$GT$::try_call_once_slow::h5bff3c34ef55ebea
+ffffffc0802021f8 l       .text	0000000000000000 .Lpcrel_hi48
+ffffffc080209c78 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.3
+ffffffc080203130 l     F .text	0000000000000060 core::panicking::panic_bounds_check::h35f5e7ae35c0834d
+ffffffc080203ed0 l     F .text	0000000000000034 core::panicking::assert_failed::hddb0a0c39eb4c37d
+ffffffc08020224c l       .text	0000000000000000 .Lpcrel_hi37
+ffffffc08020a070 l     O .rodata	0000000000000020 .Lanon.7bd448c3aa827232471c871bddde7872.23
+ffffffc080202254 l       .text	0000000000000000 .Lpcrel_hi38
+ffffffc08020a090 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.24
+ffffffc08020343a l     F .text	000000000000007c core::result::unwrap_failed::h1c0df8a7653e48ac
+ffffffc080202268 l       .text	0000000000000000 .Lpcrel_hi46
+ffffffc080209be8 l     O .rodata	000000000000001e .Lanon.2867b1d2c1b4bef507cf253090f0db77.0
+ffffffc080202270 l       .text	0000000000000000 .Lpcrel_hi47
+ffffffc080209c60 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.2
+ffffffc080202282 l       .text	0000000000000000 .Lpcrel_hi84
+ffffffc0802091e0 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.24
+ffffffc080202292 l       .text	0000000000000000 .Lpcrel_hi85
+ffffffc08020a7f8 l     O .rodata	0000000000000018 .Lanon.b6e15783422708be66674fed7704d397.37
+ffffffc0802022a6 l       .text	0000000000000000 .Lpcrel_hi86
+ffffffc080209200 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.26
+ffffffc0802022be l       .text	0000000000000000 .Lpcrel_hi87
+ffffffc080209218 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.27
+ffffffc0802022ce l       .text	0000000000000000 .Lpcrel_hi88
+ffffffc0802022e2 l       .text	0000000000000000 .Lpcrel_hi89
+ffffffc080209230 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.28
+ffffffc0802022fa l       .text	0000000000000000 .Lpcrel_hi90
+ffffffc080209248 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.29
+ffffffc08020230a l       .text	0000000000000000 .Lpcrel_hi91
+ffffffc08020231e l       .text	0000000000000000 .Lpcrel_hi92
+ffffffc080209260 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.30
+ffffffc0802024de l     F .text	0000000000000016 alloc::alloc::handle_alloc_error::hcdefed3c14585751
+ffffffc080202342 l       .text	0000000000000000 .Lpcrel_hi107
+ffffffc080209d84 l     O .rodata	0000000000000048 .Lanon.2867b1d2c1b4bef507cf253090f0db77.16
+ffffffc08020234a l       .text	0000000000000000 .Lpcrel_hi108
+ffffffc080209dd0 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.17
+ffffffc08020235e l       .text	0000000000000000 .Lpcrel_hi112
+ffffffc080209de8 l     O .rodata	000000000000003c .Lanon.2867b1d2c1b4bef507cf253090f0db77.18
+ffffffc080202366 l       .text	0000000000000000 .Lpcrel_hi113
+ffffffc080209e28 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.19
+ffffffc08020237a l       .text	0000000000000000 .Lpcrel_hi122
+ffffffc080209ef8 l     O .rodata	0000000000000020 .Lanon.7bd448c3aa827232471c871bddde7872.6
+ffffffc080202382 l       .text	0000000000000000 .Lpcrel_hi123
+ffffffc080209f18 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.8
+ffffffc080202396 l       .text	0000000000000000 .Lpcrel_hi126
+ffffffc08020239e l       .text	0000000000000000 .Lpcrel_hi127
+ffffffc0802023b2 l       .text	0000000000000000 .Lpcrel_hi131
+ffffffc0802023ba l       .text	0000000000000000 .Lpcrel_hi132
+ffffffc0802023ce l       .text	0000000000000000 .Lpcrel_hi51
+ffffffc08020a873 l     O .rodata	0000000000000027 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.25
+ffffffc0802023d6 l       .text	0000000000000000 .Lpcrel_hi52
+ffffffc08020a8a0 l     O .rodata	0000000000000018 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.26
+ffffffc0802023ea l       .text	0000000000000000 .Lpcrel_hi70
+ffffffc0802023f2 l       .text	0000000000000000 .Lpcrel_hi71
+ffffffc080202406 l       .text	0000000000000000 .Lpcrel_hi74
+ffffffc08020240e l       .text	0000000000000000 .Lpcrel_hi75
+ffffffc080202422 l       .text	0000000000000000 .Lpcrel_hi78
+ffffffc08020242a l       .text	0000000000000000 .Lpcrel_hi79
+ffffffc08020243e l     F .text	0000000000000082 pantheon::handle_alloc_error::h356be54f5fb8ee42
+ffffffc080202456 l       .text	0000000000000000 .Lpcrel_hi136
+ffffffc080202482 l       .text	0000000000000000 .Lpcrel_hi137
+ffffffc080209690 l     O .rodata	0000000000000010 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.57
+ffffffc0802024ac l       .text	0000000000000000 .Lpcrel_hi138
+ffffffc0802096a0 l     O .rodata	0000000000000018 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.58
+ffffffc0802030b6 l     F .text	000000000000003a core::panicking::panic_fmt::h04303b316a1cee6e
+ffffffc0802024c0 l     F .text	0000000000000016 __rg_oom
+ffffffc0802024d6 l     F .text	0000000000000008 __rust_alloc_error_handler
+ffffffc0802024f4 l     F .text	0000000000000042 alloc::raw_vec::capacity_overflow::h95acc1961a53eb36
+ffffffc0802024fc l       .text	0000000000000000 .Lpcrel_hi139
+ffffffc080209748 l     O .rodata	0000000000000010 .Lanon.e626035fdd42e642ea1437c0d2f091b0.6
+ffffffc080202512 l       .text	0000000000000000 .Lpcrel_hi140
+ffffffc080202522 l       .text	0000000000000000 .Lpcrel_hi141
+ffffffc080209758 l     O .rodata	0000000000000018 .Lanon.e626035fdd42e642ea1437c0d2f091b0.7
+ffffffc08020258a l       .text	0000000000000000 .Lpcrel_hi142
+ffffffc08020261c l       .text	0000000000000000 .Lpcrel_hi143
+ffffffc080203950 l     F .text	000000000000000c core::ops::function::FnOnce::call_once::h4b4067d0874ce707
+ffffffc08020276e l     F .text	0000000000000020 _$LT$core..fmt..Arguments$u20$as$u20$core..fmt..Display$GT$::fmt::hda49b4f8e9eb75eb
+ffffffc08020299a l     F .text	0000000000000062 core::fmt::Formatter::pad_integral::write_prefix::h2eabe278ce989080
+ffffffc080202d8a l     F .text	0000000000000016 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::hb099b866d41d2bc4
+ffffffc080202da0 l     F .text	000000000000011a core::fmt::Formatter::debug_tuple_field1_finish::h197a70aa0022662f
+ffffffc080202ddc l       .text	0000000000000000 .Lpcrel_hi144
+ffffffc080209a7b l     O .rodata	0000000000000001 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.46
+ffffffc080202df8 l       .text	0000000000000000 .Lpcrel_hi145
+ffffffc080209a7c l     O .rodata	0000000000000002 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.47
+ffffffc080202e5a l       .text	0000000000000000 .Lpcrel_hi146
+ffffffc0802098d0 l     O .rodata	0000000000000030 .Lanon.acf65198c5d67c671748a312e5e83d92.0
+ffffffc080202e7a l       .text	0000000000000000 .Lpcrel_hi147
+ffffffc080209a76 l     O .rodata	0000000000000002 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.40
+ffffffc080202e92 l       .text	0000000000000000 .Lpcrel_hi148
+ffffffc08020aae4 l     O .rodata	0000000000000001 .Lanon.86337579c463e661a0a7b80e90c12e5d.3
+ffffffc08020d198 l       .data	0000000000000000 .LCPI25_0
+ffffffc08020d1a0 l       .data	0000000000000000 .LCPI25_1
+0000000000000000       F *UND*	0000000000000000 _$LT$T$u20$as$u20$core..any..Any$GT$::type_id::habdd961dc2d4e5de
+ffffffc080202ee0 l       .text	0000000000000000 .Lpcrel_hi149
+ffffffc080202ee8 l       .text	0000000000000000 .Lpcrel_hi150
+ffffffc08020d1a8 l       .data	0000000000000000 .LCPI26_0
+ffffffc080202f0e l       .text	0000000000000000 .Lpcrel_hi151
+ffffffc080209808 l     O .rodata	00000000000000c8 .Lanon.c330276ef69c214970d23b193c5f3b0d.5
+ffffffc080202f22 l       .text	0000000000000000 .Lpcrel_hi152
+ffffffc080203024 l       .text	0000000000000000 .Lpcrel_hi153
+ffffffc080203040 l     F .text	000000000000003c core::fmt::num::imp::_$LT$impl$u20$core..fmt..Display$u20$for$u20$i32$GT$::fmt::h357267bc9e09fe66
+ffffffc0802030be l       .text	0000000000000000 .Lpcrel_hi154
+ffffffc0802030ca l       .text	0000000000000000 .Lpcrel_hi155
+ffffffc080209908 l     O .rodata	0000000000000020 .Lanon.c6339a6223fea6205e15dd29ff317008.32
+ffffffc080203112 l       .text	0000000000000000 .Lpcrel_hi156
+ffffffc080203148 l       .text	0000000000000000 .Lpcrel_hi157
+ffffffc080203160 l       .text	0000000000000000 .Lpcrel_hi158
+ffffffc080209940 l     O .rodata	0000000000000020 .Lanon.c6339a6223fea6205e15dd29ff317008.40
+ffffffc0802031a8 l       .text	0000000000000000 .Lpcrel_hi159
+ffffffc080209960 l     O .rodata	0000000000000002 .Lanon.c6339a6223fea6205e15dd29ff317008.49
+ffffffc0802031c6 l       .text	0000000000000000 .Lpcrel_hi160
+ffffffc0802031da l       .text	0000000000000000 .Lpcrel_hi161
+ffffffc0802031f2 l       .text	0000000000000000 .Lpcrel_hi162
+ffffffc0802099c8 l     O .rodata	0000000000000030 .Lanon.c6339a6223fea6205e15dd29ff317008.55
+ffffffc08020322e l       .text	0000000000000000 .Lpcrel_hi163
+ffffffc080203242 l       .text	0000000000000000 .Lpcrel_hi164
+ffffffc080203256 l       .text	0000000000000000 .Lpcrel_hi165
+ffffffc08020326e l       .text	0000000000000000 .Lpcrel_hi166
+ffffffc080209a08 l     O .rodata	0000000000000040 .Lanon.c6339a6223fea6205e15dd29ff317008.58
+ffffffc080203304 l       .text	0000000000000000 .Lpcrel_hi168
+ffffffc08020aadf l     O .rodata	0000000000000002 .Lanon.86337579c463e661a0a7b80e90c12e5d.1
+ffffffc08020331a l       .text	0000000000000000 .Lpcrel_hi170
+ffffffc080209a73 l     O .rodata	0000000000000003 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.39
+ffffffc080203388 l       .text	0000000000000000 .Lpcrel_hi171
+0000000000000000       F *UND*	0000000000000000 _$LT$core..fmt..builders..PadAdapter$u20$as$u20$core..fmt..Write$GT$::write_str::h992ee65152cd3c71
+ffffffc0802033a6 l       .text	0000000000000000 .Lpcrel_hi172
+ffffffc080209a48 l     O .rodata	0000000000000002 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.34
+ffffffc0802033d4 l       .text	0000000000000000 .Lpcrel_hi173
+ffffffc0802033e2 l       .text	0000000000000000 .Lpcrel_hi167
+ffffffc080209a70 l     O .rodata	0000000000000003 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.37
+ffffffc08020341e l       .text	0000000000000000 .Lpcrel_hi169
+ffffffc080203442 l       .text	0000000000000000 .Lpcrel_hi174
+ffffffc080209ec8 l     O .rodata	000000000000002b .Lanon.7bd448c3aa827232471c871bddde7872.5
+ffffffc080203466 l       .text	0000000000000000 .Lpcrel_hi175
+ffffffc08020347a l       .text	0000000000000000 .Lpcrel_hi176
+ffffffc080203486 l       .text	0000000000000000 .Lpcrel_hi177
+ffffffc080209a50 l     O .rodata	0000000000000020 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.35
+ffffffc08020d1b0 l       .data	0000000000000000 .LCPI36_0
+ffffffc080203524 l       .text	0000000000000000 .Lpcrel_hi178
+ffffffc0802035cc l       .text	0000000000000000 .Lpcrel_hi179
+0000000000000000       F *UND*	0000000000000000 _$LT$core..fmt..builders..PadAdapter$u20$as$u20$core..fmt..Write$GT$::write_char::h03b006bc00d6a6c6
+ffffffc0802036fe l       .text	0000000000000000 .Lpcrel_hi180
+0000000000000000       F *UND*	0000000000000000 core::fmt::Write::write_fmt::h29e33a8c4b4ebcff
+ffffffc08020374e l       .text	0000000000000000 .Lpcrel_hi181
+ffffffc080209a80 l     O .rodata	0000000000000030 .Lanon.8d3d4f31337bd8e5572f851000f8fa50.65
+ffffffc0802037e0 l       .text	0000000000000000 .Lpcrel_hi182
+ffffffc080203832 l       .text	0000000000000000 .Lpcrel_hi183
+ffffffc0802038d4 l       .text	0000000000000000 .Lpcrel_hi184
+ffffffc08020392a l       .text	0000000000000000 .Lpcrel_hi185
+ffffffc080203978 l       .text	0000000000000000 .Lpcrel_hi186
+ffffffc080203990 l       .text	0000000000000000 .Lpcrel_hi187
+ffffffc080209b20 l     O .rodata	0000000000000020 .Lanon.8c95096f4198aca001c0ff656cdaf803.22
+ffffffc0802039b2 l       .text	0000000000000000 .Lpcrel_hi188
+ffffffc0802097f0 l     O .rodata	0000000000000018 .Lanon.c330276ef69c214970d23b193c5f3b0d.2
+ffffffc0802039c6 l     F .text	0000000000000060 core::slice::index::slice_end_index_len_fail::h22f115b116541ff4
+ffffffc0802039de l       .text	0000000000000000 .Lpcrel_hi189
+ffffffc0802039f6 l       .text	0000000000000000 .Lpcrel_hi190
+ffffffc080209b40 l     O .rodata	0000000000000020 .Lanon.8c95096f4198aca001c0ff656cdaf803.24
+ffffffc080203a26 l     F .text	0000000000000066 core::slice::index::slice_index_order_fail::h22dce054f5a2f939
+ffffffc080203a3e l       .text	0000000000000000 .Lpcrel_hi191
+ffffffc080203a56 l       .text	0000000000000000 .Lpcrel_hi192
+ffffffc080209b88 l     O .rodata	0000000000000020 .Lanon.8c95096f4198aca001c0ff656cdaf803.27
+ffffffc080203a78 l       .text	0000000000000000 .Lpcrel_hi193
+ffffffc08020ae08 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.14
+ffffffc080203a96 l       .text	0000000000000000 .Lpcrel_hi194
+ffffffc080209ba8 l     O .rodata	000000000000002b .Lanon.e79dcc89ffd2aee7058a5634f8026797.68
+ffffffc080203aaa l     F .text	0000000000000054 core::option::expect_failed::hdb52e72840bfaa89
+ffffffc080203ac2 l       .text	0000000000000000 .Lpcrel_hi195
+ffffffc080203ace l       .text	0000000000000000 .Lpcrel_hi196
+ffffffc080209bd8 l     O .rodata	0000000000000010 .Lanon.e79dcc89ffd2aee7058a5634f8026797.69
+ffffffc08020d1b8 l       .data	0000000000000000 .LCPI47_0
+ffffffc080209080 l       .rodata	0000000000000000 .LCPI47_1
+ffffffc080203b1a l       .text	0000000000000000 .Lpcrel_hi197
+ffffffc080203b56 l       .text	0000000000000000 .Lpcrel_hi198
+ffffffc080203b6a l       .text	0000000000000000 .Lpcrel_hi199
+ffffffc080203cb8 l       .text	0000000000000000 .Lpcrel_hi203
+ffffffc080209ce8 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.7
+ffffffc080203cce l       .text	0000000000000000 .Lpcrel_hi200
+ffffffc080209c90 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.4
+ffffffc080203ce4 l       .text	0000000000000000 .Lpcrel_hi201
+ffffffc080209ca8 l     O .rodata	0000000000000028 .Lanon.2867b1d2c1b4bef507cf253090f0db77.5
+ffffffc080203cec l       .text	0000000000000000 .Lpcrel_hi202
+ffffffc080209cd0 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.6
+ffffffc08020d1c0 l       .data	0000000000000000 .LCPI48_0
+ffffffc0802090c0 l       .rodata	0000000000000000 .LCPI48_1
+ffffffc080203d1c l       .text	0000000000000000 .Lpcrel_hi204
+ffffffc080203d58 l       .text	0000000000000000 .Lpcrel_hi205
+ffffffc080203d6c l       .text	0000000000000000 .Lpcrel_hi206
+ffffffc080203eba l       .text	0000000000000000 .Lpcrel_hi207
+ffffffc080209d00 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.8
+ffffffc080203ee2 l       .text	0000000000000000 .Lpcrel_hi208
+ffffffc080209d18 l     O .rodata	0000000000000020 .Lanon.2867b1d2c1b4bef507cf253090f0db77.10
+ffffffc080203eea l       .text	0000000000000000 .Lpcrel_hi209
+ffffffc080209e68 l     O .rodata	0000000000000018 .Lanon.2867b1d2c1b4bef507cf253090f0db77.22
+0000000000000000       F *UND*	0000000000000000 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::h65fe0dc227719ffa
+ffffffc080203f7e l       .text	0000000000000000 .Lpcrel_hi210
+ffffffc080203fd2 l       .text	0000000000000000 .Lpcrel_hi211
+0000000000000000       F *UND*	0000000000000000 _$LT$klog..console..Stdout$u20$as$u20$core..fmt..Write$GT$::write_str::h4dd9ba38a81fa9a2
+ffffffc080204094 l       .text	0000000000000000 .Lpcrel_hi212
+ffffffc0802040b2 l       .text	0000000000000000 .Lpcrel_hi213
+ffffffc0802040ba l       .text	0000000000000000 .Lpcrel_hi214
+0000000000000000       F *UND*	0000000000000000 _$LT$core..fmt..Error$u20$as$u20$core..fmt..Debug$GT$::fmt::h1b309d7e65372082 (.625)
+ffffffc0802040dc l       .text	0000000000000000 .Lpcrel_hi215
+ffffffc080209e82 l     O .rodata	0000000000000005 .Lanon.7bd448c3aa827232471c871bddde7872.1
+0000000000000000       F *UND*	0000000000000000 core::fmt::Write::write_char::h7daf7f128d0ec4bc
+0000000000000000       F *UND*	0000000000000000 core::fmt::Write::write_fmt::hff740a62f116f803
+ffffffc080204228 l       .text	0000000000000000 .Lpcrel_hi216
+0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::log::h75d157486dccd8e3
+ffffffc0802042bc l       .text	0000000000000000 .Lpcrel_hi219
+ffffffc0802042d0 l       .text	0000000000000000 .Lpcrel_hi220
+ffffffc08020828a l     F .text	000000000000002c _$LT$log..Level$u20$as$u20$core..fmt..Display$GT$::fmt::hc68f2056f5bff633
+ffffffc0802042e4 l       .text	0000000000000000 .Lpcrel_hi221
+ffffffc0802042f8 l       .text	0000000000000000 .Lpcrel_hi222
+ffffffc08020430c l       .text	0000000000000000 .Lpcrel_hi223
+ffffffc08020438e l       .text	0000000000000000 .Lpcrel_hi224
+ffffffc080209f40 l     O .rodata	0000000000000060 .Lanon.7bd448c3aa827232471c871bddde7872.15
+ffffffc0802043b8 l       .text	0000000000000000 .Lpcrel_hi225
+ffffffc0802043da l       .text	0000000000000000 .Lpcrel_hi217
+ffffffc080209fa0 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.17
+ffffffc0802043ea l       .text	0000000000000000 .Lpcrel_hi218
+ffffffc080209fb8 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.18
+ffffffc0802043fa l       .text	0000000000000000 .Lpcrel_hi226
+ffffffc080204402 l       .text	0000000000000000 .Lpcrel_hi227
+0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::flush::h09f77cf19fddbe26
+ffffffc08020443a l       .text	0000000000000000 .Lpcrel_hi228
+ffffffc08020a018 l     O .rodata	0000000000000010 .Lanon.7bd448c3aa827232471c871bddde7872.20
+ffffffc08020445c l       .text	0000000000000000 .Lpcrel_hi229
+ffffffc08020a028 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.21
+0000000000000000       F *UND*	0000000000000000 _$LT$log..SetLoggerError$u20$as$u20$core..fmt..Debug$GT$::fmt::h39d74b4f9daec4eb
+ffffffc08020447e l       .text	0000000000000000 .Lpcrel_hi230
+ffffffc080209e87 l     O .rodata	000000000000000e .Lanon.7bd448c3aa827232471c871bddde7872.2
+ffffffc080204486 l       .text	0000000000000000 .Lpcrel_hi231
+ffffffc0802044a6 l     F .text	0000000000000024 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::hb037e31b65fe171a
+ffffffc0802044ae l       .text	0000000000000000 .Lpcrel_hi232
+ffffffc080209e80 l     O .rodata	0000000000000002 .Lanon.7bd448c3aa827232471c871bddde7872.0
+0000000000000000       F *UND*	0000000000000000 _$LT$klog..logging..SimpleLogger$u20$as$u20$log..Log$GT$::enabled::h59712c667b60bb55
+ffffffc0802044f4 l       .text	0000000000000000 .Lpcrel_hi233
+ffffffc08020a0f0 l     O .rodata	0000000000000010 .Lanon.7bd448c3aa827232471c871bddde7872.26
+ffffffc080204516 l       .text	0000000000000000 .Lpcrel_hi234
+ffffffc08020a120 l     O .rodata	0000000000000018 .Lanon.7bd448c3aa827232471c871bddde7872.28
+ffffffc08020452a l     F .text	000000000000031e alloc::collections::btree::remove::_$LT$impl$u20$alloc..collections..btree..node..Handle$LT$alloc..collections..btree..node..NodeRef$LT$alloc..collections..btree..node..marker..Mut$C$K$C$V$C$alloc..collections..btree..node..marker..Leaf$GT$$C$alloc..collections..btree..node..marker..KV$GT$$GT$::remove_leaf_kv::h68fd15c233af9a63
+ffffffc080204a2c l     F .text	0000000000000372 alloc::collections::btree::node::BalancingContext$LT$K$C$V$GT$::merge_tracking_child_edge::h473373b8a204b4bf
+ffffffc080204848 l     F .text	00000000000001e4 alloc::collections::btree::node::BalancingContext$LT$K$C$V$GT$::bulk_steal_left::hbb709e11a3ed00c2
+ffffffc080204d9e l     F .text	0000000000000204 alloc::collections::btree::node::BalancingContext$LT$K$C$V$GT$::bulk_steal_right::h5fb9d1f626352e7d
+ffffffc080204fa2 l     F .text	000000000000031c alloc::collections::btree::node::BalancingContext$LT$K$C$V$GT$::do_merge::h1f08c0d03173a1c9
+ffffffc0802047dc l       .text	0000000000000000 .Lpcrel_hi237
+ffffffc08020a280 l     O .rodata	0000000000000010 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.9
+ffffffc0802047fe l       .text	0000000000000000 .Lpcrel_hi238
+ffffffc08020a290 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.10
+ffffffc080204812 l       .text	0000000000000000 .Lpcrel_hi235
+ffffffc080204834 l       .text	0000000000000000 .Lpcrel_hi236
+ffffffc0802049bc l       .text	0000000000000000 .Lpcrel_hi239
+ffffffc08020a358 l     O .rodata	0000000000000033 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.19
+ffffffc0802049c4 l       .text	0000000000000000 .Lpcrel_hi240
+ffffffc08020a390 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.20
+ffffffc0802049d8 l       .text	0000000000000000 .Lpcrel_hi241
+ffffffc08020a3a8 l     O .rodata	0000000000000027 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.21
+ffffffc0802049e0 l       .text	0000000000000000 .Lpcrel_hi242
+ffffffc08020a3d0 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.22
+ffffffc0802049f4 l       .text	0000000000000000 .Lpcrel_hi243
+ffffffc08020a2e8 l     O .rodata	0000000000000028 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.13
+ffffffc0802049fc l       .text	0000000000000000 .Lpcrel_hi244
+ffffffc08020a310 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.14
+ffffffc080204a10 l       .text	0000000000000000 .Lpcrel_hi245
+ffffffc08020acf0 l     O .rodata	0000000000000028 .Lanon.9df03d482899189a79785ccb2c97a7e0.1
+ffffffc080204a18 l       .text	0000000000000000 .Lpcrel_hi246
+ffffffc08020a3e8 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.24
+ffffffc080204b7c l       .text	0000000000000000 .Lpcrel_hi251
+ffffffc080204d66 l       .text	0000000000000000 .Lpcrel_hi247
+ffffffc08020a4a8 l     O .rodata	000000000000008e .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.30
+ffffffc080204d6e l       .text	0000000000000000 .Lpcrel_hi248
+ffffffc08020a538 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.31
+ffffffc080204d82 l       .text	0000000000000000 .Lpcrel_hi249
+ffffffc08020a550 l     O .rodata	000000000000002a .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.32
+ffffffc080204d8a l       .text	0000000000000000 .Lpcrel_hi250
+ffffffc08020a580 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.33
+ffffffc080204f32 l       .text	0000000000000000 .Lpcrel_hi252
+ffffffc08020a400 l     O .rodata	0000000000000032 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.25
+ffffffc080204f3a l       .text	0000000000000000 .Lpcrel_hi253
+ffffffc08020a438 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.26
+ffffffc080204f4e l       .text	0000000000000000 .Lpcrel_hi254
+ffffffc08020a450 l     O .rodata	0000000000000028 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.27
+ffffffc080204f56 l       .text	0000000000000000 .Lpcrel_hi255
+ffffffc08020a478 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.28
+ffffffc080204f6a l       .text	0000000000000000 .Lpcrel_hi256
+ffffffc080204f72 l       .text	0000000000000000 .Lpcrel_hi257
+ffffffc080204f86 l       .text	0000000000000000 .Lpcrel_hi258
+ffffffc080204f8e l       .text	0000000000000000 .Lpcrel_hi259
+ffffffc08020a490 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.29
+ffffffc0802050d8 l       .text	0000000000000000 .Lpcrel_hi262
+ffffffc0802052a2 l       .text	0000000000000000 .Lpcrel_hi260
+ffffffc0802052aa l       .text	0000000000000000 .Lpcrel_hi261
+ffffffc0802052be l     F .text	0000000000000572 kmem::memory_set::MemorySet::insert::h68f9acfceaceeeed
+ffffffc080205eac l     F .text	000000000000013c kmem::page_table::PageTable::find_pte_create::h20a6f73c38c9e01f
+ffffffc080205378 l       .text	0000000000000000 .Lpcrel_hi265
+ffffffc080205d02 l     F .text	00000000000001aa kmem::frame_allocator::alloc_frame::h436e3b876745409e
+ffffffc080206c7c l     F .text	00000000000006c4 alloc::collections::btree::map::BTreeMap$LT$K$C$V$C$A$GT$::insert::h2dea4d61cc25111c
+ffffffc08020638e l     F .text	00000000000000f6 alloc::sync::Arc$LT$T$C$A$GT$::drop_slow::h6e20b026b2b92d0f
+ffffffc0802062ae l     F .text	00000000000000a8 alloc::raw_vec::RawVec$LT$T$C$A$GT$::reserve_for_push::hb1357cae4d5418d8
+ffffffc080205656 l       .text	0000000000000000 .Lpcrel_hi268
+ffffffc08020ad68 l     O .rodata	0000000000000010 .Lanon.9df03d482899189a79785ccb2c97a7e0.7
+ffffffc08020566c l       .text	0000000000000000 .Lpcrel_hi269
+ffffffc08020567c l       .text	0000000000000000 .Lpcrel_hi270
+ffffffc08020ad78 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.8
+ffffffc080205690 l       .text	0000000000000000 .Lpcrel_hi266
+ffffffc08020ad30 l     O .rodata	000000000000000d .Lanon.9df03d482899189a79785ccb2c97a7e0.4
+ffffffc080205698 l       .text	0000000000000000 .Lpcrel_hi267
+ffffffc08020ad40 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.5
+ffffffc0802056b6 l       .text	0000000000000000 .Lpcrel_hi271
+ffffffc08020ad90 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.9
+ffffffc0802056c6 l       .text	0000000000000000 .Lpcrel_hi272
+ffffffc08020a788 l     O .rodata	0000000000000018 .Lanon.b6e15783422708be66674fed7704d397.16
+ffffffc0802056d6 l       .text	0000000000000000 .Lpcrel_hi273
+ffffffc0802056ee l       .text	0000000000000000 .Lpcrel_hi274
+ffffffc080205fe8 l     F .text	0000000000000036 _$LT$kmem..address..VirtPageNum$u20$as$u20$core..fmt..Debug$GT$::fmt::h6378f1a82f70061e
+ffffffc0802056fa l       .text	0000000000000000 .Lpcrel_hi275
+ffffffc08020a7c0 l     O .rodata	0000000000000020 .Lanon.b6e15783422708be66674fed7704d397.18
+ffffffc08020571e l       .text	0000000000000000 .Lpcrel_hi276
+ffffffc08020a7e0 l     O .rodata	0000000000000018 .Lanon.b6e15783422708be66674fed7704d397.19
+ffffffc080205732 l       .text	0000000000000000 .Lpcrel_hi284
+ffffffc08020add8 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.12
+ffffffc080205744 l       .text	0000000000000000 .Lpcrel_hi285
+ffffffc08020adf0 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.13
+ffffffc080205754 l       .text	0000000000000000 .Lpcrel_hi277
+ffffffc080205764 l       .text	0000000000000000 .Lpcrel_hi278
+ffffffc08020577c l       .text	0000000000000000 .Lpcrel_hi279
+ffffffc080205788 l       .text	0000000000000000 .Lpcrel_hi280
+ffffffc0802057ac l       .text	0000000000000000 .Lpcrel_hi281
+ffffffc080206484 l     F .text	000000000000003c core::panicking::assert_failed::ha9e7bc744adddc3b
+ffffffc0802057d4 l       .text	0000000000000000 .Lpcrel_hi283
+ffffffc08020adc0 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.11
+ffffffc0802057f0 l       .text	0000000000000000 .Lpcrel_hi286
+ffffffc080205804 l       .text	0000000000000000 .Lpcrel_hi263
+ffffffc08020580c l       .text	0000000000000000 .Lpcrel_hi264
+ffffffc08020ad18 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.3
+ffffffc080205820 l       .text	0000000000000000 .Lpcrel_hi282
+ffffffc08020ada8 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.10
+ffffffc080205830 l     F .text	00000000000004d2 _$LT$kmem..frame_allocator..FrameTracker$u20$as$u20$core..ops..drop..Drop$GT$::drop::h4976a7ad18fb4526
+ffffffc08020a328 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.15
+ffffffc08020a340 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.16
+ffffffc08020a138 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.1
+ffffffc08020a1dc l     O .rodata	0000000000000030 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.5
+ffffffc08020a210 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.6
+ffffffc08020a228 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.7
+ffffffc080205850 l       .text	0000000000000000 .Lpcrel_hi324
+ffffffc080205a76 l       .text	0000000000000000 .Lpcrel_hi335
+ffffffc080205b44 l       .text	0000000000000000 .Lpcrel_hi336
+ffffffc080205b72 l       .text	0000000000000000 .Lpcrel_hi337
+ffffffc08020a668 l     O .rodata	0000000000000020 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.9
+ffffffc080205b9a l       .text	0000000000000000 .Lpcrel_hi338
+ffffffc08020a688 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.10
+ffffffc0802060b2 l     F .text	00000000000000a8 alloc::raw_vec::RawVec$LT$T$C$A$GT$::reserve_for_push::h3a283ac90aeee631
+ffffffc080205bea l       .text	0000000000000000 .Lpcrel_hi325
+ffffffc080205c18 l       .text	0000000000000000 .Lpcrel_hi326
+ffffffc08020a618 l     O .rodata	0000000000000020 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.6
+ffffffc080205c40 l       .text	0000000000000000 .Lpcrel_hi327
+ffffffc08020a6a0 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.11
+ffffffc080205c54 l       .text	0000000000000000 .Lpcrel_hi328
+ffffffc08020a5c0 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.3
+ffffffc080205c6c l       .text	0000000000000000 .Lpcrel_hi329
+ffffffc080205c9a l       .text	0000000000000000 .Lpcrel_hi330
+ffffffc080205cc2 l       .text	0000000000000000 .Lpcrel_hi331
+ffffffc08020a638 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.7
+ffffffc080205cd6 l       .text	0000000000000000 .Lpcrel_hi332
+ffffffc08020a988 l     O .rodata	0000000000000018 .Lanon.eb1f13d4e62b03bd744ae83a013fa959.3
+ffffffc080205ce6 l       .text	0000000000000000 .Lpcrel_hi333
+ffffffc08020a2a8 l     O .rodata	0000000000000021 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.11
+ffffffc080205cee l       .text	0000000000000000 .Lpcrel_hi334
+ffffffc08020a2d0 l     O .rodata	0000000000000018 .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.12
+ffffffc080205d28 l       .text	0000000000000000 .Lpcrel_hi339
+ffffffc0802065c0 l     F .text	00000000000006bc alloc::collections::btree::map::BTreeMap$LT$K$C$V$C$A$GT$::insert::h1b5685ddd0fed877
+ffffffc080205e80 l       .text	0000000000000000 .Lpcrel_hi340
+ffffffc080205e88 l       .text	0000000000000000 .Lpcrel_hi341
+ffffffc080205e9c l       .text	0000000000000000 .Lpcrel_hi342
+ffffffc08020a6b8 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.12
+ffffffc080205fc8 l       .text	0000000000000000 .Lpcrel_hi343
+ffffffc080205fd8 l       .text	0000000000000000 .Lpcrel_hi344
+ffffffc08020a770 l     O .rodata	0000000000000018 .Lanon.b6e15783422708be66674fed7704d397.14
+ffffffc080205ff6 l       .text	0000000000000000 .Lpcrel_hi345
+ffffffc08020a868 l     O .rodata	000000000000000b .Lanon.d93f167ca47af4dddf0b80a86f1591e5.24
+ffffffc080205ffe l       .text	0000000000000000 .Lpcrel_hi346
+ffffffc0802060a2 l       .text	0000000000000000 .Lpcrel_hi347
+ffffffc0802060c4 l       .text	0000000000000000 .Lpcrel_hi348
+ffffffc08020615a l     F .text	00000000000000b6 alloc::raw_vec::finish_grow::h2dfb9d65301250bd
+ffffffc0802061bc l       .text	0000000000000000 .Lpcrel_hi350
+ffffffc0802061ca l       .text	0000000000000000 .Lpcrel_hi349
+ffffffc08020d1c8 l       .data	0000000000000000 .LCPI78_0
+ffffffc0802062d4 l       .text	0000000000000000 .Lpcrel_hi351
+0000000000000000       F *UND*	0000000000000000 _$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$::fmt::haf79f0ca356b2af5
+ffffffc080206366 l       .text	0000000000000000 .Lpcrel_hi352
+ffffffc08020aee8 l     O .rodata	0000000000000018 .Lswitch.table._ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17haf79f0ca356b2af5E
+ffffffc080206370 l       .text	0000000000000000 .Lpcrel_hi353
+ffffffc08020af00 l     O .rodata	0000000000000018 .Lswitch.table._ZN42_$LT$$RF$T$u20$as$u20$core..fmt..Debug$GT$3fmt17haf79f0ca356b2af5E.1035
+ffffffc0802063d6 l       .text	0000000000000000 .Lpcrel_hi354
+ffffffc080206492 l       .text	0000000000000000 .Lpcrel_hi357
+ffffffc08020ae20 l     O .rodata	0000000000000001 .Lanon.9df03d482899189a79785ccb2c97a7e0.16
+ffffffc08020649e l       .text	0000000000000000 .Lpcrel_hi358
+ffffffc08020a8d0 l     O .rodata	0000000000000020 .Lanon.eb1f13d4e62b03bd744ae83a013fa959.1
+ffffffc0802064a6 l       .text	0000000000000000 .Lpcrel_hi359
+ffffffc08020ae28 l     O .rodata	0000000000000018 .Lanon.9df03d482899189a79785ccb2c97a7e0.17
+ffffffc0802064ca l       .text	0000000000000000 .Lpcrel_hi360
+ffffffc080206530 l       .text	0000000000000000 .Lpcrel_hi363
+ffffffc080206538 l       .text	0000000000000000 .Lpcrel_hi364
+ffffffc08020658a l       .text	0000000000000000 .Lpcrel_hi365
+ffffffc080206592 l       .text	0000000000000000 .Lpcrel_hi366
+ffffffc0802065a4 l       .text	0000000000000000 .Lpcrel_hi361
+ffffffc0802065ac l       .text	0000000000000000 .Lpcrel_hi362
+ffffffc0802065de l       .text	0000000000000000 .Lpcrel_hi367
+ffffffc080206646 l       .text	0000000000000000 .Lpcrel_hi368
+ffffffc080206726 l       .text	0000000000000000 .Lpcrel_hi369
+ffffffc080206ba6 l       .text	0000000000000000 .Lpcrel_hi373
+ffffffc080206bba l       .text	0000000000000000 .Lpcrel_hi374
+ffffffc080206bc2 l       .text	0000000000000000 .Lpcrel_hi375
+ffffffc080206bd6 l       .text	0000000000000000 .Lpcrel_hi376
+ffffffc080206be8 l       .text	0000000000000000 .Lpcrel_hi377
+ffffffc080206bf0 l       .text	0000000000000000 .Lpcrel_hi378
+ffffffc080206c04 l       .text	0000000000000000 .Lpcrel_hi370
+ffffffc080206c18 l       .text	0000000000000000 .Lpcrel_hi371
+ffffffc080206c20 l       .text	0000000000000000 .Lpcrel_hi372
+ffffffc080206c34 l       .text	0000000000000000 .Lpcrel_hi379
+ffffffc080206c44 l       .text	0000000000000000 .Lpcrel_hi380
+ffffffc080206c4c l       .text	0000000000000000 .Lpcrel_hi381
+ffffffc080206c60 l       .text	0000000000000000 .Lpcrel_hi382
+ffffffc080206c68 l       .text	0000000000000000 .Lpcrel_hi383
+ffffffc080206d02 l       .text	0000000000000000 .Lpcrel_hi384
+ffffffc080206dde l       .text	0000000000000000 .Lpcrel_hi385
+ffffffc08020726e l       .text	0000000000000000 .Lpcrel_hi389
+ffffffc080207280 l       .text	0000000000000000 .Lpcrel_hi390
+ffffffc080207288 l       .text	0000000000000000 .Lpcrel_hi391
+ffffffc08020729c l       .text	0000000000000000 .Lpcrel_hi392
+ffffffc0802072ae l       .text	0000000000000000 .Lpcrel_hi393
+ffffffc0802072b6 l       .text	0000000000000000 .Lpcrel_hi394
+ffffffc0802072ca l       .text	0000000000000000 .Lpcrel_hi386
+ffffffc0802072dc l       .text	0000000000000000 .Lpcrel_hi387
+ffffffc0802072e4 l       .text	0000000000000000 .Lpcrel_hi388
+ffffffc0802072f8 l       .text	0000000000000000 .Lpcrel_hi395
+ffffffc080207308 l       .text	0000000000000000 .Lpcrel_hi396
+ffffffc080207310 l       .text	0000000000000000 .Lpcrel_hi397
+ffffffc080207324 l       .text	0000000000000000 .Lpcrel_hi398
+ffffffc08020732c l       .text	0000000000000000 .Lpcrel_hi399
+ffffffc080207340 l     F .text	0000000000000f4a core::ops::function::FnOnce::call_once::h60444a55d2d35952
+ffffffc080207394 l       .text	0000000000000000 .Lpcrel_hi401
+ffffffc080207456 l       .text	0000000000000000 .Lpcrel_hi402
+ffffffc080207470 l       .text	0000000000000000 .Lpcrel_hi405
+ffffffc0802074f0 l       .text	0000000000000000 .Lpcrel_hi411
+ffffffc080207506 l       .text	0000000000000000 .Lpcrel_hi414
+ffffffc080207586 l       .text	0000000000000000 .Lpcrel_hi420
+ffffffc08020759c l       .text	0000000000000000 .Lpcrel_hi423
+ffffffc08020761c l       .text	0000000000000000 .Lpcrel_hi429
+ffffffc080207632 l       .text	0000000000000000 .Lpcrel_hi432
+ffffffc0802076b2 l       .text	0000000000000000 .Lpcrel_hi438
+ffffffc080207750 l       .text	0000000000000000 .Lpcrel_hi444
+ffffffc080207768 l       .text	0000000000000000 .Lpcrel_hi445
+ffffffc080207770 l       .text	0000000000000000 .Lpcrel_hi446
+ffffffc080207778 l       .text	0000000000000000 .Lpcrel_hi447
+ffffffc080207780 l       .text	0000000000000000 .Lpcrel_hi448
+ffffffc080207784 l       .text	0000000000000000 .Lpcrel_hi449
+ffffffc080207788 l       .text	0000000000000000 .Lpcrel_hi450
+ffffffc08020ab38 l     O .rodata	000000000000000a .Lanon.86337579c463e661a0a7b80e90c12e5d.5
+ffffffc080207790 l       .text	0000000000000000 .Lpcrel_hi451
+ffffffc08020ab42 l     O .rodata	000000000000001d .Lanon.86337579c463e661a0a7b80e90c12e5d.6
+ffffffc08020784e l       .text	0000000000000000 .Lpcrel_hi453
+ffffffc080207856 l       .text	0000000000000000 .Lpcrel_hi454
+ffffffc080207864 l       .text	0000000000000000 .Lpcrel_hi452
+ffffffc08020787a l       .text	0000000000000000 .Lpcrel_hi455
+ffffffc08020aae8 l     O .rodata	0000000000000050 .Lanon.86337579c463e661a0a7b80e90c12e5d.4
+ffffffc080207954 l       .text	0000000000000000 .Lpcrel_hi457
+ffffffc08020795c l       .text	0000000000000000 .Lpcrel_hi458
+ffffffc08020796a l       .text	0000000000000000 .Lpcrel_hi456
+ffffffc080207980 l       .text	0000000000000000 .Lpcrel_hi459
+ffffffc08020ab80 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.9
+ffffffc080207a5a l       .text	0000000000000000 .Lpcrel_hi461
+ffffffc080207a62 l       .text	0000000000000000 .Lpcrel_hi462
+ffffffc080207a70 l       .text	0000000000000000 .Lpcrel_hi460
+ffffffc080207a86 l       .text	0000000000000000 .Lpcrel_hi463
+ffffffc08020abc8 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.11
+ffffffc080207b64 l       .text	0000000000000000 .Lpcrel_hi465
+ffffffc080207b6c l       .text	0000000000000000 .Lpcrel_hi466
+ffffffc080207b7a l       .text	0000000000000000 .Lpcrel_hi464
+ffffffc080207b90 l       .text	0000000000000000 .Lpcrel_hi467
+ffffffc08020ac08 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.13
+ffffffc080207c04 l       .text	0000000000000000 .Lpcrel_hi468
+ffffffc080207c10 l       .text	0000000000000000 .Lpcrel_hi469
+ffffffc080207c76 l       .text	0000000000000000 .Lpcrel_hi471
+ffffffc080207c7e l       .text	0000000000000000 .Lpcrel_hi472
+ffffffc080207c8c l       .text	0000000000000000 .Lpcrel_hi470
+ffffffc080207ca2 l       .text	0000000000000000 .Lpcrel_hi473
+ffffffc08020ac38 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.15
+ffffffc080207d80 l       .text	0000000000000000 .Lpcrel_hi475
+ffffffc080207d88 l       .text	0000000000000000 .Lpcrel_hi476
+ffffffc080207d96 l       .text	0000000000000000 .Lpcrel_hi474
+ffffffc080207dac l       .text	0000000000000000 .Lpcrel_hi477
+ffffffc08020ac78 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.17
+ffffffc080207e34 l       .text	0000000000000000 .Lpcrel_hi478
+ffffffc080207e86 l       .text	0000000000000000 .Lpcrel_hi480
+ffffffc080207e8e l       .text	0000000000000000 .Lpcrel_hi481
+ffffffc080207e9c l       .text	0000000000000000 .Lpcrel_hi479
+ffffffc080207eb2 l       .text	0000000000000000 .Lpcrel_hi482
+ffffffc08020acc0 l     O .rodata	0000000000000030 .Lanon.86337579c463e661a0a7b80e90c12e5d.19
+ffffffc080207fac l       .text	0000000000000000 .Lpcrel_hi400
+ffffffc08020a758 l     O .rodata	0000000000000018 .Lanon.b6e15783422708be66674fed7704d397.12
+ffffffc080207fd6 l       .text	0000000000000000 .Lpcrel_hi403
+ffffffc080207fde l       .text	0000000000000000 .Lpcrel_hi404
+ffffffc080207ff2 l       .text	0000000000000000 .Lpcrel_hi406
+ffffffc080207ffa l       .text	0000000000000000 .Lpcrel_hi407
+ffffffc080208016 l       .text	0000000000000000 .Lpcrel_hi408
+ffffffc08020802e l       .text	0000000000000000 .Lpcrel_hi409
+ffffffc08020a820 l     O .rodata	0000000000000030 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.18
+ffffffc080208052 l       .text	0000000000000000 .Lpcrel_hi410
+ffffffc08020a850 l     O .rodata	0000000000000018 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.20
+ffffffc080208066 l       .text	0000000000000000 .Lpcrel_hi412
+ffffffc08020806e l       .text	0000000000000000 .Lpcrel_hi413
+ffffffc080208082 l       .text	0000000000000000 .Lpcrel_hi415
+ffffffc08020808a l       .text	0000000000000000 .Lpcrel_hi416
+ffffffc0802080a6 l       .text	0000000000000000 .Lpcrel_hi417
+ffffffc0802080be l       .text	0000000000000000 .Lpcrel_hi418
+ffffffc0802080e2 l       .text	0000000000000000 .Lpcrel_hi419
+ffffffc0802080f6 l       .text	0000000000000000 .Lpcrel_hi421
+ffffffc0802080fe l       .text	0000000000000000 .Lpcrel_hi422
+ffffffc080208112 l       .text	0000000000000000 .Lpcrel_hi424
+ffffffc08020811a l       .text	0000000000000000 .Lpcrel_hi425
+ffffffc080208136 l       .text	0000000000000000 .Lpcrel_hi426
+ffffffc08020814e l       .text	0000000000000000 .Lpcrel_hi427
+ffffffc080208172 l       .text	0000000000000000 .Lpcrel_hi428
+ffffffc080208186 l       .text	0000000000000000 .Lpcrel_hi430
+ffffffc08020818e l       .text	0000000000000000 .Lpcrel_hi431
+ffffffc0802081a2 l       .text	0000000000000000 .Lpcrel_hi433
+ffffffc0802081aa l       .text	0000000000000000 .Lpcrel_hi434
+ffffffc0802081c6 l       .text	0000000000000000 .Lpcrel_hi435
+ffffffc0802081de l       .text	0000000000000000 .Lpcrel_hi436
+ffffffc080208202 l       .text	0000000000000000 .Lpcrel_hi437
+ffffffc080208216 l       .text	0000000000000000 .Lpcrel_hi439
+ffffffc08020821e l       .text	0000000000000000 .Lpcrel_hi440
+ffffffc08020823a l       .text	0000000000000000 .Lpcrel_hi441
+ffffffc080208252 l       .text	0000000000000000 .Lpcrel_hi442
+ffffffc080208276 l       .text	0000000000000000 .Lpcrel_hi443
+ffffffc080208296 l       .text	0000000000000000 .Lpcrel_hi483
+ffffffc08020ae88 l     O .rodata	0000000000000060 log::LOG_LEVEL_NAMES::habca35184b9be3c0
+0000000000000000       F *UND*	0000000000000000 core::ptr::drop_in_place$LT$log..NopLogger$GT$::h462569a1ba0952ee
+0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::enabled::haaa6687eb3c20072
+0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::log::h476ab0192eaacfef
+0000000000000000       F *UND*	0000000000000000 _$LT$log..NopLogger$u20$as$u20$log..Log$GT$::flush::h916c54fc64e203ab
+ffffffc08020913f l     O .rodata	0000000000000013 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.15
+ffffffc08020918f l     O .rodata	0000000000000009 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.20
+ffffffc080209198 l     O .rodata	000000000000000d .Lanon.8e1cdecd18fc2ef1098698a19b02203c.21
+ffffffc0802091a5 l     O .rodata	000000000000000b .Lanon.8e1cdecd18fc2ef1098698a19b02203c.22
+ffffffc080209278 l     O .rodata	0000000000000012 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.31
+ffffffc0802092a0 l     O .rodata	000000000000000e .Lanon.8e1cdecd18fc2ef1098698a19b02203c.33
+ffffffc0802092ae l     O .rodata	000000000000000d .Lanon.8e1cdecd18fc2ef1098698a19b02203c.34
+ffffffc0802092bb l     O .rodata	0000000000000001 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.37
+ffffffc080209f36 l     O .rodata	0000000000000001 .Lanon.7bd448c3aa827232471c871bddde7872.12
+ffffffc080209f37 l     O .rodata	0000000000000001 .Lanon.7bd448c3aa827232471c871bddde7872.13
+ffffffc080209310 l     O .rodata	000000000000001c .Lanon.8e1cdecd18fc2ef1098698a19b02203c.39
+ffffffc080209368 l     O .rodata	0000000000000147 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.42
+ffffffc0802094c0 l     O .rodata	0000000000000027 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.44
+ffffffc0802094f8 l     O .rodata	000000000000001c .Lanon.8e1cdecd18fc2ef1098698a19b02203c.46
+ffffffc080209514 l     O .rodata	000000000000000b .Lanon.8e1cdecd18fc2ef1098698a19b02203c.47
+ffffffc080209540 l     O .rodata	0000000000000006 .Lanon.8e1cdecd18fc2ef1098698a19b02203c.49
+ffffffc0802096b8 l     O .rodata	000000000000007d .Lanon.e626035fdd42e642ea1437c0d2f091b0.3
+ffffffc080209735 l     O .rodata	0000000000000011 .Lanon.e626035fdd42e642ea1437c0d2f091b0.5
+ffffffc080209770 l     O .rodata	000000000000007c .Lanon.c330276ef69c214970d23b193c5f3b0d.0
+ffffffc080209928 l     O .rodata	0000000000000012 .Lanon.c6339a6223fea6205e15dd29ff317008.39
+ffffffc0802099a2 l     O .rodata	0000000000000017 .Lanon.c6339a6223fea6205e15dd29ff317008.53
+ffffffc0802099b9 l     O .rodata	0000000000000009 .Lanon.c6339a6223fea6205e15dd29ff317008.54
+ffffffc0802099f8 l     O .rodata	0000000000000009 .Lanon.c6339a6223fea6205e15dd29ff317008.57
+ffffffc080209ab0 l     O .rodata	0000000000000007 .Lanon.4b7016953f94cabc459cdf3b52e1461d.5
+ffffffc080209ae8 l     O .rodata	0000000000000012 .Lanon.8c95096f4198aca001c0ff656cdaf803.20
+ffffffc080209afa l     O .rodata	0000000000000022 .Lanon.8c95096f4198aca001c0ff656cdaf803.21
+ffffffc080209b60 l     O .rodata	0000000000000016 .Lanon.8c95096f4198aca001c0ff656cdaf803.25
+ffffffc080209b76 l     O .rodata	000000000000000d .Lanon.8c95096f4198aca001c0ff656cdaf803.26
+ffffffc080209c06 l     O .rodata	0000000000000053 .Lanon.2867b1d2c1b4bef507cf253090f0db77.1
+ffffffc080209d38 l     O .rodata	0000000000000012 .Lanon.2867b1d2c1b4bef507cf253090f0db77.11
+ffffffc080209e40 l     O .rodata	0000000000000011 .Lanon.2867b1d2c1b4bef507cf253090f0db77.20
+ffffffc080209f30 l     O .rodata	0000000000000002 .Lanon.7bd448c3aa827232471c871bddde7872.9
+ffffffc080209f32 l     O .rodata	0000000000000002 .Lanon.7bd448c3aa827232471c871bddde7872.10
+ffffffc080209f34 l     O .rodata	0000000000000002 .Lanon.7bd448c3aa827232471c871bddde7872.11
+ffffffc080209f38 l     O .rodata	0000000000000005 .Lanon.7bd448c3aa827232471c871bddde7872.14
+ffffffc080209fd0 l     O .rodata	0000000000000045 .Lanon.7bd448c3aa827232471c871bddde7872.19
+ffffffc08020a0a8 l     O .rodata	0000000000000045 .Lanon.7bd448c3aa827232471c871bddde7872.25
+ffffffc08020a100 l     O .rodata	000000000000001c .Lanon.7bd448c3aa827232471c871bddde7872.27
+ffffffc08020a8f0 l     O .rodata	0000000000000091 .Lanon.eb1f13d4e62b03bd744ae83a013fa959.2
+ffffffc08020a150 l     O .rodata	000000000000008c .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.3
+ffffffc08020a240 l     O .rodata	000000000000003d .Lanon.02132ac40e7c8c8e05f773ee82ddc5cd.8
+ffffffc08020a5d8 l     O .rodata	0000000000000029 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.4
+ffffffc08020a601 l     O .rodata	0000000000000012 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.5
+ffffffc08020a650 l     O .rodata	0000000000000018 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.8
+ffffffc08020a6d0 l     O .rodata	0000000000000024 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.14
+ffffffc08020a6f4 l     O .rodata	0000000000000006 .Lanon.5b667545bb88a45b9e343f3c2c4c5b49.15
+ffffffc08020a735 l     O .rodata	0000000000000023 .Lanon.b6e15783422708be66674fed7704d397.11
+ffffffc08020a7a0 l     O .rodata	0000000000000019 .Lanon.b6e15783422708be66674fed7704d397.17
+ffffffc08020a810 l     O .rodata	0000000000000006 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.15
+ffffffc08020a816 l     O .rodata	0000000000000007 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.16
+ffffffc08020a81d l     O .rodata	0000000000000001 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.17
+ffffffc08020a8b8 l     O .rodata	0000000000000009 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.30
+ffffffc08020a8c1 l     O .rodata	0000000000000006 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.31
+ffffffc08020a8c7 l     O .rodata	0000000000000006 .Lanon.d93f167ca47af4dddf0b80a86f1591e5.32
+ffffffc08020a9ca l     O .rodata	0000000000000042 .Lanon.8fdbdda91af79d380f2f130e63a15379.1
+ffffffc08020aa35 l     O .rodata	0000000000000042 .Lanon.8fdbdda91af79d380f2f130e63a15379.4
+ffffffc08020aad0 l     O .rodata	000000000000000f .Lanon.86337579c463e661a0a7b80e90c12e5d.0
+ffffffc08020aae1 l     O .rodata	0000000000000003 .Lanon.86337579c463e661a0a7b80e90c12e5d.2
+ffffffc08020ab5f l     O .rodata	000000000000001a .Lanon.86337579c463e661a0a7b80e90c12e5d.8
+ffffffc08020abb0 l     O .rodata	0000000000000011 .Lanon.86337579c463e661a0a7b80e90c12e5d.10
+ffffffc08020abf8 l     O .rodata	000000000000000f .Lanon.86337579c463e661a0a7b80e90c12e5d.12
+ffffffc08020ac68 l     O .rodata	000000000000000e .Lanon.86337579c463e661a0a7b80e90c12e5d.16
+ffffffc08020aca8 l     O .rodata	0000000000000016 .Lanon.86337579c463e661a0a7b80e90c12e5d.18
+ffffffc08020ad58 l     O .rodata	000000000000000f .Lanon.9df03d482899189a79785ccb2c97a7e0.6
+ffffffc08020ae70 l     O .rodata	0000000000000003 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.2
+ffffffc08020ae73 l     O .rodata	0000000000000005 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.3
+ffffffc08020ae78 l     O .rodata	0000000000000005 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.6
+ffffffc08020ae7d l     O .rodata	0000000000000005 .Lanon.15afd4eb88ae3ea3a7e430a94d247653.7
+ffffffc080208562 l     F .text	0000000000000016 .hidden memmove
+ffffffc0802083b6 l     F .text	0000000000000016 .hidden memcpy
+ffffffc0802085ec l     F .text	0000000000000016 .hidden memset
+ffffffc0802082f8 l     F .text	00000000000000be .hidden compiler_builtins::mem::memcpy::hbd5e93c52dc2df3f
+ffffffc0802083cc l     F .text	0000000000000196 .hidden compiler_builtins::mem::memmove::h4c4958e42e2de587
+ffffffc080208578 l     F .text	0000000000000074 .hidden compiler_builtins::mem::memset::he522703117e0004c
+ffffffc08020af18 l       .dynamic	0000000000000000 .hidden _DYNAMIC
+ffffffc08020149c g     F .text	0000000000000022 fake_main
+ffffffc0802014be g     F .text	0000000000000f80 rust_main
 ffffffc080200000 g       .text	0000000000000000 _entry
-ffffffc080207000 g       .bss	0000000000000000 stack0
-ffffffc080227000 g       .bss	0000000000000000 ekstack0
-ffffffc082228000 g       .bss	0000000000000000 ebss
-ffffffc082228000 g       .bss	0000000000000000 ekernel
-ffffffc080200000 g       *ABS*	0000000000000000 BASE_ADDRESS
-ffffffc080200000 g       .text	0000000000000000 skernel
+ffffffc08022e000 g       .bss	0000000000000000 stack1
+ffffffc08020e000 g       .bss	0000000000000000 stack0
+ffffffc08022e000 g       .bss	0000000000000000 ekstack0
+ffffffc08222f000 g       .bss	0000000000000000 ebss
+ffffffc08222f000 g       .bss	0000000000000000 ekernel
 ffffffc080200000 g       .text	0000000000000000 stext
+ffffffc080209000 g       .rela.plt	0000000000000000 etext
+ffffffc080209000 g       .rela.plt	0000000000000000 srodata
+ffffffc08020c000 g       .dynamic	0000000000000000 erodata
+ffffffc08020c000 g       .dynamic	0000000000000000 sdata
+ffffffc08020e000 g       .got.plt	0000000000000000 edata
+ffffffc08020e000 g       .got.plt	0000000000000000 sbss
 ffffffc080201000 g       .text	0000000000000000 strampoline
 ffffffc080201000 g       .text	0000000000000000 etrampoline
-ffffffc080204000 g       .rela.plt	0000000000000000 etext
-ffffffc080204000 g       .rela.plt	0000000000000000 srodata
-ffffffc080205000 g       .dynamic	0000000000000000 erodata
-ffffffc080205000 g       .dynamic	0000000000000000 sdata
-ffffffc080207000 g       .got.plt	0000000000000000 edata
-ffffffc080207000 g       .got.plt	0000000000000000 sbss
-ffffffc080207000 g       .bss	0000000000000000 skstack0
+ffffffc08020e000 g       .bss	0000000000000000 skstack0
+ffffffc080200000 g       *ABS*	0000000000000000 BASE_ADDRESS
+ffffffc080200000 g       .text	0000000000000000 skernel
 
 DYNAMIC RELOCATION RECORDS
 OFFSET           TYPE                     VALUE
-ffffffc0802060c8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe920
-ffffffc0802060d0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe6ea
-ffffffc0802060d8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe624
-ffffffc0802060e0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe5d4
-ffffffc0802060e8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe5bc
-ffffffc0802060f0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe4f4
-ffffffc0802060f8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfe4a2
-ffffffc080206100 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd9c0
-ffffffc080206108 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd822
-ffffffc080206110 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd790
-ffffffc080206118 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd654
-ffffffc080206120 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd57e
-ffffffc080206128 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd568
-ffffffc080206130 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd3f0
-ffffffc080206138 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd34c
-ffffffc080206140 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd33a
-ffffffc080206148 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd32a
-ffffffc080206150 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd31a
-ffffffc080206158 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd30a
+ffffffc08020d1e8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdff000
+ffffffc08020d1f0 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfee20
+ffffffc08020d1f8 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfd128
+ffffffc08020d200 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfcb4a
+ffffffc08020d208 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfc928
+ffffffc08020d210 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfc8ba
+ffffffc08020d218 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfc0fc
+ffffffc08020d220 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfc008
+ffffffc08020d228 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbf32
+ffffffc08020d230 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbf12
+ffffffc08020d238 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbde0
+ffffffc08020d240 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbdbc
+ffffffc08020d248 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbbce
+ffffffc08020d250 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbb90
+ffffffc08020d258 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdfbb36
+ffffffc08020d260 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdf9caa
+ffffffc08020d268 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdf7d4a
+ffffffc08020d270 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdf7d3a
+ffffffc08020d278 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdf7d28
+ffffffc08020d280 R_RISCV_JUMP_SLOT        *ABS*-0x3f7fdf7d18

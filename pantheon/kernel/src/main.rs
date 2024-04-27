@@ -6,7 +6,6 @@
 #![feature(slice_from_ptr_range)]
 #![feature(error_in_core)]
 #![feature(sync_unsafe_cell)]
-#![feature(build_hasher_simple_hash_one)]
 
 #[macro_use]
 extern crate klog;
@@ -17,7 +16,7 @@ extern crate hart;
 extern crate alloc;
 
 mod fs;
-mod kmm;
+pub mod kmm;
 mod panic;
 
 use core::{
@@ -27,10 +26,11 @@ use core::{
 };
 
 use config::VIRT_ADDR_OFFSET;
-use kalloc::init_heap;
 use klog::logging_init;
-use kmem::{frame_allocator, kvmm};
 use log::info;
+use spin::Lazy;
+
+use crate::kmm::{init_bss, mm_init, mm_test};
 
 global_asm!(include_str!("entry.S"));
 
@@ -53,45 +53,34 @@ pub fn fake_main(hart_id: usize) {
     }
 }
 
-// static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
+// static FIRST_HART: AtomicBool = AtomicBool::new(true);
+// static INIT_FINISHED: AtomicBool = AtomicBool::new(false);
+// if FIRST_HART
+//     .compare_exchange(true, false, Ordering::SeqCst, Ordering::SeqCst)
+//     .is_ok()
+// {}
+// INIT_FINISHED.store(true, Ordering::SeqCst);
 
-static FIRST_HART: AtomicBool = AtomicBool::new(true);
-static INIT_FINISHED: AtomicBool = AtomicBool::new(false);
+static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
 #[no_mangle]
 pub fn rust_main() {
-    if FIRST_HART
-        .compare_exchange(true, false, Ordering::SeqCst, Ordering::SeqCst)
-        .is_ok()
-    {
-        init_bss();
-        logging_init();
-        init_heap();
-        kmm::init();
-        println!("{}", BANNER);
-        println!("[kernel] Hello, world!");
-        println!("[kernel] -------- hart {} start -------- ", hartid!());
-
-        INIT_FINISHED.store(true, Ordering::SeqCst);
-        ktime::set_next_trigger();
-        info!("Finish");
+    if BOOTED.load(Ordering::SeqCst) {
+        todo!()
     }
+    init_bss();
+    logging_init();
+    mm_init();
+    mm_test();
+    println!("{}", BANNER);
+    println!("[kernel] ------- Hello  world! -------");
+    println!("[kernel] -------- Boot hart {} -------- ", hartid!());
+
+    ktime::set_next_trigger();
+    BOOTED.store(true, Ordering::SeqCst);
+    info!("Finish");
 }
 
 #[alloc_error_handler]
 pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
     panic!("Heap allocation error, layout = {:#x?}", layout);
-}
-
-pub fn init_bss() {
-    extern "C" {
-        fn ekstack0();
-        fn ebss();
-    }
-    unsafe {
-        let sbss = ekstack0 as usize as *mut u8;
-        let ebss = ebss as usize as *mut u8;
-        slice::from_mut_ptr_range(sbss..ebss)
-            .into_iter()
-            .for_each(|byte| (byte as *mut u8).write_volatile(0));
-    }
 }

@@ -104,7 +104,7 @@ pub struct BlockCacheManager {
 impl BlockCacheManager {
     pub fn new() -> Self {
         Self {
-            /// Creates a new LRU Cache that never automatically evicts items.
+            // Creates a new LRU Cache that never automatically evicts items.
             lru: LruCache::unbounded(),
         }
     }

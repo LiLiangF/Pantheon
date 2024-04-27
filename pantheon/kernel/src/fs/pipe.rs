@@ -1,10 +1,7 @@
 use alloc::sync::{Arc, Weak};
 
-use kfat32::file::File;
+use file::file::File;
 use spin::Mutex;
-
-use super::file::File;
-use crate::{mm::UserBuffer, task::thread::yield_now};
 
 pub struct Pipe {
     readable: bool,

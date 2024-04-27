@@ -1,6 +1,5 @@
 #![no_std]
 #![feature(sync_unsafe_cell)]
-#![feature(build_hasher_simple_hash_one)]
 use alloc::vec::Vec;
 use core::cmp::min;
 
@@ -16,6 +15,8 @@ pub mod permission;
 pub mod user_buffer;
 pub mod vm_area;
 extern crate alloc;
+
+pub use self::frame_allocator::init as frame_allocator_init;
 
 /// 以向量的形式返回一组可以在内存空间中直接访问的字节数组切片
 ///

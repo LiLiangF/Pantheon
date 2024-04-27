@@ -1,6 +1,7 @@
-use alloc::{boxed::Box, vec::Vec};
+use alloc::vec::Vec;
 
 use file::file::File;
+use klog::sbi::console_getchar;
 
 pub struct Stdin;
 
@@ -16,8 +17,7 @@ impl File for Stdin {
     }
 
     fn read(&self, user_buf: &mut [u8]) -> usize {
-        // get_current_processor().env().sum_inc();
-        let _sum_guard = SumGuard::new();
+        // let _sum_guard = SumGuard::new();
         assert_eq!(user_buf.len(), 1);
         // busy loop
         let mut c = console_getchar() as i8;
@@ -28,7 +28,6 @@ impl File for Stdin {
             c = console_getchar() as i8;
         }
         user_buf[0] = c as u8;
-        // unsafe { user_buf.buffers[0].as_mut_ptr().write_volatile(ch) }
         1
     }
 
@@ -67,7 +66,7 @@ impl File for Stdout {
         panic!("Cannot write to stdout!");
     }
     fn write(&self, user_buf: &[u8]) -> usize {
-        let _sum_guard = SumGuard::new();
+        // let _sum_guard = SumGuard::new();
         print!("{}", core::str::from_utf8(user_buf).unwrap());
         user_buf.len()
     }

@@ -6,13 +6,13 @@
 .section .text.entry
 .globl _entry
 _entry:
-    # mv tp, a0
     # la sp, stack0
     # li a0, KSTACK_SIZ  # 64KiB
-
     # addi a1, tp, 1
     # mul a0, a0, a1
     # add sp, sp, a0
+    
+    # mv tp ,a0
     slli t0, a0, 16
     la sp, stack1
     sub sp, sp, t0

@@ -9,7 +9,7 @@ use libd::{
     syscall::{exec, fork, wait},
 };
 
-const TESTS: [&str; 32] = [
+const TESTS: [&str; 33] = [
     "brk\0",          // 1
     "chdir\0",        // 2
     "clone\0",        // 3

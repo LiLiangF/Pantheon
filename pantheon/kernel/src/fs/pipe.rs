@@ -1,6 +1,10 @@
-use alloc::sync::{Arc, Weak};
+use alloc::{
+    boxed::Box,
+    sync::{Arc, Weak},
+    vec::Vec,
+};
 
-use file::file::File;
+use file::file::{File, FileRet};
 use spin::Mutex;
 
 pub struct Pipe {
@@ -133,61 +137,73 @@ impl File for Pipe {
         true
     }
 
-    fn read(&self, buf: &mut [u8]) -> usize {
-        assert_eq!(self.readable(), true);
-        let mut buf_iter = buf.into_iter();
-        let mut read_size = 0usize;
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_read = ring_buffer.available_read();
-            if loop_read == 0 {
-                if ring_buffer.all_write_ends_closed() {
-                    return read_size;
+    fn read<'a>(&'a self, buf: &'a mut [u8]) -> FileRet {
+        Box::pin(async move {
+            assert_eq!(self.readable(), true);
+            let need_read = buf.len();
+            let mut buf_iter = buf.into_iter();
+            let mut read_size = 0usize;
+            loop {
+                let ret = loop {
+                    let mut ring_buffer = self.buffer.lock();
+                    let loop_read = ring_buffer.available_read();
+                    if loop_read == 0 {
+                        if ring_buffer.all_write_ends_closed() {
+                            return read_size as isize;
+                        }
+                        break -1;
+                    }
+                    // read at most loop_read bytes
+                    for _ in 0..loop_read {
+                        if let Some(byte_ref) = buf_iter.next() {
+                            *byte_ref = ring_buffer.read_byte();
+                            read_size += 1;
+                            if read_size == need_read {
+                                return read_size as isize;
+                            }
+                        } else {
+                            return read_size as isize;
+                        }
+                    }
+                    break -1;
+                };
+                match ret {
+                    -1 => {
+                        // yield_now().await;
+                    }
+                    _ => return ret,
                 }
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return read_size;
-                // }
-                // yield_now().await;
-                continue;
             }
-            // read at most loop_read bytes
-            for _ in 0..loop_read {
-                if let Some(byte_ref) = buf_iter.next() {
-                    *byte_ref = ring_buffer.read_byte();
-                    read_size += 1;
-                } else {
-                    return read_size;
-                }
-            }
-            return read_size;
-        }
+        })
     }
 
-    fn write(&self, buf: &[u8]) -> usize {
-        assert_eq!(self.writable(), true);
-        let mut buf_iter = buf.into_iter();
-        let mut write_size = 0usize;
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_write = ring_buffer.available_write();
-            if loop_write == 0 {
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return write_size;
-                // }
-                continue;
-            }
-
-            for _ in 0..loop_write {
-                if let Some(byte_ref) = buf_iter.next() {
-                    ring_buffer.write_byte(*byte_ref);
-                    write_size += 1;
-                } else {
-                    return write_size;
+    fn write<'a>(&'a self, buf: &'a [u8]) -> FileRet {
+        Box::pin(async move {
+            assert_eq!(self.writable(), true);
+            let mut buf_iter = buf.into_iter();
+            let need_write = buf.len();
+            let mut write_size = 0usize;
+            loop {
+                let mut ring_buffer = self.buffer.lock();
+                let loop_write = ring_buffer.available_write();
+                if loop_write == 0 {
+                    // yield_now().await
                 }
+
+                for _ in 0..loop_write {
+                    if let Some(byte_ref) = buf_iter.next() {
+                        ring_buffer.write_byte(*byte_ref);
+                        write_size += 1;
+                        if write_size == need_write {
+                            return write_size as isize;
+                        }
+                    } else {
+                        return write_size as isize;
+                    }
+                }
+                // yield_now().await
             }
-        }
+        })
     }
 
     fn name(&self) -> &str {
@@ -224,30 +240,30 @@ impl File for Pipe {
     //         return buf;
     //     }
     // }
-    // fn write_kernel_space(&self, data: Vec<u8>) -> usize {
-    //     assert_eq!(self.writable(), true);
-    //     let mut data_iter = data.into_iter();
-    //     let mut write_size = 0usize;
-    //     loop {
-    //         let mut ring_buffer = self.buffer.lock();
-    //         let loop_write = ring_buffer.available_write();
-    //         if loop_write == 0 {
-    //             drop(ring_buffer);
-    //             if suspend_current_and_run_next() < 0 {
-    //                 return write_size;
-    //             }
-    //             continue;
-    //         }
-    //         for _ in 0..loop_write {
-    //             if let Some(data_ref) = data_iter.next() {
-    //                 ring_buffer.write_byte(data_ref);
-    //                 write_size += 1;
-    //             } else {
-    //                 return write_size;
-    //             }
-    //         }
-    //     }
-    // }
+    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
+        assert_eq!(self.writable(), true);
+        let mut data_iter = data.into_iter();
+        let mut write_size = 0usize;
+        loop {
+            let mut ring_buffer = self.buffer.lock();
+            let loop_write = ring_buffer.available_write();
+            if loop_write == 0 {
+                drop(ring_buffer);
+                // if suspend_current_and_run_next() < 0 {
+                //     return write_size;
+                // }
+                continue;
+            }
+            for _ in 0..loop_write {
+                if let Some(data_ref) = data_iter.next() {
+                    ring_buffer.write_byte(data_ref);
+                    write_size += 1;
+                } else {
+                    return write_size;
+                }
+            }
+        }
+    }
 
     fn file_size(&self) -> usize {
         core::usize::MAX

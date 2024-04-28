@@ -5,13 +5,4 @@ target = "riscv64gc-unknown-none-elf"
 linker = "rust-lld"
 rustflags = [
     "-Clink-arg=-Tpantheon/kernel/src/linker.ld", "-Cforce-frame-pointers=yes",
-    "-Clink-arg=--pie",
-    "-Clink-arg=--pic-veneer",
-    "-Clink-arg=-Bstatic",
-    "-Clink-arg=--apply-dynamic-relocs", 
-    "-Clink-arg=-zseparate-loadable-segments",
-    "-Clink-arg=--ignore-function-address-equality",
-    "-Clink-arg=--ignore-data-address-equality",
-    "-Clink-arg=--pack-dyn-relocs=relr",
-    "-Ztls-model=local-exec",
 ]

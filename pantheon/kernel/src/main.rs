@@ -13,6 +13,7 @@ extern crate klog;
 #[macro_use]
 extern crate hart;
 
+#[macro_use]
 extern crate alloc;
 
 mod fs;
@@ -29,10 +30,7 @@ use klog::logging_init;
 use log::info;
 use spin::Lazy;
 
-use crate::{
-    fs::fs_init,
-    kmm::{init_bss, mm_init, mm_test},
-};
+use crate::kmm::{init_bss, mm_init, mm_test};
 
 global_asm!(include_str!("entry.S"));
 
@@ -41,7 +39,7 @@ const BANNER: &str = r#"
     / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
    / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
   / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
- /_/    \__,_/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
+ /_/    \____/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
  "#;
 
 #[no_mangle]
@@ -73,11 +71,11 @@ pub fn rust_main() {
     logging_init();
     mm_init();
     mm_test();
-    fs_init();
+
     println!("{}", BANNER);
     println!("[kernel] ------- Hello  world! -------");
     println!("[kernel] -------- Boot hart {} -------- ", hartid!());
-
+    fs::init();
     ktime::set_next_trigger();
     BOOTED.store(true, Ordering::SeqCst);
     info!("Finish");

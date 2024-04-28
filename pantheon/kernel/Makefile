@@ -30,8 +30,8 @@ kernel:
 	cp $(KERNEL_RAW)  $(KERNEL_SYM)
 	rust-strip --strip-debug --strip-symbol="" \
 		$(KERNEL_RAW) -o $(ROOT)/kernel-qemu
-	rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
-	rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
+	# rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
+	# rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
 
 # env:
 # 	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)

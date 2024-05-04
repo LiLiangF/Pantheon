@@ -1,11 +1,18 @@
-use alloc::{boxed::Box, string::ToString, sync::Arc, vec::Vec};
+use alloc::{
+    boxed::Box,
+    string::{String, ToString},
+    sync::Arc,
+    vec::Vec,
+};
 
 use config::PAGE_SIZE;
 use fat32::{root, Dir as FatDir, DirError, FileSystem, VirtFile, VirtFileType, ATTR_DIRECTORY};
 use file::file::{File, FileRet};
 use kpath::AbsolutePath;
+use log::info;
 use nix::{CreateMode, Dirent, InodeTime, Kstat, OpenFlags, TimeSpec, S_IFCHR, S_IFDIR, S_IFREG};
-use spin::MutexGuard;
+use spin::{Mutex, MutexGuard};
+use utlis::user_buffer::UserBuffer;
 
 use super::FileMeta;
 use crate::fs::{
@@ -109,15 +116,15 @@ impl Fat32File {
     }
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
-        let inner = self.file();
+        let file = self.file();
         // check file exits
         let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
-        let new_inner = new_file.file();
-        let first_cluster = inner.first_cluster();
-        let file_size = inner.file_size();
-        new_inner.set_first_cluster(first_cluster);
-        new_inner.set_file_size(file_size);
-        drop(inner);
+        let new_file = new_file.file();
+        let first_cluster = file.first_cluster();
+        let file_size = file.file_size();
+        new_file.set_first_cluster(first_cluster);
+        new_file.set_file_size(file_size);
+        drop(file);
         // clear old direntry
         self.delete_direntry();
     }
@@ -126,6 +133,18 @@ impl Fat32File {
         self.file_meta.inode.clone().inode_meta.fid
     }
 }
+
+// lazy_static! {
+//     pub static ref ROOT_INODE: Arc<VirtFile> = {
+//         let fs = FileSystem::open(BLOCK_DEVICE.clone());
+//         Arc::new(root(fs.clone()))
+//     };
+// }
+
+// pub static ROOT_INODE: Lazy<Arc<VirtFile>> = Lazy::new(|| {
+//     let fs = FileSystem::open(BLOCK_DEVICE.clone());
+//     Arc::new(root(fs.clone()))
+// });
 
 pub fn list_apps(path: AbsolutePath) {
     let layer: usize = 0;
@@ -163,6 +182,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
     time_trace!("open");
     let (readable, writable) = flags.read_write();
     let mut pathv = path.as_vec_str();
+    info!("START OPEN FILE");
     #[cfg(not(feature = "no-page-cache"))]
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
@@ -171,7 +191,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
         let res = ROOT_INODE.find(pathv.clone());
         match res {
             Ok(file) => {
-                println!("Creat FILE");
+                info!("Creat FILE");
                 let name = if let Some(name_) = pathv.pop() {
                     name_.to_string()
                 } else {
@@ -190,6 +210,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                     create_type = VirtFileType::Dir;
                 }
                 let name = pathv.pop().unwrap();
+                info!("CREATE FILE IN DIR ,THE file name is {} ", name.clone());
                 match ROOT_INODE.find(pathv.clone()) {
                     Ok(parent) => match parent.create(name, create_type as VirtFileType) {
                         Ok(file) => {
@@ -211,6 +232,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
         match ROOT_INODE.find(pathv.clone()) {
             Ok(file) => {
                 let name = file.name();
+                info!("OPEN FILE:{}", name.clone());
                 let inode = Inode::new(path.clone(), file.clone());
                 inode.open(flags, _mode)
             }
@@ -232,9 +254,9 @@ pub fn chdir(path: AbsolutePath) -> bool {
 
 impl File for Fat32File {
     // 需要修改
-    fn read_to_vec(&self, offset: isize, len: usize) -> Vec<u8> {
+    fn read_to_vec(&self, offset: usize, len: usize) -> Vec<u8> {
         let page_cache = self.page_cache().as_ref().cloned().unwrap();
-        let mut offset = offset as usize;
+        let mut offset = offset;
         let mut buf: Vec<u8> = vec![0; len];
         let mut buf_offset = 0;
         let buf_end = len;
@@ -255,7 +277,7 @@ impl File for Fat32File {
 
         buf
     }
-    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
+    fn write_kernel_space(&self, _data: Vec<u8>) -> usize {
         return 0;
     }
     // 需要修改
@@ -320,68 +342,8 @@ impl File for Fat32File {
         self.seek(offset + res.len());
         res
     }
-    // 需要修改
-    // fn read<'a>(&'a self, buf: &'a mut [u8]) -> FileRet {
-    //     Box::pin(async move {
-    //         let offset = self.inner.lock().offset;
-    //         let file_size = self.file_size();
-
-    //         // TODO 如果是目录文件
-    //         if file_size == 0 {
-    //             todo!("handle dir typed file")
-    //         }
-
-    //         if offset > file_size {
-    //             return 0;
-    //         }
-    //         let mut inner = self.inner.lock();
-    //         let mut total_read_size = 0usize;
-
-    //         let read_size = inner.inode.read_at(inner.offset, buf);
-    //         inner.offset += read_size;
-    //         total_read_size += read_size;
-    //         total_read_size as isize
-    //     })
-    // }
-    fn read<'a>(&'a self, buf: &'a mut [u8]) -> FileRet {
-        Box::pin(async move {
-            // with page cache
-            #[cfg(feature = "time_trace")]
-            time_trace!("read");
-            let offset = self.offset();
-            let file_size = self.file_size();
-            let mut total_read_size = 0usize;
-            if file_size == 0 {
-                return 0;
-            }
-            if offset >= file_size {
-                return 0;
-            }
-            let page_cache = self.page_cache().as_ref().cloned().unwrap();
-            // 待修改
-            let slice = buf;
-            let slice_end = slice.len();
-            let mut slice_offset = 0;
-            while slice_offset < slice_end {
-                // to avoid slice's length spread page boundary
-                let offset = self.offset();
-                let page = page_cache.get_page(offset, None).expect("get page error");
-                let page_offset = offset % PAGE_SIZE;
-                let mut slice_offset_end = slice_offset + (PAGE_SIZE - page_offset);
-                if slice_offset_end > slice_end {
-                    slice_offset_end = slice_end;
-                }
-                let read_size = page
-                    .read(page_offset, &mut slice[slice_offset..slice_offset_end])
-                    .expect("read page error");
-                self.seek(offset + read_size);
-                slice_offset += read_size;
-                total_read_size += read_size;
-            }
-            total_read_size as isize
-        })
-    }
-    // fn read_to_ubuf(&self, mut buf: UserBuffer) -> usize {
+    // //需要修改
+    // fn read(&self, buf:  &mut [u8]) -> usize {
     //     // with page cache
     //     #[cfg(feature = "time_trace")]
     //     time_trace!("read");
@@ -389,16 +351,14 @@ impl File for Fat32File {
     //     let file_size = self.file_size();
     //     let mut total_read_size = 0usize;
     //     if file_size == 0 {
-    //         // if self.file_meta.name == "zero" {
-    //         //     buf.write_zeros();
-    //         // }
     //         return 0;
     //     }
     //     if offset >= file_size {
     //         return 0;
     //     }
     //     let page_cache = self.page_cache().as_ref().cloned().unwrap();
-    //     for slice in buf.buffers.iter_mut() {
+    //     //待修改
+    //     let slice = buf;
     //         let slice_end = slice.len();
     //         let mut slice_offset = 0;
     //         while slice_offset < slice_end {
@@ -417,48 +377,108 @@ impl File for Fat32File {
     //             slice_offset += read_size;
     //             total_read_size += read_size;
     //         }
-    //     }
     //     total_read_size
     // }
-    // // The same as read_to_ubuf, but will not change offset
-    // #[cfg(not(feature = "no-page-cache"))]
-    // fn pread(&self, mut buf: UserBuffer, offset: usize) -> usize {
-    //     #[cfg(feature = "time-tracer")]
-    //     time_trace!("read");
-    //     let mut offset = offset;
-    //     let file_size = self.file_size();
-    //     let mut total_read_size = 0usize;
-    //     if file_size == 0 {
-    //         // if self.file_meta.name == "zero" {
-    //         //     buf.write_zeros();
-    //         // }
-    //         return 0;
-    //     }
-    //     if offset >= file_size {
-    //         return 0;
-    //     }
-    //     let page_cache = self.page_cache().as_ref().cloned().unwrap();
-    //     for slice in buf.buffers.iter_mut() {
-    //         let slice_end = slice.len();
-    //         let mut slice_offset = 0;
-    //         while slice_offset < slice_end {
-    //             // to avoid slice's length spread page boundary
-    //             let page = page_cache.get_page(offset, None).expect("get page
-    // error");             let page_offset = offset % PAGE_SIZE;
-    //             let mut slice_offset_end = slice_offset + (PAGE_SIZE -
-    // page_offset);             if slice_offset_end > slice_end {
-    //                 slice_offset_end = slice_end;
-    //             }
-    //             let read_size = page
-    //                 .read(page_offset, &mut
-    // slice[slice_offset..slice_offset_end])                 .expect("read page
-    // error");             offset += read_size;
-    //             slice_offset += read_size;
-    //             total_read_size += read_size;
-    //         }
-    //     }
-    //     total_read_size
-    // }
+    fn read<'a>(&'a self, buf: &'a mut [u8]) -> FileRet {
+        Box::pin(async move {
+            let offset = self.offset();
+            let file_size = self.file_size();
+
+            // TODO 如果是目录文件
+            if file_size == 0 {
+                todo!("handle dir typed file")
+            }
+
+            if offset > file_size {
+                return 0;
+            }
+            let mut offset = self.offset();
+            let mut total_read_size = 0usize;
+            let file = self.file();
+            let read_size = file.read_at(offset, buf);
+            offset += read_size;
+            total_read_size += read_size;
+            total_read_size as isize
+        })
+    }
+    fn read_to_ubuf(&self, mut buf: UserBuffer) -> usize {
+        // with page cache
+        #[cfg(feature = "time_trace")]
+        time_trace!("read");
+        let offset = self.offset();
+        let file_size = self.file_size();
+        let mut total_read_size = 0usize;
+        if file_size == 0 {
+            // if self.file_meta.name == "zero" {
+            //     buf.write_zeros();
+            // }
+            return 0;
+        }
+        if offset >= file_size {
+            return 0;
+        }
+        let page_cache = self.page_cache().as_ref().cloned().unwrap();
+        for slice in buf.buffers.iter_mut() {
+            let slice_end = slice.len();
+            let mut slice_offset = 0;
+            while slice_offset < slice_end {
+                // to avoid slice's length spread page boundary
+                let offset = self.offset();
+                let page = page_cache.get_page(offset, None).expect("get page error");
+                let page_offset = offset % PAGE_SIZE;
+                let mut slice_offset_end = slice_offset + (PAGE_SIZE - page_offset);
+                if slice_offset_end > slice_end {
+                    slice_offset_end = slice_end;
+                }
+                let read_size = page
+                    .read(page_offset, &mut slice[slice_offset..slice_offset_end])
+                    .expect("read page error");
+                self.seek(offset + read_size);
+                slice_offset += read_size;
+                total_read_size += read_size;
+            }
+        }
+        total_read_size
+    }
+    // The same as read_to_ubuf, but will not change offset
+    #[cfg(not(feature = "no-page-cache"))]
+    fn pread(&self, mut buf: UserBuffer, offset: usize) -> usize {
+        #[cfg(feature = "time-tracer")]
+        time_trace!("read");
+        let mut offset = offset;
+        let file_size = self.file_size();
+        let mut total_read_size = 0usize;
+        if file_size == 0 {
+            // if self.file_meta.name == "zero" {
+            //     buf.write_zeros();
+            // }
+            return 0;
+        }
+        if offset >= file_size {
+            return 0;
+        }
+        let page_cache = self.page_cache().as_ref().cloned().unwrap();
+        for slice in buf.buffers.iter_mut() {
+            let slice_end = slice.len();
+            let mut slice_offset = 0;
+            while slice_offset < slice_end {
+                // to avoid slice's length spread page boundary
+                let page = page_cache.get_page(offset, None).expect("get page error");
+                let page_offset = offset % PAGE_SIZE;
+                let mut slice_offset_end = slice_offset + (PAGE_SIZE - page_offset);
+                if slice_offset_end > slice_end {
+                    slice_offset_end = slice_end;
+                }
+                let read_size = page
+                    .read(page_offset, &mut slice[slice_offset..slice_offset_end])
+                    .expect("read page error");
+                offset += read_size;
+                slice_offset += read_size;
+                total_read_size += read_size;
+            }
+        }
+        total_read_size
+    }
     #[cfg(feature = "no-page-cache")]
     fn pread(&self, mut buf: UserBuffer, mut offset: usize) -> usize {
         #[cfg(feature = "time_trace")]
@@ -585,75 +605,18 @@ impl File for Fat32File {
         }
         base
     }
-    // #[cfg(not(feature = "no-page-cache"))]
-    // fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
-    //     #[cfg(feature = "time-tracer")]
-    //     time_trace!("write");
-    //     let mut total_write_size = 0usize;
-    //     let page_cache = self.page_cache().as_ref().cloned().unwrap();
-    //     let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
-    //         self.file_size()
-    //     } else {
-    //         self.offset()
-    //     };
-    //     for slice in buf.buffers.iter() {
-    //         let slice_end = slice.len();
-    //         let mut slice_offset = 0;
-    //         while slice_offset < slice_end {
-    //             // to avoid slice's length spread page boundary
-    //             let page = page_cache.get_page(offset, None).expect("get page
-    // error");             let page_offset = offset % PAGE_SIZE;
-    //             let mut slice_offset_end = slice_offset + (PAGE_SIZE -
-    // page_offset);             if slice_offset_end > slice_end {
-    //                 slice_offset_end = slice_end;
-    //             }
-    //             let write_size = page
-    //                 .write(page_offset, &slice[slice_offset..slice_offset_end])
-    //                 .expect("read page error");
-    //             offset += write_size;
-    //             self.seek(offset);
-    //             slice_offset += write_size;
-    //             total_write_size += write_size;
-    //         }
-    //     }
-    //     if self.file_size() < offset {
-    //         self.set_file_size(offset);
-    //     }
-    //     total_write_size
-    // }
-    // 需要修改
-    // #[cfg(not(feature = "no-page-cache"))]
-    // fn write<'a>(&'a self, buf: &'a [u8]) -> FileRet {
-    //     Box::pin(async move {
-    //         let mut total_write_size = 0usize;
-    //         let filesize = self.file_size();
-    //         let mut inner = self.inner.lock();
-    //         if inner.flags.contains(OpenFlags::O_APPEND) {
-    //             let write_size = inner.inode.write_at(filesize, buf);
-    //             inner.offset += write_size;
-    //             total_write_size += write_size;
-    //         } else {
-    //             let write_size = inner.inode.write_at(inner.offset, buf);
-    //             assert_eq!(write_size, buf.len());
-    //             inner.offset += write_size;
-    //             total_write_size += write_size;
-    //         }
-    //         total_write_size as isize
-    //     })
-    // }
     #[cfg(not(feature = "no-page-cache"))]
-    fn write<'a>(&'a self, buf: &'a [u8]) -> FileRet {
-        Box::pin(async move {
-            #[cfg(feature = "time-tracer")]
-            time_trace!("write");
-            let mut total_write_size = 0usize;
-            let page_cache = self.page_cache().as_ref().cloned().unwrap();
-            let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
-                self.file_size()
-            } else {
-                self.offset()
-            };
-            let slice = buf;
+    fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
+        #[cfg(feature = "time-tracer")]
+        time_trace!("write");
+        let mut total_write_size = 0usize;
+        let page_cache = self.page_cache().as_ref().cloned().unwrap();
+        let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
+            self.file_size()
+        } else {
+            self.offset()
+        };
+        for slice in buf.buffers.iter() {
             let slice_end = slice.len();
             let mut slice_offset = 0;
             while slice_offset < slice_end {
@@ -672,14 +635,74 @@ impl File for Fat32File {
                 slice_offset += write_size;
                 total_write_size += write_size;
             }
+        }
+        if self.file_size() < offset {
+            self.set_file_size(offset);
+        }
+        total_write_size
+    }
+    // 需要修改
+    // #[cfg(not(feature = "no-page-cache"))]
+    // fn write(&self, buf: &[u8]) -> usize {
+    //     #[cfg(feature = "time-tracer")]
+    //     time_trace!("write");
+    //     let mut total_write_size = 0usize;
+    //     let page_cache = self.page_cache().as_ref().cloned().unwrap();
+    //     let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
+    //         self.file_size()
+    //     } else {
+    //         self.offset()
+    //     };
+    //     let slice = buf;
+    //         let slice_end = slice.len();
+    //         let mut slice_offset = 0;
+    //         while slice_offset < slice_end {
+    //             // to avoid slice's length spread page boundary
+    //             let page = page_cache.get_page(offset, None).expect("get page
+    // error");             let page_offset = offset % PAGE_SIZE;
+    //             let mut slice_offset_end = slice_offset + (PAGE_SIZE -
+    // page_offset);             if slice_offset_end > slice_end {
+    //                 slice_offset_end = slice_end;
+    //             }
+    //             let write_size = page
+    //                 .write(page_offset, &slice[slice_offset..slice_offset_end])
+    //                 .expect("read page error");
+    //             offset += write_size;
+    //             self.seek(offset);
+    //             slice_offset += write_size;
+    //             total_write_size += write_size;
+    //         }
 
-            if self.file_size() < offset {
+    //     if self.file_size() < offset {
+    //         self.set_file_size(offset);
+    //     }
+    //     total_write_size
+    // }
+    // 需要修改
+    fn write<'a>(&'a self, buf: &'a [u8]) -> FileRet {
+        Box::pin(async move {
+            let mut total_write_size = 0usize;
+            let filesize = self.file_size();
+            let file = self.file();
+            if self.flags().contains(OpenFlags::O_APPEND) {
+                let write_size = file.write_at(filesize, buf);
+                self.add_offset(write_size);
+                total_write_size += write_size;
+            } else {
+                let offset = self.offset();
+                let write_size = file.write_at(offset, buf);
+                assert_eq!(write_size, buf.len());
+                drop(offset);
+                self.add_offset(write_size);
+                total_write_size += write_size;
+            }
+            let offset = self.offset();
+            if total_write_size > 0 && self.file_size() < offset {
                 self.set_file_size(offset);
             }
             total_write_size as isize
         })
     }
-    // 需要修改
     #[cfg(feature = "no-page-cache")]
     fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
         #[cfg(feature = "time-tracer")]
@@ -701,42 +724,42 @@ impl File for Fat32File {
         }
         total_write_size
     }
-    // #[cfg(not(feature = "no-page-cache"))]
-    // // The same as write_from_ubuf, but will not change offset
-    // fn pwrite(&self, buf: UserBuffer, offset: usize) -> usize {
-    //     #[cfg(feature = "time-tracer")]
-    //     time_trace!("write");
-    //     let mut total_write_size = 0usize;
-    //     let page_cache = self.page_cache().as_ref().cloned().unwrap();
-    //     let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
-    //         self.file_size()
-    //     } else {
-    //         offset
-    //     };
-    //     for slice in buf.buffers.iter() {
-    //         let slice_end = slice.len();
-    //         let mut slice_offset = 0;
-    //         while slice_offset < slice_end {
-    //             // to avoid slice's length spread page boundary (howerver, it's
-    // low probability)             let page = page_cache.get_page(offset,
-    // None).expect("get page error");             let page_offset = offset %
-    // PAGE_SIZE;             let mut slice_offset_end = slice_offset +
-    // (PAGE_SIZE - page_offset);             if slice_offset_end > slice_end {
-    //                 slice_offset_end = slice_end;
-    //             }
-    //             let write_size = page
-    //                 .write(page_offset, &slice[slice_offset..slice_offset_end])
-    //                 .expect("read page error");
-    //             offset += write_size;
-    //             slice_offset += write_size;
-    //             total_write_size += write_size;
-    //         }
-    //     }
-    //     if self.file_size() < offset {
-    //         self.set_file_size(offset);
-    //     }
-    //     total_write_size
-    // }
+    #[cfg(not(feature = "no-page-cache"))]
+    // The same as write_from_ubuf, but will not change offset
+    fn pwrite(&self, buf: UserBuffer, offset: usize) -> usize {
+        #[cfg(feature = "time-tracer")]
+        time_trace!("write");
+        let mut total_write_size = 0usize;
+        let page_cache = self.page_cache().as_ref().cloned().unwrap();
+        let mut offset = if self.flags().contains(OpenFlags::O_APPEND) {
+            self.file_size()
+        } else {
+            offset
+        };
+        for slice in buf.buffers.iter() {
+            let slice_end = slice.len();
+            let mut slice_offset = 0;
+            while slice_offset < slice_end {
+                // to avoid slice's length spread page boundary (howerver, it's low probability)
+                let page = page_cache.get_page(offset, None).expect("get page error");
+                let page_offset = offset % PAGE_SIZE;
+                let mut slice_offset_end = slice_offset + (PAGE_SIZE - page_offset);
+                if slice_offset_end > slice_end {
+                    slice_offset_end = slice_end;
+                }
+                let write_size = page
+                    .write(page_offset, &slice[slice_offset..slice_offset_end])
+                    .expect("read page error");
+                offset += write_size;
+                slice_offset += write_size;
+                total_write_size += write_size;
+            }
+        }
+        if self.file_size() < offset {
+            self.set_file_size(offset);
+        }
+        total_write_size
+    }
     #[cfg(feature = "no-page-cache")]
     fn pwrite(&self, buf: UserBuffer, offset: usize) -> usize {
         #[cfg(feature = "time-tracer")]
@@ -772,9 +795,9 @@ impl File for Fat32File {
         if !self.is_dir() {
             return -1;
         }
-        let inner = self.file();
+        let file = self.file();
         let offset = self.offset();
-        if let Some((name, offset, first_cluster, _attr)) = inner.dir_info(offset) {
+        if let Some((name, offset, first_cluster, _attr)) = file.dir_info(offset) {
             dirent.init(name.as_str(), offset as isize, first_cluster as usize);
             self.seek(offset as usize);
             // return size of Dirent as read size
@@ -784,8 +807,8 @@ impl File for Fat32File {
         }
     }
     fn fstat(&self, kstat: &mut Kstat) {
-        let inner = self.file();
-        let vfile = inner.clone();
+        let file = self.file();
+        let vfile = file.clone();
         let mut st_mode = 0;
         _ = st_mode;
         #[cfg(not(feature = "no-page-cache"))]
@@ -822,6 +845,7 @@ impl File for Fat32File {
             mtime as i64,
             ctime as i64,
         );
+        info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
     }
     fn name(&self) -> &str {
         self.name()
@@ -858,19 +882,19 @@ impl File for Fat32File {
         self.file_size()
     }
     fn truncate(&self, new_length: usize) {
-        let inner = self.file();
+        let file = self.file();
         #[cfg(not(feature = "no-page-cache"))]
         {
             let mut lock = self.file_meta.file_size.lock();
             *lock = new_length;
         }
-        inner.modify_size(new_length);
+        file.modify_size(new_length);
     }
     fn fid(&self) -> u64 {
         self.file_meta.inode.clone().inode_meta.fid
     }
-    fn set_offset(&self, _offset: usize) {
-        return;
+    fn add_offset(&self, offset: usize) {
+        *self.file_meta.offset.lock() += offset;
     }
     // Currently not used in the kernel. Design problem, it can be used to design
     // general Inode and PageCache, which can use this method to create page
@@ -878,8 +902,8 @@ impl File for Fat32File {
     // File>, but the current kernel file is coupled with fat32 file),
     fn read_at_direct(&self, offset: usize, len: usize) -> Vec<u8> {
         let mut buf: Vec<u8> = vec![0; len];
-        let inner = self.file();
-        inner.read_at(offset, &mut buf);
+        let file = self.file();
+        file.read_at(offset, &mut buf);
         buf
     }
 
@@ -888,10 +912,10 @@ impl File for Fat32File {
     // cache (the file parameter field of Inode and PageCache can be Arc<dyn
     // File>, but the current kernel file is coupled with fat32 file),
     fn write_from_direct(&self, offset: usize, data: &Vec<u8>) -> usize {
-        let inner = self.file();
+        let file = self.file();
         if offset + data.len() > self.file_size() {
             self.set_file_size(offset + data.len());
         }
-        inner.write_at(offset, data)
+        file.write_at(offset, data)
     }
 }

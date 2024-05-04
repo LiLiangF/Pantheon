@@ -3,13 +3,13 @@ use alloc::{collections::BTreeMap, sync::Arc};
 use config::PAGE_SIZE;
 use file::file::File;
 use nix::{MmapFlags, MmapProts};
+use utlis::user_buffer::UserBuffer;
 
 use super::address::VirtAddr;
 use crate::{
     address::{VPNRange, VirtPageNum},
     frame_allocator::FrameTracker,
     translated_bytes_buffer,
-    user_buffer::UserBuffer,
 };
 
 /// Mmap Block Manager
@@ -133,8 +133,7 @@ impl MmapPage {
         //     len,
         // )));
         // f.seek(old_offset);
-        // return;
-        todo!()
+        return;
     }
     fn read_from_zero(&mut self, token: usize) {
         UserBuffer::wrap(translated_bytes_buffer(

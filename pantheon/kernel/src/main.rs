@@ -16,9 +16,13 @@ extern crate hart;
 #[macro_use]
 extern crate alloc;
 
-mod fs;
+pub mod fs;
 pub mod kmm;
 mod panic;
+mod signal;
+pub mod syscall;
+mod task;
+mod trap;
 
 use core::{
     arch::{asm, global_asm},
@@ -30,7 +34,10 @@ use klog::logging_init;
 use log::info;
 use spin::Lazy;
 
-use crate::kmm::{init_bss, mm_init, mm_test};
+use crate::{
+    kmm::{init_bss, mm_init, mm_test},
+    task::{processor, thread::spawn_kernel_thread},
+};
 
 global_asm!(include_str!("entry.S"));
 
@@ -64,6 +71,7 @@ pub fn fake_main(hart_id: usize) {
 static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
 #[no_mangle]
 pub fn rust_main() {
+    let hart_id = 0;
     if BOOTED.load(Ordering::SeqCst) {
         todo!()
     }
@@ -71,14 +79,22 @@ pub fn rust_main() {
     logging_init();
     mm_init();
     mm_test();
-
+    processor::init(hart_id);
     println!("{}", BANNER);
     println!("[kernel] ------- Hello  world! -------");
-    println!("[kernel] -------- Boot hart {} -------- ", hartid!());
+    println!("[kernel] -------- Boot hart {} -------- ", hart_id);
     fs::init();
-    ktime::set_next_trigger();
+    trap::init();
+    spawn_kernel_thread(async move {
+        task::add_initproc();
+    });
     BOOTED.store(true, Ordering::SeqCst);
-    info!("Finish");
+    trap::enable_stimer_interrupt();
+    ktime::set_next_trigger();
+    info!("run task");
+    loop {
+        executor::run_until_idle();
+    }
 }
 
 #[alloc_error_handler]

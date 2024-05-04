@@ -1,22 +1,12 @@
 #[cfg(not(feature = "no-page-cache"))]
-mod feature_no_page_cache {
-    pub use alloc::collections::BTreeMap;
-
-    pub use spin::RwLock;
-}
 use alloc::{
+    collections::BTreeMap,
     string::{String, ToString},
     sync::Arc,
     vec::Vec,
 };
 
 use fat32::{root, Dir, FileSystem, VirtFile};
-#[cfg(not(feature = "no-page-cache"))]
-use feature_no_page_cache::*;
-use kpath::AbsolutePath;
-use nix::{CreateMode, InodeTime, OpenFlags};
-use spin::{Lazy, Mutex};
-
 #[cfg(not(feature = "no-page-cache"))]
 pub const INODE_CACHE_LIMIT: usize = 1024;
 
@@ -105,13 +95,14 @@ impl Inode {
         INODE_CACHE.insert(path.clone(), inode.clone());
         inode
     }
-    pub fn open(self: Arc<Self>, flags: OpenFlags, mode: CreateMode) -> Option<Arc<Fat32File>> {
+    pub fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Option<Arc<Fat32File>> {
         let file = self.inode_meta.file.lock();
         let (readable, writable) = flags.read_write();
         if flags.contains(OpenFlags::O_TRUNC) {
             file.clear();
         }
         let file_size = file.file_size();
+        info!("{:x} {:?}", file_size, flags);
         let name = file.name();
         let file_meta = FileMeta::new(
             String::from(name),
@@ -129,6 +120,10 @@ impl Inode {
 }
 #[cfg(feature = "inode-drop")]
 use fat32::BLOCK_SIZE;
+use kpath::AbsolutePath;
+use log::info;
+use nix::{CreateMode, InodeTime, OpenFlags};
+use spin::{Lazy, Mutex, RwLock};
 use virtio::BLOCK_DEVICE;
 
 use super::{fat32::Fat32File, page_cache::PageCache, FileMeta};

@@ -2,10 +2,27 @@ use alloc::{boxed::Box, vec::Vec};
 
 use file::file::{File, FileRet};
 use klog::sbi::console_getchar;
+use utlis::user_buffer::UserBuffer;
+
+use crate::task::processor::SumGuard;
 
 pub struct Stdin;
 
 impl File for Stdin {
+    // 需要修改
+    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
+        return 0;
+    }
+    fn read_to_ubuf(&self, buf: UserBuffer) -> usize {
+        return 0;
+    }
+    fn set_offset(&self, _offset: usize) {
+        return;
+    }
+    fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
+        return 0;
+    }
+    // 需要修改
     fn readable(&self) -> bool {
         true
     }
@@ -18,7 +35,7 @@ impl File for Stdin {
 
     fn read<'a>(&'a self, user_buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
-            // let _sum_guard = SumGuard::new();
+            let _sum_guard = SumGuard::new();
             assert_eq!(user_buf.len(), 1);
             // busy loop
             let mut c = console_getchar() as i8;
@@ -45,12 +62,6 @@ impl File for Stdin {
         0
     }
 
-    fn set_offset(&self, _offset: usize) {}
-
-    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
-        panic!("Cannot write to stdin!");
-    }
-
     fn file_size(&self) -> usize {
         usize::MAX
     }
@@ -59,6 +70,17 @@ impl File for Stdin {
 pub struct Stdout;
 
 impl File for Stdout {
+    // 需要修改
+    fn read_to_ubuf(&self, buf: UserBuffer) -> usize {
+        return 0;
+    }
+    fn set_offset(&self, _offset: usize) {
+        return;
+    }
+    fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
+        return 0;
+    }
+    // 需要修改
     fn readable(&self) -> bool {
         false
     }
@@ -73,7 +95,7 @@ impl File for Stdout {
     }
     fn write<'a>(&'a self, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
-            // let _sum_guard = SumGuard::new();
+            let _sum_guard = SumGuard::new();
             print!("{}", core::str::from_utf8(user_buf).unwrap());
             user_buf.len() as isize
         })
@@ -89,6 +111,4 @@ impl File for Stdout {
 
         data.len()
     }
-
-    fn set_offset(&self, _offset: usize) {}
 }

@@ -18,6 +18,8 @@ ktime  = {path = "../lib/ktime"}
 utlis  = {path = "../lib/utlis"}
 nix    = {path = "../lib/nix"}
 file   = {path = "../lib/file"}
+trap   = {path = "../lib/trap"}
+task   = {path = "../lib/task"}
 kpath  = {path = "../lib/kpath" }
 ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
@@ -31,6 +33,7 @@ spin = "0"
 riscv = "0"
 bitflags = "1.2.1"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
+kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
 
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}

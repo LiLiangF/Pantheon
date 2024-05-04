@@ -3,77 +3,56 @@ extern crate alloc;
 use alloc::collections::VecDeque;
 use core::future::Future;
 
-use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
-use spin::Mutex;
+use async_task::Runnable;
+use ksync::mutex::SpinMutex;
+use lazy_static::*;
 
-struct TaskQueue {
-    queue: Mutex<Option<VecDeque<Runnable>>>,
+// pub static TASK_QUEUE: Mutex<VecDeque<Arc<dyn AsyncTask>>> =
+// Mutex::new(VecDeque::new());
+struct Executor {
+    queue: SpinMutex<VecDeque<Runnable>>,
 }
 
-impl TaskQueue {
-    pub const fn new() -> Self {
+impl Executor {
+    pub fn new() -> Self {
         Self {
-            queue: Mutex::new(None),
+            queue: SpinMutex::new(VecDeque::new()),
         }
     }
-    pub fn init(&self) {
-        *self.queue.lock() = Some(VecDeque::new());
-    }
-    pub fn push(&self, runnable: Runnable) {
-        let mut lock = self.queue.lock();
-
-        lock.as_mut().unwrap().push_back(runnable);
-    }
-    pub fn push_preempt(&self, runnable: Runnable) {
-        self.queue.lock().as_mut().unwrap().push_front(runnable);
+    pub fn send(&self, runnable: Runnable) {
+        self.queue.lock().push_back(runnable);
     }
     pub fn fetch(&self) -> Option<Runnable> {
-        self.queue.lock().as_mut().unwrap().pop_front()
+        self.queue.lock().pop_front()
     }
 }
 
-static TASK_QUEUE: TaskQueue = TaskQueue::new();
-
-pub fn init() {
-    TASK_QUEUE.init();
+lazy_static! {
+    static ref EXECUTOR: Executor = Executor::new();
 }
 
 /// Add a task into task queue
-pub fn spawn<F>(future: F) -> (Runnable, Task<F::Output>)
+pub fn spawn<F, R>(future: F)
 where
-    F: Future + Send + 'static,
-    F::Output: Send + 'static,
+    F: Future<Output = R> + Send + 'static,
+    R: Send + 'static,
 {
-    let schedule = move |runnable: Runnable, info: ScheduleInfo| {
-        // TASK_QUEUE.push(runnable);
-        if info.woken_while_running {
-            // i.e `yield_now()`
-            // log::error!("yield now");
-            TASK_QUEUE.push(runnable);
-        } else {
-            // i.e. woken up by some signal
-            TASK_QUEUE.push_preempt(runnable);
-        }
-    };
-    async_task::spawn(future, WithInfo(schedule))
+    let schedule = |task| EXECUTOR.send(task);
+    let (task, handle) = async_task::spawn(future, schedule);
+    task.schedule();
+    handle.detach();
 }
 
 /// Return the number of the tasks executed
 pub fn run_until_idle() -> usize {
     let mut n = 0;
-    while let Some(task) = TASK_QUEUE.fetch() {
-        // info!("fetch a task");
-        task.run();
-        n += 1;
-    }
-    n
-}
-
-#[allow(unused)]
-pub fn run_forever() -> ! {
     loop {
-        if let Some(task) = TASK_QUEUE.fetch() {
+        if let Some(task) = EXECUTOR.fetch() {
             task.run();
+            n += 1;
+        } else {
+            break;
         }
     }
+    n
 }

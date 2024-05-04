@@ -6,6 +6,8 @@ use kalloc::{heap_test, init_heap};
 use kmem::{address::VirtAddr, frame_allocator_init, kvmm::acquire_kvmm, page_table::PageTable};
 use log::{debug, info};
 use riscv::register::satp;
+
+use crate::task::processor::HARTS;
 extern "C" {
     fn stext();
     fn etext();
@@ -19,11 +21,11 @@ pub fn mm_init() {
     init_heap();
     frame_allocator_init();
     refresh_tlb();
-    // unsafe {
-    //     for hart in HARTS.iter_mut() {
-    //         hart.init_local_ctx();
-    //     }
-    // }
+    unsafe {
+        for hart in HARTS.iter_mut() {
+            hart.init_local_ctx();
+        }
+    }
 }
 
 pub fn mm_test() {

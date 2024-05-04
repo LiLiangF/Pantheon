@@ -6,3 +6,5 @@ version = "0.1.0"
 [features]
 
 [dependencies]
+riscv = "0"
+utlis  = {path = "../utlis"}

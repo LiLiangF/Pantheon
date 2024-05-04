@@ -1,10 +1,10 @@
 //! 内核 fs
 pub mod fat32;
 pub mod inode;
-mod mount;
-mod page;
-mod page_cache;
-mod pipe;
+pub mod mount;
+pub mod page;
+pub mod page_cache;
+pub mod pipe;
 pub mod stdio;
 
 use alloc::{

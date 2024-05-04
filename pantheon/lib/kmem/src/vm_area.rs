@@ -25,7 +25,6 @@ pub enum VmAreaType {
     UserHeap,
     UserStack,
     Elf,
-    TrapContext,
     Shared, // Mmap
     KernelStack,
     KernelSpace,
@@ -151,7 +150,7 @@ impl VmArea {
         let mut current_vpn = self.vpn_range.get_start();
         let file = self.file.as_ref().unwrap();
         loop {
-            let data = file.read_to_vec((data_start + offset) as isize, data_len.min(PAGE_SIZE));
+            let data = file.read_to_vec((data_start + offset) as usize, data_len.min(PAGE_SIZE));
             let data_slice = data.as_slice();
 
             let src = &data_slice[0..data_len.min(PAGE_SIZE - page_offset)];

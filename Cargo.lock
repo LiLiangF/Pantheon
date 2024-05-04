@@ -106,7 +106,8 @@ name = "executor"
 version = "0.1.0"
 dependencies = [
  "async-task",
- "spin 0.9.8",
+ "ksync",
+ "lazy_static",
 ]
 
 [[package]]
@@ -130,11 +131,16 @@ dependencies = [
  "log",
  "nix",
  "spin 0.9.8",
+ "utlis",
 ]
 
 [[package]]
 name = "hart"
 version = "0.1.0"
+dependencies = [
+ "riscv 0.10.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "utlis",
+]
 
 [[package]]
 name = "hashbrown"
@@ -186,6 +192,7 @@ dependencies = [
  "nix",
  "riscv 0.11.1",
  "spin 0.9.8",
+ "utlis",
  "xmas-elf",
 ]
 
@@ -301,6 +308,7 @@ dependencies = [
  "file",
  "hart",
  "kalloc",
+ "kernel-sync",
  "klog",
  "kmem",
  "kpath",
@@ -311,10 +319,18 @@ dependencies = [
  "nix",
  "riscv 0.11.1",
  "spin 0.9.8",
+ "task",
  "time_tracer",
+ "trap",
  "utlis",
  "virtio",
 ]
+
+[[package]]
+name = "paste"
+version = "1.0.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de3145af08024dea9fa9914f381a17b8fc6034dfb00f3a84013f7ff43f29ed4c"
 
 [[package]]
 name = "proc-macro2"
@@ -404,6 +420,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "task"
+version = "0.1.0"
+dependencies = [
+ "ksync",
+ "log",
+]
+
+[[package]]
 name = "thiserror-core"
 version = "1.0.50"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -433,6 +457,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "trap"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "paste",
+ "riscv 0.11.1",
+ "spin 0.9.8",
+]
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -442,6 +476,8 @@ checksum = "3354b9ac3fae1ff6755cb6db53683adb661634f67557942dea4facebec0fee4b"
 name = "utlis"
 version = "0.1.0"
 dependencies = [
+ "ktime",
+ "log",
  "riscv 0.11.1",
  "thiserror-core",
 ]

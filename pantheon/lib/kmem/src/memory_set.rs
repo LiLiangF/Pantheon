@@ -13,15 +13,15 @@ use nix::{
 use super::vm_area::VmArea;
 use crate::{
     address::{PhysPageNum, VirtAddr, VirtPageNum},
-    frame_allocator::{alloc_frame, enquire_refcount},
+    frame_allocator::{alloc_frame, enquire_refcount, frame_add_ref, FrameTracker},
     kvmm::acquire_kvmm,
     mmap::MmapManager,
     page_table::{PTEFlags, PageTable, PageTableEntry},
     permission::{MapPermission, MapType},
     vm_area::VmAreaType,
 };
-pub const MMAP_BASE: usize = 0x60000000;
-pub const MMAP_END: usize = 0x68000000; // mmap 区大小为 128 MiB
+pub const MMAP_BASE: usize = 0x100000;
+pub const MMAP_END: usize = 0x180000; // mmap 区大小为 128 MiB
 
 /// 虚拟地址空间抽象
 ///
@@ -546,22 +546,19 @@ impl MemorySet {
 
     /// Clone a same `MemorySet`
     pub fn from_existed_user_lazily(user_space: &mut Self) -> Self {
-        // let mut memory_set = Self::new_bare();
         let mut memory_set = Self::new_from_global();
         // SAFETY: the process inner has been locked when invoking this function
         let new_pagetable = unsafe { &mut (*memory_set.page_table.get()) };
-
-        // for area in user_space.vm_areas.iter_mut() {
-        //     // clear write bit && add cow bit
-        //     if area.permission.contains(MapPermission::W)
-        //         || area.permission.contains(MapPermission::COW)
-        //     {
-        //         area.permission |= MapPermission::COW;
-        //         area.permission.remove(MapPermission::W);
-        //         // area.handler = Some(Box::new(ForkPageFaultHandler {}));
-        //     }
-        // }
-
+        let user_pagetable = unsafe { &mut (*user_space.page_table.get()) };
+        for area in user_space.mmap_areas.iter_mut() {
+            // clear write bit && add cow bit
+            if area.permission.contains(MapPermission::W)
+                || area.permission.contains(MapPermission::COW)
+            {
+                area.permission |= MapPermission::COW;
+                area.permission.remove(MapPermission::W);
+            }
+        }
         // copy data sections/trap_context/user_stack
         for area in user_space.mmap_areas.iter() {
             let mut new_area: VmArea = VmArea::from_another(area);
@@ -578,145 +575,178 @@ impl MemorySet {
                 if let Some(ph_frame) = unsafe { area.frame_map.get(&vpn) } {
                     // If there is related physcial frame, then we let the child and father share
                     // it.
-                    let pte = unsafe { (*user_space.page_table.get()).find_pte(vpn).unwrap() };
-
+                    let pte = user_pagetable.find_pte(vpn).unwrap();
                     if pte.flags().contains(PTEFlags::W) || pte.flags().contains(PTEFlags::COW) {
                         let mut new_flags: PTEFlags = pte.flags() | PTEFlags::COW;
-                        // new_flags.remove(PTEFlags::W);
+                        new_flags.remove(PTEFlags::W);
                         pte.set_flags(new_flags);
                         assert!(pte.flags().contains(PTEFlags::COW));
-                        // assert!(!pte.flags().contains(PTEFlags::W));
+                        assert!(!pte.flags().contains(PTEFlags::W));
                     }
-
-                    let _dst_ppn = new_area.map_one_lazily(new_pagetable, vpn, ph_frame);
+                    user_pagetable.set_flags(vpn, pte.flags());
+                    let dst_ppn = new_area.map_one_lazily(new_pagetable, vpn, ph_frame);
+                    frame_add_ref(dst_ppn);
                 } else {
                     debug!("no ppn for vpn {:#x}", vpn.0);
                 }
             }
-            memory_set.push_lazily(new_area, None);
+            memory_set.mmap_areas.push(new_area);
         }
         user_space.activate();
         new_pagetable.activate();
         memory_set
     }
-    fn push_lazily(&mut self, vm_area: VmArea, _: Option<&[u8]>) {
-        self.mmap_areas.push(vm_area);
-    }
-    // /// 以COW的方式复制一个地址空间
-    // pub fn from_copy_on_write(user_space: &mut MemorySet) -> MemorySet {
-    //     let mut new_memory_set = Self::new_from_global(); // use 1 page
-    // (page_table root)
-
-    //     // This part is not for Copy on Write.
-    //     // Including:   Trampoline
-    //     //              Trap_Context
-    //     //new_memory_set.map_trampoline(); // use 2 pages (page_table create
-    // ptes)     for area in user_space.vm_areas.iter() {
-    //         // use 1 page
-    //         let start_vpn = area.vpn_range.get_start();
-    //         let new_area = VmArea::from_another(area);
-    //         if start_vpn == VirtAddr::from(TRAP_CONTEXT).floor() {
-    //             let new_area = VmArea::from_another(area);
-    //             new_memory_set.insert(new_area, None);
-    //             for vpn in area.vpn_range {
-    //                 let src_ppn = user_space.translate(vpn).unwrap().ppn();
-    //                 let dst_ppn = new_memory_set.translate(vpn).unwrap().ppn();
-    //                 debug!{"[COW] mapping {:?} --- {:?}, src: {:?}", vpn,
-    // dst_ppn, src_ppn};                 dst_ppn
-    //                     .as_bytes_array()
-    //                     .copy_from_slice(src_ppn.as_bytes_array());
-    //             }
-    //         }
-    //         break;
-    //     }
-    //     // This part is for copy on write
-    //     let parent_areas = &user_space.vm_areas;
-    //     let parent_page_table = unsafe {
-    //         &mut (*user_space.page_table.get())
-    //     };
-    //     let new_memory_set_page_table = unsafe {
-    //         &mut (*new_memory_set.page_table.get())
-    //     };
-    //     for area in parent_areas.iter() {
-    //         let start_vpn = area.vpn_range.get_start();
-    //         if start_vpn != VirtAddr::from(TRAP_CONTEXT).floor() {
-    //             let mut new_area = VmArea::from_another(area);
-    //             // map the former physical address
-    //             for vpn in area.vpn_range {
-    //                 // change the map permission of both pagetable
-    //                 // get the former flags and ppn
-    //                 let pte = parent_page_table.translate(vpn).unwrap();
-    //                 let pte_flags = pte.flags() & !PTEFlags::W;
-    //                 let src_ppn = pte.ppn();
-    //                 // frame_add_ref(src_ppn);
-    //                 // change the flags of the src_pte
-    //                 parent_page_table.set_flags(vpn, pte_flags);
-    //                 parent_page_table.set_cow(vpn);
-    //                 // map the cow page table to src_ppn
-    //                 new_memory_set_page_table.map(vpn, src_ppn, pte_flags);
-    //                 new_memory_set_page_table.set_cow(vpn);
-    //                 new_area
-    //                     .frame_map
-    //                     .insert(vpn, FrameTracker::from_ppn(src_ppn));
-    //             }
-    //             new_memory_set.push_mapped_area(new_area);
-    //         }
-    //     }
-    //     for mmap_area in user_space.mmap_areas.iter() {
-    //         let mut new_mmap_area = VmArea::from_another(mmap_area);
-
-    //         for vpn in mmap_area.vpn_range.into_iter() {
-    //             // change the map permission of both pagetable
-    //             // get the former flags and ppn
-
-    //             // 只对已经map过的进行cow
-    //             if let Some(pte) = parent_page_table.translate(vpn) {
-    //                 let pte_flags = pte.flags() & !PTEFlags::W;
-    //                 let src_ppn = pte.ppn();
-    //                 // frame_add_ref(src_ppn);
-    //                 // change the flags of the src_pte
-    //                 parent_page_table.set_flags(vpn, pte_flags);
-    //                 parent_page_table.set_cow(vpn);
-    //                 // map the cow page table to src_ppn
-    //                 new_memory_set_page_table.map(vpn, src_ppn, pte_flags);
-    //                 new_memory_set_page_table.set_cow(vpn);
-
-    //                 // () 删除了 push vpn (删了vec_table, 只保留了vpn range)
-    //                 new_mmap_area
-    //                     .frame_map
-    //                     .insert(vpn, FrameTracker::from_ppn(src_ppn));
-    //             }
-    //         }
-    //         new_memory_set.mmap_areas.push(new_mmap_area);
-    //     }
-
-    //     new_memory_set.heap_areas = VmArea::from_another(&user_space.heap_areas);
-    //     for vpn in user_space.heap_areas.vpn_range.into_iter() {
-    //         // change the map permission of both pagetable
-    //         // get the former flags and ppn
-
-    //         // 只对已经map过的进行cow
-    //         if let Some(pte) = parent_page_table.translate(vpn) {
-    //             let pte_flags = pte.flags() & !PTEFlags::W;
-    //             let src_ppn = pte.ppn();
-    //             // frame_add_ref(src_ppn);
-    //             // change the flags of the src_pte
-    //             parent_page_table.set_flags(vpn, pte_flags);
-    //             parent_page_table.set_cow(vpn);
-    //             // map the cow page table to src_ppn
-    //             new_memory_set_page_table.map(vpn, src_ppn, pte_flags);
-    //             new_memory_set_page_table.set_cow(vpn);
-
-    //             new_memory_set
-    //                 .heap_areas
-    //                 .frame_map
-    //                 .insert(vpn, FrameTracker::from_ppn(src_ppn));
-    //         }
-    //     }
-    //     new_memory_set.brk_start = user_space.brk_start;
-    //     new_memory_set.brk = user_space.brk;
-    //     new_memory_set
+    // fn push_lazily(&mut self, vm_area: VmArea, _: Option<&[u8]>) {
+    //     self.mmap_areas.push(vm_area);
     // }
+    /// Copy an address space using the Copy-On-Write (COW) technique.
+    pub fn from_copy_on_write(user_space: &mut MemorySet) -> MemorySet {
+        let mut new_memory_set = Self::new_from_global(); // use 1 page (page_table root)
+
+        // This part is for copy on write
+        let parent_areas = &user_space.mmap_areas;
+        let parent_page_table = unsafe { &mut (*user_space.page_table.get()) };
+        let new_mm_page_table = unsafe { &mut (*new_memory_set.page_table.get()) };
+        for area in parent_areas.iter() {
+            match area.area_type {
+                // VmAreaType::TrapContext => {
+                //     let new_area = VmArea::from_another(area);
+                //     new_memory_set.insert(new_area, None);
+                //     for vpn in area.vpn_range {
+                //         let src_ppn = parent_page_table.translate(vpn).unwrap().ppn();
+                //         let dst_ppn = new_memory_set.translate(vpn).unwrap().ppn();
+                //         // println!{"[COW TRAP_CONTEXT] mapping {:?} --- {:?}, src: {:?}", vpn,
+                //         // dst_ppn, src_ppn};
+                //         dst_ppn
+                //             .as_bytes_array()
+                //             .copy_from_slice(src_ppn.as_bytes_array());
+                //     }
+                // }
+                VmAreaType::UserStack | VmAreaType::Elf => {
+                    let mut new_area = VmArea::from_another(area);
+                    // map the former physical address
+                    for vpn in area.vpn_range {
+                        // change the map permission of both pagetable
+                        // get the former flags and ppn
+                        let pte = parent_page_table.translate(vpn).unwrap();
+                        let pte_flags = pte.flags() & !PTEFlags::W;
+                        let src_ppn = pte.ppn();
+                        // frame_add_ref(src_ppn);
+                        // change the flags of the src_pte
+                        parent_page_table.set_flags(vpn, pte_flags);
+                        parent_page_table.set_cow(vpn);
+                        // map the cow page table to src_ppn
+                        new_mm_page_table.map(vpn, src_ppn, pte_flags);
+                        new_mm_page_table.set_cow(vpn);
+                        new_area
+                            .frame_map
+                            .insert(vpn, FrameTracker::from_ppn(src_ppn).into());
+                    }
+                    new_memory_set.push_mapped_area(new_area);
+                }
+                _ => {
+                    unreachable!()
+                }
+            }
+        }
+        new_memory_set.mmap_manager = user_space.mmap_manager.clone();
+        for (vpn, mmap_page) in user_space.mmap_manager.mmap_map.iter() {
+            // Only perform copy-on-write on the already mapped segments.
+            if mmap_page.valid {
+                let vpn = vpn.clone();
+                if let Some(pte) = parent_page_table.translate(vpn) {
+                    // change the map permission of both pagetable
+                    // get the former flags and ppn
+
+                    let pte_flags = pte.flags() & !PTEFlags::W;
+                    let src_ppn = pte.ppn();
+                    // frame_add_ref(src_ppn);
+                    // change the flags of the src_pte
+                    parent_page_table.set_flags(vpn, pte_flags);
+                    parent_page_table.set_cow(vpn);
+                    // map the cow page table to src_ppn
+                    new_mm_page_table.map(vpn, src_ppn, pte_flags);
+                    new_mm_page_table.set_cow(vpn);
+                }
+            }
+        }
+        new_memory_set.user_stack_areas = VmArea::from_another(&user_space.user_stack_areas);
+        for vpn in user_space.user_stack_areas.vpn_range.into_iter() {
+            // change the map permission of both pagetable
+            // get the former flags and ppn
+
+            // Only perform copy-on-write on the already mapped segments.
+            if let Some(pte) = parent_page_table.translate(vpn) {
+                let pte_flags = pte.flags() & !PTEFlags::W;
+                let src_ppn = pte.ppn();
+                // frame_add_ref(src_ppn);
+                // change the flags of the src_pte
+                parent_page_table.set_flags(vpn, pte_flags);
+                parent_page_table.set_cow(vpn);
+                // map the cow page table to src_ppn
+                new_mm_page_table.map(vpn, src_ppn, pte_flags);
+                new_mm_page_table.set_cow(vpn);
+
+                new_memory_set
+                    .user_stack_areas
+                    .frame_map
+                    .insert(vpn, FrameTracker::from_ppn(src_ppn).into());
+            }
+        }
+        new_memory_set.user_stack_start = user_space.user_stack_start;
+        new_memory_set.user_stack_end = user_space.user_stack_end;
+
+        new_memory_set.heap_areas = VmArea::from_another(&user_space.heap_areas);
+        for vpn in user_space.heap_areas.vpn_range.into_iter() {
+            // change the map permission of both pagetable
+            // get the former flags and ppn
+
+            // Only perform copy-on-write on the already mapped segments.
+            if let Some(pte) = parent_page_table.translate(vpn) {
+                let pte_flags = pte.flags() & !PTEFlags::W;
+                let src_ppn = pte.ppn();
+                // frame_add_ref(src_ppn);
+                // change the flags of the src_pte
+                parent_page_table.set_flags(vpn, pte_flags);
+                parent_page_table.set_cow(vpn);
+                // map the cow page table to src_ppn
+                new_mm_page_table.map(vpn, src_ppn, pte_flags);
+                new_mm_page_table.set_cow(vpn);
+
+                new_memory_set
+                    .heap_areas
+                    .frame_map
+                    .insert(vpn, FrameTracker::from_ppn(src_ppn).into());
+            }
+        }
+        new_memory_set.brk_start = user_space.brk_start;
+        new_memory_set.brk = user_space.brk;
+
+        // for shm_area in user_space.shm_areas.iter() {
+        //     let new_shm_area = VmArea::from_another(shm_area);
+
+        //     for vpn in shm_area.vpn_range.into_iter() {
+        //         // change the map permission of both pagetable
+        //         // get the former flags and ppn
+
+        //         if let Some(pte) = parent_page_table.translate(vpn) {
+        //             let pte_flags = pte.flags();
+        //             let src_ppn = pte.ppn();
+        //             new_memory_set.page_table.map(vpn, src_ppn, pte_flags);
+        //         }
+        //     }
+        //     new_memory_set.shm_areas.push(new_shm_area);
+        // }
+        // new_memory_set.shm_top = user_space.shm_top;
+        // for (va, shm_tracker) in user_space.shm_trackers.iter() {
+        //     let new_shm_tracker = SharedMemoryTracker::new(shm_tracker.key);
+        //     new_memory_set
+        //         .shm_trackers
+        //         .insert(va.clone(), new_shm_tracker);
+        // }
+
+        new_memory_set
+    }
 
     #[no_mangle]
     pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) -> isize {
@@ -792,21 +822,40 @@ impl MemorySet {
         unsafe { &mut (*self.page_table.get()) }.remap_cow(vpn, ppn, former_ppn);
     }
 
-    /// 为mmap缺页分配空页表
-    pub fn lazy_mmap(&mut self, stval: VirtAddr) -> isize {
-        for mmap_area in self.mmap_areas.iter_mut() {
-            if stval >= mmap_area.vpn_range.get_start().into()
-                && stval < mmap_area.vpn_range.get_end().into()
-            {
-                mmap_area.lazy_map_vpn(stval.floor(), unsafe { &mut (*self.page_table.get()) });
-                return 0;
-            }
+    // 为mmap缺页分配空页表
+    // pub fn lazy_mmap(&mut self, stval: VirtPageNum) {
+    //     for mmap_area in self.mmap_areas.iter_mut() {
+    //         if stval >= mmap_area.vpn_range.get_start().into()
+    //             && stval < mmap_area.vpn_range.get_end().into()
+    //         {
+    //             mmap_area.lazy_map_vpn(stval.floor(), unsafe { &mut
+    // (*self.page_table.get()) });         }
+    //     }
+    // }
+    pub fn lazy_mmap(&mut self, vpn: VirtPageNum) {
+        if let Some(frame) = alloc_frame() {
+            let ppn = frame.ppn;
+            self.mmap_manager.frame_trackers.insert(vpn, frame);
+            let mmap_page = self.mmap_manager.mmap_map.get_mut(&vpn).unwrap();
+            let pte_flags = PTEFlags::from_bits((mmap_page.prot.bits() << 1 & 0xf) as u16).unwrap();
+            let pte_flags: PTEFlags = pte_flags | PTEFlags::U;
+            let page_table = unsafe { &mut (*self.page_table.get()) };
+            page_table.map(vpn, ppn, pte_flags);
+            mmap_page.lazy_map_page(page_table.token());
+        } else {
+            panic!("No more memory!");
         }
-        -1
     }
 
     pub fn lazy_alloc_heap(&mut self, vpn: VirtPageNum) -> isize {
         self.heap_areas
+            .lazy_map_vpn(vpn, unsafe { &mut (*self.page_table.get()) });
+
+        0
+    }
+
+    pub fn lazy_alloc_stack(&mut self, vpn: VirtPageNum) -> isize {
+        self.user_stack_areas
             .lazy_map_vpn(vpn, unsafe { &mut (*self.page_table.get()) });
 
         0

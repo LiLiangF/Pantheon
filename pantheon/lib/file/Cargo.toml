@@ -13,6 +13,7 @@ kpath = {path = "../kpath"}
 ktime = {path = "../ktime"}
 nix   = {path = "../nix"}
 fat32 = {path = "../fat32"}
+utlis = {path = "../utlis"}
 
 # External crates
 log = "0"

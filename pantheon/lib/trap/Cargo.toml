@@ -1,0 +1,17 @@
+[package]
+edition = "2021"
+name = "trap"
+version = "0.1.0"
+
+[features]
+
+
+[dependencies]
+
+# Local crates
+
+# External crates
+log = "0"
+spin = "0"
+riscv = "0"
+paste = "1"

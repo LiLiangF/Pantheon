@@ -11,8 +11,9 @@ test = []
 # Local crates
 config = {path = "../config"}
 ksync = {path = "../ksync"}
-nix = {path = "../nix"}
+nix =  {path = "../nix"}
 file = {path = "../file"}
+utlis = {path = "../utlis"}
 
 # External crates
 spin = "0"

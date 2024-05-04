@@ -1,6 +1,7 @@
 #![no_std]
+#![feature(sync_unsafe_cell)]
 extern crate alloc;
-pub mod processor;
+pub mod env;
 
 #[macro_export]
 macro_rules! hartid {

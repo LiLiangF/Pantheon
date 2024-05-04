@@ -1,0 +1,12 @@
+[package]
+name = "task"
+version = "0.1.0"
+edition = "2021"
+
+
+[dependencies]
+
+#Local crates
+ksync = {path = "../ksync"}
+#External crates
+log = "0"

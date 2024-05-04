@@ -3,14 +3,14 @@ pub struct AuxEntry(pub usize, pub usize);
 
 // ELF Auxiliary Vectors
 // https://articles.manugarg.com/aboutelfauxiliaryvectors.html
-// pub const AT_NULL: usize = 0; // end of vector
-// pub const AT_IGNORE: usize = 1; // entry should be ignored
-// pub const AT_EXECFD: usize = 2; // file descriptor of program
-// pub const AT_NOTELF: usize = 10; // program is not ELF
-// pub const AT_PLATFORM: usize = 15; // string identifying CPU for optimizations
-// pub const AT_BASE_PLATFORM: usize = 24; // string identifying real platform, may differ from AT_PLATFORM.
-// pub const AT_HWCAP2: usize = 26; // extension of AT_HWCAP
-// pub const AT_EXECFN: usize = 31; // filename of program
+pub const AT_NULL: usize = 0; // end of vector
+pub const AT_IGNORE: usize = 1; // entry should be ignored
+pub const AT_EXECFD: usize = 2; // file descriptor of program
+pub const AT_NOTELF: usize = 10; // program is not ELF
+pub const AT_PLATFORM: usize = 15; // string identifying CPU for optimizations
+pub const AT_BASE_PLATFORM: usize = 24; // string identifying real platform, may differ from AT_PLATFORM.
+pub const AT_HWCAP2: usize = 26; // extension of AT_HWCAP
+pub const AT_EXECFN: usize = 31; // filename of program
 pub const AT_PHDR: usize = 3; // program headers for program
 pub const AT_PHENT: usize = 4; // size of program header entry
 pub const AT_PHNUM: usize = 5; // number of program headers

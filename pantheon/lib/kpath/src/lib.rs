@@ -142,6 +142,18 @@ impl AbsolutePath {
         }
         true
     }
+    pub fn join_string(&self, path: String) -> Self {
+        if path.starts_with('/') {
+            return AbsolutePath::from_string(path.clone());
+        }
+        let mut res = self.clone();
+        let path = AbsolutePath::from_string(path.clone());
+        for p in path.components.into_iter() {
+            res.push_back(p);
+        }
+        res
+    }
+
     /// 根据传入的 path 拼接成新的 absolute_path 并返回, 不改变原有的
     /// absolute_path; 如果 path 是绝对路径, 则返回 path; 若为相对路径, 则将
     /// path 拼接到 self 后面

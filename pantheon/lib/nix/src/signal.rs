@@ -2,6 +2,8 @@ pub const MAX_SIGNUM: u32 = 64;
 pub const SIG_DFL: usize = 0;
 pub const SIG_IGN: usize = 1;
 
+pub const SIG_NUM: usize = 32;
+
 #[derive(PartialEq, Eq, Copy, Clone, Debug)]
 #[allow(non_camel_case_types)]
 #[repr(u32)]
@@ -39,7 +41,7 @@ pub enum Signal {
     SIGIO = 29,
     SIGPWR = 30,
     SIGSYS = 31,
-    /* --- other realtime signals --- */
+    // --- other realtime signals ---
     SIGTIMER = 32,
     SIGCANCEL = 33,
     SIGSYNCCALL = 34,
@@ -220,7 +222,7 @@ impl MaskFlags {
 pub struct SigAction {
     pub sa_handler: usize,
     pub sa_flags: SAFlags,
-    pub _sa_restorer: usize, // not used
+    pub sa_restorer: usize,
     pub sa_mask: SigMask,
 }
 
@@ -230,10 +232,17 @@ impl SigAction {
             sa_handler: SIG_DFL,
             sa_mask: SigMask::empty(),
             sa_flags: SAFlags::empty(),
-            _sa_restorer: 0,
+            sa_restorer: 0,
         }
     }
 }
+
+impl Default for SigAction {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 bitflags! {
     #[derive(Copy, Clone, Debug)]
     pub struct SAFlags: u32 {
@@ -257,15 +266,16 @@ pub fn is_signal_valid(signum: u32) -> bool {
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct SigInfo {
-    si_signo: i32,  /* Signal number */
-    si_errno: i32,  /* An errno value */
-    si_code: i32,   /* Signal code */
-    si_trapno: i32, /* Trap number that caused hardware-generated signal (unused on most architectures) */
-    si_pid: u32,    /* Sending process ID */
-    si_uid: u32,    /* Real user ID of sending process */
-    si_status: i32, /* Exit value or signal */
-    si_utime: i32,  /* User time consumed */
-    si_stime: i32,  /* System time consumed */
+    pub si_signo: i32, // Signal number
+    pub si_errno: i32, // An errno value
+    pub si_code: i32,  // Signal code
+    pub si_trapno: i32, /* Trap number that caused hardware-generated signal (unused on most
+                        * architectures) */
+    pub si_pid: u32,    // Sending process ID
+    pub si_uid: u32,    // Real user ID of sending process
+    pub si_status: i32, // Exit value or signal
+    pub si_utime: i32,  // User time consumed
+    pub si_stime: i32,  // System time consumed
 }
 
 #[repr(C)]
@@ -316,19 +326,17 @@ pub struct MContext {
 }
 
 // Reference
-/*
-/*  arch/risv/include/uapi/asm/ucontext.h */
-struct ucontext {
-    unsigned long	  uc_flags;
-    struct ucontext	 *uc_link;
-    stack_t		  uc_stack;
-    sigset_t	  uc_sigmask;
-    __u8		  __unused[1024 / 8 - sizeof(sigset_t)];
-    struct sigcontext uc_mcontext;
-};
-/* arch/risv/include/uapi/asm/sigcontext.h */
-struct sigcontext {
-    struct user_regs_struct sc_regs;
-    union __riscv_fp_state sc_fpregs;
-};
-*/
+//  arch/risv/include/uapi/asm/ucontext.h */
+// struct ucontext {
+// unsigned long	  uc_flags;
+// struct ucontext	 *uc_link;
+// stack_t		  uc_stack;
+// sigset_t	  uc_sigmask;
+// __u8		  __unused[1024 / 8 - sizeof(sigset_t)];
+// struct sigcontext uc_mcontext;
+// };
+// arch/risv/include/uapi/asm/sigcontext.h */
+// struct sigcontext {
+// struct user_regs_struct sc_regs;
+// union __riscv_fp_state sc_fpregs;
+// };

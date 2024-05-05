@@ -3,13 +3,13 @@
 //! 根据 trap 发生的原因进行分发处理
 
 use kmem::address::VirtAddr;
-use ktime::set_next_trigger;
 use log::{debug, info};
 use nix::Signal;
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
     sepc, stval,
 };
+use time_tracer::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{

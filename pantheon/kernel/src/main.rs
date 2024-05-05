@@ -33,6 +33,7 @@ use config::VIRT_ADDR_OFFSET;
 use klog::logging_init;
 use log::info;
 use spin::Lazy;
+use time_tracer::set_next_trigger;
 
 use crate::{
     kmm::{init_bss, mm_init, mm_test},
@@ -90,7 +91,7 @@ pub fn rust_main() {
     });
     BOOTED.store(true, Ordering::SeqCst);
     trap::enable_stimer_interrupt();
-    ktime::set_next_trigger();
+    set_next_trigger();
     info!("run task");
     loop {
         executor::run_until_idle();

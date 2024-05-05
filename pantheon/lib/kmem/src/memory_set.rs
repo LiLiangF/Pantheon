@@ -2,7 +2,7 @@
 use alloc::{boxed::Box, sync::Arc, vec::Vec};
 use core::{cell::SyncUnsafeCell, ops::Deref};
 
-use config::{CLOCK_FREQ, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{CLOCK_FREQ, MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use file::file::File;
 use log::{debug, info};
 use nix::{
@@ -20,8 +20,6 @@ use crate::{
     permission::{MapPermission, MapType},
     vm_area::VmAreaType,
 };
-pub const MMAP_BASE: usize = 0x100000;
-pub const MMAP_END: usize = 0x180000; // mmap 区大小为 128 MiB
 
 /// 虚拟地址空间抽象
 ///
@@ -801,20 +799,6 @@ impl MemorySet {
             self.heap_areas.frame_map.insert(vpn, Arc::new(frame));
             return 0;
         }
-        // for mmap_area in self.mmap_areas.iter_mut() {
-        //     let head_vpn = mmap_area.vpn_range.get_start();
-        //     let tail_vpn = mmap_area.vpn_range.get_end();
-        //     if vpn < tail_vpn && vpn >= head_vpn {
-        //         mmap_area.frame_map.insert(vpn, Arc::new(frame));
-        //         return 0;
-        //     }
-        // }
-        // let head_vpn = self.heap_areas.vpn_range.get_start();
-        // let tail_vpn = self.heap_areas.vpn_range.get_end();
-        // if vpn < tail_vpn && vpn >= head_vpn {
-        //     self.heap_areas.frame_map.insert(vpn, Arc::new(frame));
-        //     return 0;
-        // }
         panic!("cow of of range");
     }
 
@@ -822,16 +806,6 @@ impl MemorySet {
         unsafe { &mut (*self.page_table.get()) }.remap_cow(vpn, ppn, former_ppn);
     }
 
-    // 为mmap缺页分配空页表
-    // pub fn lazy_mmap(&mut self, stval: VirtPageNum) {
-    //     for mmap_area in self.mmap_areas.iter_mut() {
-    //         if stval >= mmap_area.vpn_range.get_start().into()
-    //             && stval < mmap_area.vpn_range.get_end().into()
-    //         {
-    //             mmap_area.lazy_map_vpn(stval.floor(), unsafe { &mut
-    // (*self.page_table.get()) });         }
-    //     }
-    // }
     pub fn lazy_mmap(&mut self, vpn: VirtPageNum) {
         if let Some(frame) = alloc_frame() {
             let ppn = frame.ppn;
@@ -929,12 +903,6 @@ impl MemorySet {
         return false;
     }
 
-    pub fn is_lazy_mapped(&self, addr_vpn: VirtPageNum) -> bool {
-        unsafe { &mut (*self.page_table.get()) }
-            .find_pte(addr_vpn)
-            .is_some()
-    }
-
     /// Refresh TLB with `sfence.vma`
     pub fn activate(&self) {
         unsafe {
@@ -943,6 +911,14 @@ impl MemorySet {
         }
     }
 
+    #[allow(unused)]
+    pub fn is_lazy_mapped(&self, addr_vpn: VirtPageNum) -> bool {
+        unsafe { &mut (*self.page_table.get()) }
+            .find_pte(addr_vpn)
+            .is_some()
+    }
+
+    #[allow(unused)]
     /// Find the immutable ref of map area by the given vpn
     pub fn find_vm_area_by_vpn(&self, vpn: VirtPageNum) -> Option<&VmArea> {
         // Range query to find the map area that this vpn belongs to

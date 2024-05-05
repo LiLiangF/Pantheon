@@ -11,9 +11,6 @@ pub const KERNEL_OFFSET: usize = 0x200000;
 pub const KERNEL_START_PHYS: usize = RAM_START + KERNEL_OFFSET;
 pub const KERNEL_START_VIRT: usize = VIRT_ADDR_START + KERNEL_OFFSET;
 
-pub const CLOCK_FREQ: usize = 12500000;
-// pub const NCPU: usize = 2;
-
 pub const USER_HEAP_SIZE: usize = 4096 * 48;
 pub const KERNEL_HEAP_SIZE: usize = 4096 * 8192; // 32M
 
@@ -24,3 +21,9 @@ pub const PAGE_SIZE: usize = 0x1000;
 
 /// MMIO on Qemu of VirtIO.
 pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x1000)];
+
+/// 页内偏移：12bit
+pub const IN_PAGE_OFFSET: usize = 0xc;
+
+pub const MMAP_BASE: usize = 0x100000;
+pub const MMAP_END: usize = 0x180000; // mmap 区大小为 128 MiB

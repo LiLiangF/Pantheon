@@ -10,7 +10,6 @@ version = "0.1.0"
 
 # Local crates
 kpath = {path = "../kpath"}
-ktime = {path = "../ktime"}
 nix   = {path = "../nix"}
 fat32 = {path = "../fat32"}
 utlis = {path = "../utlis"}

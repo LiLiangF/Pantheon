@@ -12,7 +12,6 @@ pub mod memory_set;
 pub mod mmap;
 pub mod page_table;
 pub mod permission;
-// pub mod user_buffer;
 pub mod vm_area;
 extern crate alloc;
 

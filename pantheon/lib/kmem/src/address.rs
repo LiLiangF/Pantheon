@@ -2,12 +2,9 @@
 
 use core::fmt::Debug;
 
-use config::{PAGE_SIZE, VIRT_ADDR_OFFSET};
+use config::{IN_PAGE_OFFSET, PAGE_SIZE, VIRT_ADDR_OFFSET};
 
 use crate::page_table::PageTableEntry;
-
-/// 页内偏移：12bit
-pub const IN_PAGE_OFFSET: usize = 0xc;
 
 /// 物理地址宽度：56bit
 const PA_WIDTH_SV39: usize = 56;

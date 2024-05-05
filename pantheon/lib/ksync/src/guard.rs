@@ -1,5 +1,3 @@
-use utlis::interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable};
-
 pub struct SieGuard(bool);
 
 impl SieGuard {

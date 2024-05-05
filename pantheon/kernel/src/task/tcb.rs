@@ -6,11 +6,11 @@ use alloc::{
 };
 use core::fmt::Debug;
 
-use config::{PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use file::file::File;
 use kmem::{
     address::{PhysPageNum, VirtAddr, VirtPageNum},
-    memory_set::{LoadedELF, MemorySet, MMAP_BASE},
+    memory_set::{LoadedELF, MemorySet},
     mmap::MmapManager,
     page_table::PageTableEntry,
 };

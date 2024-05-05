@@ -14,7 +14,6 @@ klog   = {path = "../lib/klog"}
 kmem   = {path = "../lib/kmem"}
 hart   = {path = "../lib/hart"}
 kalloc = {path = "../lib/kalloc"}
-ktime  = {path = "../lib/ktime"}
 utlis  = {path = "../lib/utlis"}
 nix    = {path = "../lib/nix"}
 file   = {path = "../lib/file"}

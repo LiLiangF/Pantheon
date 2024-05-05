@@ -9,7 +9,7 @@ test = []
 [dependencies]
 
 #Local crates
-ktime  = {path = "../ktime"}
+time_tracer = {path = "../time_tracer" }
 #External crates
 riscv = "0"
 log = "0"

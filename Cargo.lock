@@ -127,7 +127,6 @@ version = "0.1.0"
 dependencies = [
  "fat32",
  "kpath",
- "ktime",
  "log",
  "nix",
  "spin 0.9.8",
@@ -216,19 +215,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ktime"
-version = "0.1.0"
-dependencies = [
- "config",
- "klog",
- "lazy_static",
- "log",
- "nix",
- "riscv 0.11.1",
- "spin 0.9.8",
-]
-
-[[package]]
 name = "lazy_static"
 version = "1.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -313,7 +299,6 @@ dependencies = [
  "kmem",
  "kpath",
  "ksync",
- "ktime",
  "lazy_static",
  "log",
  "nix",
@@ -451,7 +436,10 @@ dependencies = [
 name = "time_tracer"
 version = "0.1.0"
 dependencies = [
+ "config",
+ "klog",
  "lazy_static",
+ "nix",
  "riscv 0.10.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "spin 0.9.8",
 ]
@@ -476,10 +464,10 @@ checksum = "3354b9ac3fae1ff6755cb6db53683adb661634f67557942dea4facebec0fee4b"
 name = "utlis"
 version = "0.1.0"
 dependencies = [
- "ktime",
  "log",
  "riscv 0.11.1",
  "thiserror-core",
+ "time_tracer",
 ]
 
 [[package]]

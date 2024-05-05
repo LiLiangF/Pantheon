@@ -1,6 +1,6 @@
 use kmem::translated_bytes_buffer;
-use ktime::{get_time_ms, get_timeval};
 use nix::{tms, TimeVal, Utsname};
+use time_tracer::{get_time_ms, get_timeval};
 use utlis::{errno::Result, user_buffer::UserBuffer};
 
 use crate::task::{

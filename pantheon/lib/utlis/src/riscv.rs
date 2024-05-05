@@ -1,6 +1,6 @@
-use ktime::set_next_trigger;
 use log::debug;
 use riscv::{asm::sfence_vma_all, register::satp};
+use time_tracer::set_next_trigger;
 
 // /// 获取当前的 hart id
 // pub fn hart_id() -> usize {

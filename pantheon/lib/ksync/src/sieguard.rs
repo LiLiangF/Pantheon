@@ -1,4 +1,4 @@
-use utlis::interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable};
+use utlis::riscv::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
 pub struct SieGuard(bool);
 

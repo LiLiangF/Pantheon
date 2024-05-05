@@ -144,20 +144,19 @@ impl MmapPage {
     }
     #[allow(unused)]
     pub fn write_back(&mut self, token: usize) {
-        // let f = self.file.clone().unwrap();
-        // let old_offset = f.offset();
-        // f.seek(self.offset);
-        // if !f.writable() {
-        //     return;
-        // }
-        // let _read_len = f.write(UserBuffer::wrap(translated_bytes_buffer(
-        //     token,
-        //     VirtAddr::from(self.vpn).0 as *const u8,
-        //     PAGE_SIZE,
-        // )));
-        // f.seek(old_offset);
-        // return;
-        todo!()
+        let f = self.file.clone().unwrap();
+        let old_offset = f.offset();
+        f.seek(self.offset);
+        if !f.writable() {
+            return;
+        }
+        let buf =
+            translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, PAGE_SIZE);
+        for b in buf.into_iter() {
+            block_on(f.write(b));
+        }
+        f.seek(old_offset);
+        return;
     }
     pub fn set_prot(&mut self, new_prot: MmapProts) {
         self.prot = new_prot;

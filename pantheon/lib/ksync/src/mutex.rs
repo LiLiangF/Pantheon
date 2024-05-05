@@ -1,7 +1,7 @@
 use kernel_sync::{ticket::TicketMutexGuard, LockAction};
-use utlis::interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable};
+use utlis::riscv::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
-use crate::guard::SieGuard;
+use crate::sieguard::SieGuard;
 
 pub type SpinMutex<T> = kernel_sync::spin::SpinMutex<T, KernelLockAction>;
 pub type TicketMutex<T> = kernel_sync::ticket::TicketMutex<T, KernelLockAction>;

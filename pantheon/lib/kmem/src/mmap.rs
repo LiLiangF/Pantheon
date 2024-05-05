@@ -3,7 +3,7 @@ use alloc::{collections::BTreeMap, sync::Arc};
 use config::PAGE_SIZE;
 use file::file::File;
 use nix::{MmapFlags, MmapProts};
-use utlis::user_buffer::UserBuffer;
+use utlis::{async_utlis::block_on, user_buffer::UserBuffer};
 
 use super::address::VirtAddr;
 use crate::{
@@ -116,23 +116,22 @@ impl MmapPage {
         }
         self.valid = true;
     }
-    fn read_from_file(&mut self, _token: usize) {
-        // #[cfg(feature = "time-tracer")]
-        // time_trace!("mmap_read_from_file");
-        // let f = self.file.clone().unwrap();
-        // let old_offset = f.offset();
-        // f.seek(self.offset);
-        // if !f.readable() {
-        //     return;
-        // }
-        // let file_size = f.file_size();
-        // let len = PAGE_SIZE.min(file_size - self.offset);
-        // let _read_len = f.read(UserBuffer::wrap(translated_bytes_buffer(
-        //     token,
-        //     VirtAddr::from(self.vpn).0 as *const u8,
-        //     len,
-        // )));
-        // f.seek(old_offset);
+    fn read_from_file(&mut self, token: usize) {
+        #[cfg(feature = "time-tracer")]
+        time_trace!("mmap_read_from_file");
+        let f = self.file.clone().unwrap();
+        let old_offset = f.offset();
+        f.seek(self.offset);
+        if !f.readable() {
+            return;
+        }
+        let file_size = f.file_size();
+        let len = PAGE_SIZE.min(file_size - self.offset);
+        let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
+        for b in buf.into_iter() {
+            block_on(f.read(b));
+        }
+        f.seek(old_offset);
         return;
     }
     fn read_from_zero(&mut self, token: usize) {

@@ -218,7 +218,8 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
             }
         })? {
             if exit_status_addr != 0 {
-                let task = take_current_task();
+                let task: &alloc::sync::Arc<crate::task::tcb::TaskControlBlock> =
+                    take_current_task();
                 task.check_lazy(exit_status_addr.into());
                 let _sum_guard = SumGuard::new();
                 info!(

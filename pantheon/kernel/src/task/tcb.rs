@@ -575,11 +575,11 @@ impl TaskControlBlock {
             memory_set.lazy_mmap(vpn);
             0
         } else {
-            // warn!("[check_lazy] {:x?}", va);
-            // warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
-            // warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
-            // warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
-            // warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] {:x?}", va);
+            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
             -2
         }
     }
@@ -632,11 +632,6 @@ impl TaskControlBlock {
             end_va = VirtAddr::from(start_va.0 + length);
         }
 
-        // inner.memory_set.insert_mmap_area(
-        //     start_va,
-        //     end_va,
-        //     MapPermission::from_bits(map_flags).unwrap(),
-        // );
         let file = if flags.contains(MmapFlags::MAP_ANONYMOUS) {
             None
         } else {

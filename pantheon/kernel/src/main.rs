@@ -50,7 +50,7 @@ const BANNER: &str = r#"
  "#;
 
 #[no_mangle]
-pub fn fake_main(hart_id: usize) {
+pub fn fake_main() {
     unsafe {
         asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
         asm!("la t0, rust_main");

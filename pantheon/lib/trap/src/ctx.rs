@@ -46,9 +46,6 @@ pub struct TrapContext {
     /// 记录 trap 发生前执行的最后一条指令的地址
     pub sepc: usize, // 33
 
-    /// 内核地址空间的 token
-    // kernel_satp: usize,
-
     /// 进程内核栈栈顶的(虚拟)地址
     pub kernel_sp: usize, // 34
     ///
@@ -58,9 +55,7 @@ pub struct TrapContext {
     ///
     pub kernel_fp: usize, // 48
     /// kernel hart address
-    pub kernel_tp: usize, /* 49
-                           * /// trap 处理函数入口点的(虚拟)地址
-                           * trap_handler: usize, */
+    pub kernel_tp: usize, // 49
 }
 
 #[derive(Clone, Copy, Debug)]

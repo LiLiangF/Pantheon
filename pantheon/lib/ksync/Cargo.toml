@@ -11,6 +11,7 @@ test = []
 # Local crates
 utlis = {path = "../utlis"}
 hart  = {path = "../hart"}
+config  = {path = "../config"}
 
 # External crates
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }

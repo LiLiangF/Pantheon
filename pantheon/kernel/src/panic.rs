@@ -7,7 +7,7 @@ fn _panic(info: &PanicInfo) -> ! {
     if let Some(location) = info.location() {
         println!(
             "[kernel] hart {} panicked at {}:{} {}",
-            0,
+            hartid!(),
             location.file(),
             location.line(),
             info.message().unwrap()

@@ -543,6 +543,7 @@ impl MemorySet {
     }
 
     /// Clone a same `MemorySet`
+    #[allow(unused)]
     pub fn from_existed_user_lazily(user_space: &mut Self) -> Self {
         let mut memory_set = Self::new_from_global();
         // SAFETY: the process inner has been locked when invoking this function
@@ -730,7 +731,7 @@ impl MemorySet {
         //         if let Some(pte) = parent_page_table.translate(vpn) {
         //             let pte_flags = pte.flags();
         //             let src_ppn = pte.ppn();
-        //             new_memory_set.page_table.map(vpn, src_ppn, pte_flags);
+        //             new_mm_page_table.map(vpn, src_ppn, pte_flags);
         //         }
         //     }
         //     new_memory_set.shm_areas.push(new_shm_area);

@@ -1,5 +1,6 @@
 use alloc::{collections::BTreeMap, vec::Vec};
 
+use kmem::address::PhysAddr;
 use log::info;
 use nix::{CreateMode, SharedMemoryIdentifierDs};
 // lazy_static! {
@@ -7,8 +8,9 @@ use nix::{CreateMode, SharedMemoryIdentifierDs};
 // Mutex::new(SharedMemoryManager::new()); }
 use spin::Lazy;
 use spin::Mutex;
+use time_tracer::get_time;
 
-use crate::address::PhysAddr;
+use crate::task::processor::take_current_task;
 
 pub static SHM_MANAGER: Lazy<Mutex<SharedMemoryManager>> = Lazy::new(|| {
     let manager = SharedMemoryManager::new();
@@ -51,7 +53,7 @@ impl SharedMemoryManager {
         } else {
             key
         };
-        let pid = current_task().unwrap().pid();
+        let pid = take_current_task().get_pid();
         let perm = CreateMode::from_bits((shmflags & 0o777) as u32).unwrap();
         let shmid_ds = SharedMemoryIdentifierDs {
             shm_perm: perm,
@@ -70,14 +72,14 @@ impl SharedMemoryManager {
         key
     }
     pub fn attach(&mut self, key: usize) {
-        let pid = current_task().unwrap().pid();
+        let pid = take_current_task().get_pid();
         let shm_area = &mut self.shm_areas.get_mut(&key).unwrap();
         shm_area.shmid_ds.shm_atime = get_time();
         shm_area.shmid_ds.shm_lpid = pid;
         shm_area.shmid_ds.shm_nattch += 1;
     }
     pub fn detach(&mut self, key: usize) {
-        let pid = current_task().unwrap().pid();
+        let pid = take_current_task().get_pid();
         let shm_area = &mut self.shm_areas.get_mut(&key).unwrap();
         shm_area.shmid_ds.shm_dtime = get_time();
         shm_area.shmid_ds.shm_lpid = pid;

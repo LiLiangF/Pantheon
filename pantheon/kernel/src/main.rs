@@ -17,6 +17,7 @@ extern crate hart;
 extern crate alloc;
 
 pub mod fs;
+pub mod ipc;
 pub mod kmm;
 mod panic;
 mod signal;
@@ -56,7 +57,6 @@ pub fn fake_main() {
         asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
         asm!("la t0, rust_main");
         asm!("add t0, t0, {}", in(reg) VIRT_ADDR_OFFSET);
-        // asm!("mv a0, {}", in(reg) hart_id);
         asm!("jalr zero, 0(t0)");
     }
 }
@@ -72,18 +72,17 @@ pub fn fake_main() {
 static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
 #[no_mangle]
 pub fn rust_main() {
-    let hart_id = 0;
     if BOOTED.load(Ordering::SeqCst) {
         todo!()
     }
     init_bss();
     logging_init();
-    mm_init();
-    mm_test();
-    processor::init(hart_id);
     println!("{}", BANNER);
     println!("[kernel] ------- Hello  world! -------");
-    println!("[kernel] -------- Boot hart {} -------- ", hart_id);
+    println!("[kernel] -------- Boot hart {} -------- ", hartid!());
+    mm_init();
+    mm_test();
+    processor::init(hartid!());
     fs::init();
     trap::init();
     spawn_kernel_thread(async move {

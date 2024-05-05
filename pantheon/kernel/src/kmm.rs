@@ -1,5 +1,5 @@
 use alloc::{slice, string::String};
-use core::mem::size_of;
+use core::{borrow::BorrowMut, mem::size_of};
 
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
@@ -7,7 +7,8 @@ use kmem::{address::VirtAddr, frame_allocator_init, kvmm::acquire_kvmm, page_tab
 use log::{debug, info};
 use riscv::register::satp;
 
-use crate::task::processor::HARTS;
+use crate::task::processor::{get_current_processor, CPU_MANAGER};
+
 extern "C" {
     fn stext();
     fn etext();
@@ -21,11 +22,7 @@ pub fn mm_init() {
     init_heap();
     frame_allocator_init();
     refresh_tlb();
-    unsafe {
-        for hart in HARTS.iter_mut() {
-            hart.init_local_ctx();
-        }
-    }
+    get_current_processor().init_local_ctx();
 }
 
 pub fn mm_test() {

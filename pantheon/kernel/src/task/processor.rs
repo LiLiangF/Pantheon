@@ -1,7 +1,10 @@
 use alloc::{boxed::Box, sync::Arc};
-use core::{arch::asm, cell::SyncUnsafeCell};
+use core::{
+    arch::asm,
+    cell::{SyncUnsafeCell, UnsafeCell},
+};
 
-use config::PAGE_SIZE;
+use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
 use kmem::{kvmm::acquire_kvmm, page_table::PageTable};
 use log::{debug, info};
@@ -9,6 +12,7 @@ use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 
 use super::{tcb::TaskControlBlock, thread::Thread};
+use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,
@@ -96,7 +100,8 @@ impl Processor {
         let new_env = task.env();
         let old_env = self.env();
         EnvContext::env_change(new_env, old_env);
-        PageTable::from_token(acquire_kvmm().token()).activate();
+        // PageTable::from_token(acquire_kvmm().token()).activate();
+        refresh_tlb();
         // task.task_ctx().page_table.activate();
         core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
     }
@@ -116,51 +121,62 @@ impl Processor {
     }
 }
 
-const DEFAULT_HART: Processor = Processor::new();
-pub static mut HARTS: [Processor; 4] = [DEFAULT_HART; 4];
+pub struct SafeRefCell<T>(UnsafeCell<T>);
+impl<T> SafeRefCell<T> {
+    const fn new(t: T) -> Self {
+        Self(UnsafeCell::new(t))
+    }
+}
+/// #Safety: Only the corresponding Processor will access it.
+unsafe impl<Processor> Sync for SafeRefCell<Processor> {}
+
+const DEFAULT_CPU: SafeRefCell<Processor> = SafeRefCell::new(Processor::new());
+/// 保存每个核的信息
+pub static mut CPU_MANAGER: [SafeRefCell<Processor>; NCPU] = [DEFAULT_CPU; NCPU];
 
 pub fn init(hart_id: usize) {
     debug!("start to init hart {}...", hart_id);
+    let hart = get_current_processor();
+    hart.id = hart_id;
+    let sp: usize;
     unsafe {
-        set_local_hart(hart_id);
+        asm!("mv {}, sp", out(reg) sp);
     }
-    set_hart_stack();
+    info!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
+    hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
     unsafe {
         sstatus::set_fs(FS::Initial);
     }
     debug!("init hart {} finished", hart_id);
 }
 
-pub unsafe fn acquire_processor_by_id(hart_id: usize) -> &'static mut Processor {
-    &mut HARTS[hart_id]
-}
+// pub fn set_hart_stack() {
+//     let h = get_current_processor();
+//     let sp: usize;
+//     unsafe {
+//         asm!("mv {}, sp", out(reg) sp);
+//     }
+//     println!("[kernel][hart{}] set_hart_stack: sp {:#x}", h.id, sp);
+//     h.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
+// }
 
-pub fn set_hart_stack() {
-    let h = get_current_processor();
-    let sp: usize;
-    unsafe {
-        asm!("mv {}, sp", out(reg) sp);
-    }
-    println!("[kernel][hart{}] set_hart_stack: sp {:#x}", h.id, sp);
-    h.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
-}
-
-/// Set the cpu hart control block according to `hard_id`
-pub unsafe fn set_local_hart(hart_id: usize) {
-    let hart = acquire_processor_by_id(hart_id);
-    hart.id = hart_id;
-    let hart_addr = hart as *const _ as usize;
-    info!("hart_addr : {:x}", hart_addr);
-    asm!("mv tp, {}", in(reg) hart_addr);
-}
+/// Set the Processor hart control block according to `hard_id`
+// pub unsafe fn set_local_hart(hart_id: usize) {
+//     let hart = get_current_processor();
+//     hart.id = hart_id;
+//     let hart_addr = hart as *const _ as usize;
+//     info!("hart_addr : {:x}", hart_addr);
+//     asm!("mv tp, {}", in(reg) hart_addr);
+// }
 
 /// Get the current local hart
 pub fn get_current_processor() -> &'static mut Processor {
-    unsafe {
-        let tp: usize;
-        asm!("mv {}, tp", out(reg) tp);
-        &mut *(tp as *mut Processor)
-    }
+    // unsafe {
+    //     let tp: usize;
+    //     asm!("mv {}, tp", out(reg) tp);
+    //     &mut *(tp as *mut Processor)
+    // }
+    unsafe { &mut (*(CPU_MANAGER[hartid!()].0.get())) }
 }
 
 pub fn take_current_task() -> &'static Arc<TaskControlBlock> {

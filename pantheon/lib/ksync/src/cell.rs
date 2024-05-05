@@ -1,4 +1,4 @@
-use core::cell::{Ref, RefCell, RefMut};
+use core::cell::{Ref, RefCell, RefMut, UnsafeCell};
 
 pub struct SyncRefCell<T> {
     inner: RefCell<T>,

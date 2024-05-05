@@ -1,3 +1,7 @@
+use core::cell::{RefCell, RefMut};
+
+use config::NCPU;
+use hart::hartid;
 use kernel_sync::{ticket::TicketMutexGuard, LockAction};
 use utlis::riscv::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
@@ -9,6 +13,41 @@ pub type RwLock<T> = kernel_sync::RwLock<T>;
 pub type Mutex<T> = TicketMutex<T>;
 pub type MutexGuard<'a, T> = TicketMutexGuard<'a, T, KernelLockAction>;
 
+#[derive(Debug, Default, Clone, Copy)]
+#[repr(align(64))]
+pub struct Cpu {
+    pub noff: i32,              // Depth of push_off() nesting.
+    pub interrupt_enable: bool, // Were interrupts enabled before push_off()?
+}
+
+impl Cpu {
+    const fn new() -> Self {
+        Self {
+            noff: 0,
+            interrupt_enable: false,
+        }
+    }
+}
+
+pub struct SafeRefCell<T>(RefCell<T>);
+
+/// # Safety: Only the corresponding cpu will access it.
+unsafe impl<Cpu> Sync for SafeRefCell<Cpu> {}
+
+impl<T> SafeRefCell<T> {
+    const fn new(t: T) -> Self {
+        Self(RefCell::new(t))
+    }
+}
+
+#[allow(clippy::declare_interior_mutable_const)]
+const DEFAULT_CPU: SafeRefCell<Cpu> = SafeRefCell::new(Cpu::new());
+
+static CPUS: [SafeRefCell<Cpu>; NCPU] = [DEFAULT_CPU; NCPU];
+
+pub fn mycpu() -> RefMut<'static, Cpu> {
+    CPUS[hartid!()].0.borrow_mut()
+}
 pub struct KernelLockAction;
 impl LockAction for KernelLockAction {
     #[inline(always)]
@@ -22,66 +61,26 @@ impl LockAction for KernelLockAction {
 }
 
 pub(crate) fn push_off() {
-    SieGuard::new();
-}
-
-pub(crate) fn pop_off() {}
-
-pub trait MutexSupport {
-    /// Guard data
-    type GuardData;
-    /// Called before lock() & try_lock()
-    fn before_lock() -> Self::GuardData;
-    /// Called when MutexGuard dropping
-    fn after_lock(_: &mut Self::GuardData);
-}
-
-/// Spin MutexSupport
-pub struct Spin;
-
-impl MutexSupport for Spin {
-    type GuardData = ();
-    #[inline(always)]
-    fn before_lock() -> Self::GuardData {}
-    #[inline(always)]
-    fn after_lock(_: &mut Self::GuardData) {}
-}
-
-/// Sie Guard
-pub struct SieGuard2(bool);
-
-impl SieGuard2 {
-    /// Construct a SieGuard
-    pub fn new() -> Self {
-        Self({
-            let a = is_interrupt_enable();
-            interrupt_disable();
-            a
-        })
+    let old = is_interrupt_enable();
+    interrupt_disable();
+    let mut cpu = mycpu();
+    if cpu.noff == 0 {
+        cpu.interrupt_enable = old;
     }
-}
-impl Default for SieGuard2 {
-    fn default() -> Self {
-        Self::new()
-    }
+    cpu.noff += 1;
 }
 
-impl Drop for SieGuard2 {
-    fn drop(&mut self) {
-        if self.0 {
-            interrupt_enable();
-        }
+pub(crate) fn pop_off() {
+    let mut cpu = mycpu();
+    if is_interrupt_enable() || cpu.noff < 1 {
+        panic!("pop_off");
     }
-}
-/// SpinNoIrq MutexSupport
-pub struct SpinNoIrq;
-
-impl MutexSupport for SpinNoIrq {
-    type GuardData = SieGuard2;
-    #[inline(always)]
-    fn before_lock() -> Self::GuardData {
-        SieGuard2::new()
+    cpu.noff -= 1;
+    let should_enable = cpu.noff == 0 && cpu.interrupt_enable;
+    drop(cpu);
+    // NOTICE: intr_on() may lead to an immediate inerrupt, so we *MUST* drop(cpu)
+    // in advance.
+    if should_enable {
+        interrupt_enable();
     }
-    #[inline(always)]
-    fn after_lock(_: &mut Self::GuardData) {}
 }

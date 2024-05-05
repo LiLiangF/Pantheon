@@ -12,7 +12,7 @@ _entry:
     # mul a0, a0, a1
     # add sp, sp, a0
     
-    # mv tp ,a0
+    mv tp ,a0
     slli t0, a0, 16
     la sp, stack1
     sub sp, sp, t0

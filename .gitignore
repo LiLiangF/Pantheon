@@ -1,0 +1,10 @@
+target/
+build/
+temp/
+tmp/
+.vscode/
+client_tui
+/*.dmp
+*.img
+os_2023_config.json
+log.txt

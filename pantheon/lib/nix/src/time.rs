@@ -1,10 +1,6 @@
 use core::ops::{Add, Sub};
 
-pub const QEMU_CLOCK_FREQ: usize = 12500000;
-
-pub const MSEC_PER_SEC: usize = 1000;
-pub const USEC_PER_SEC: usize = 1000_000;
-pub const NSEC_PER_SEC: usize = 1000_000_000;
+use config::{CLOCK_FREQ, NSEC_PER_SEC, USEC_PER_SEC};
 
 /// Linux 时间格式
 ///
@@ -87,13 +83,13 @@ impl TimeVal {
     }
 
     pub fn from_ticks(tiks: usize) -> Self {
-        let sec = tiks / QEMU_CLOCK_FREQ;
-        let usec = (tiks % QEMU_CLOCK_FREQ) * USEC_PER_SEC / QEMU_CLOCK_FREQ;
+        let sec = tiks / CLOCK_FREQ;
+        let usec = (tiks % CLOCK_FREQ) * USEC_PER_SEC / CLOCK_FREQ;
         Self { sec, usec }
     }
 
     pub fn into_ticks(&self) -> usize {
-        self.sec * QEMU_CLOCK_FREQ + self.usec / USEC_PER_SEC * QEMU_CLOCK_FREQ
+        self.sec * CLOCK_FREQ + self.usec / USEC_PER_SEC * CLOCK_FREQ
     }
 }
 
@@ -136,8 +132,7 @@ impl TimeSpec {
     }
 
     pub fn into_ticks(&self) -> usize {
-        self.tv_sec as usize * QEMU_CLOCK_FREQ
-            + self.tv_nsec as usize / NSEC_PER_SEC * QEMU_CLOCK_FREQ
+        self.tv_sec as usize * CLOCK_FREQ + self.tv_nsec as usize / NSEC_PER_SEC * CLOCK_FREQ
     }
 
     pub fn as_bytes(&self) -> &[u8] {
@@ -150,8 +145,8 @@ impl TimeSpec {
     }
 
     pub fn from_ticks(tiks: usize) -> Self {
-        let tv_sec = tiks / QEMU_CLOCK_FREQ;
-        let tv_nsec = (tiks % QEMU_CLOCK_FREQ) * NSEC_PER_SEC / QEMU_CLOCK_FREQ;
+        let tv_sec = tiks / CLOCK_FREQ;
+        let tv_nsec = (tiks % CLOCK_FREQ) * NSEC_PER_SEC / CLOCK_FREQ;
         Self {
             tv_sec: tv_sec as u64,
             tv_nsec: tv_nsec as u64,

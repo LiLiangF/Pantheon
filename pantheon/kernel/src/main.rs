@@ -1,6 +1,8 @@
 #![no_std]
 #![no_main]
 // features
+#![feature(asm_const)]
+#![feature(naked_functions)]
 #![feature(panic_info_message)]
 #![feature(alloc_error_handler)]
 #![feature(slice_from_ptr_range)]
@@ -16,6 +18,7 @@ extern crate hart;
 #[macro_use]
 extern crate alloc;
 
+mod entry;
 pub mod fs;
 pub mod ipc;
 pub mod kmm;
@@ -41,7 +44,7 @@ use crate::{
     task::{processor, thread::spawn_kernel_thread},
 };
 
-global_asm!(include_str!("entry.S"));
+// global_asm!(include_str!("entry.S"));
 
 const BANNER: &str = r#"
      ____              __  __                        ____  _____
@@ -51,15 +54,15 @@ const BANNER: &str = r#"
  /_/    \____/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
  "#;
 
-#[no_mangle]
-pub fn fake_main() {
-    unsafe {
-        asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
-        asm!("la t0, rust_main");
-        asm!("add t0, t0, {}", in(reg) VIRT_ADDR_OFFSET);
-        asm!("jalr zero, 0(t0)");
-    }
-}
+// #[no_mangle]
+// pub fn fake_main() {
+//     unsafe {
+//         asm!("add sp, sp, {}", in(reg) VIRT_ADDR_OFFSET);
+//         asm!("la t0, rust_main");
+//         asm!("add t0, t0, {}", in(reg) VIRT_ADDR_OFFSET);
+//         asm!("jalr zero, 0(t0)");
+//     }
+// }
 
 // static FIRST_HART: AtomicBool = AtomicBool::new(true);
 // static INIT_FINISHED: AtomicBool = AtomicBool::new(false);

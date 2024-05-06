@@ -276,6 +276,7 @@ name = "nix"
 version = "0.1.0"
 dependencies = [
  "bitflags 2.5.0",
+ "config",
 ]
 
 [[package]]

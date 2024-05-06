@@ -6,6 +6,6 @@ edition = "2021"
 [dependencies]
 
 #Local crates
-
+config = {path = "../config"}
 #External crates
 bitflags = "2.0.0"

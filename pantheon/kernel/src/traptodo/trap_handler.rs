@@ -4,7 +4,7 @@ use riscv::register::{
     mcause::{Exception, Interrupt, Trap},
     sepc, stval,
 };
-use utlis::interrupt::check_timer_interrupt_pending;
+use utlis::riscv::check_timer_interrupt_pending;
 
 pub trait TrapHandler {
     fn user_trap_handler(&self);

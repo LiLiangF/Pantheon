@@ -3,11 +3,16 @@ use core::{borrow::BorrowMut, mem::size_of};
 
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
-use kmem::{address::VirtAddr, frame_allocator_init, kvmm::acquire_kvmm, page_table::PageTable};
+use kmem::{address::VirtAddr, frame_allocator_init, page_table::PageTable};
 use log::{debug, info};
 use riscv::register::satp;
+use utlis::riscv::allow_access_user_memory;
 
-use crate::task::processor::{get_current_processor, CPU_MANAGER};
+use self::kvmm::acquire_kvmm;
+use crate::task::processor::get_current_processor;
+
+pub mod kvmm;
+pub mod memory_set;
 
 extern "C" {
     fn stext();
@@ -18,14 +23,11 @@ extern "C" {
     fn edata();
 }
 /// 内存管理子系统的初始化
-pub fn mm_init() {
+pub fn init() {
     init_heap();
     frame_allocator_init();
     refresh_tlb();
     get_current_processor().init_local_ctx();
-}
-
-pub fn mm_test() {
     remap_test();
     heap_test();
 }
@@ -40,7 +42,6 @@ pub fn refresh_tlb() {
 /// 针对应用的字符串中字符的用户态虚拟地址，查页表，找到对应的内核虚拟地址，
 /// 逐字节地构造字符串，直到发现一个 \0 为止
 pub fn translated_str(ptr: *const u8) -> String {
-    // let _sum_guard = SumGuard::new();
     let mut ptr = ptr as usize;
     let mut string = String::new();
     loop {

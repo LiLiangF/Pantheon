@@ -59,7 +59,7 @@ impl SigActionKernel {
 
 impl SigHandlerManager {
     pub fn new() -> Self {
-        let mut sigactions: [SigActionKernel; SIG_NUM] =
+        let sigactions: [SigActionKernel; SIG_NUM] =
             core::array::from_fn(|_| SigActionKernel::new(false));
         Self { sigactions }
     }
@@ -144,7 +144,7 @@ pub fn handle_signal(signo: usize, sig_action: SigActionKernel) {
     } else {
         // Just in kernel mode
         // TODO: change to async
-        let handler: fn(usize) = unsafe {
+        let _handler: fn(usize) = unsafe {
             core::mem::transmute::<*const (), fn(usize)>(
                 sig_action.sig_action.sa_handler as *const (),
             )

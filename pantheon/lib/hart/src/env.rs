@@ -1,6 +1,3 @@
-use alloc::sync::Arc;
-use core::cell::SyncUnsafeCell;
-
 use riscv::register::sstatus;
 use utlis::riscv::{allow_access_user_memory, interrupt_disable};
 

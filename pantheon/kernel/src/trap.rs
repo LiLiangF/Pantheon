@@ -5,7 +5,7 @@ use core::arch::global_asm;
 use log::{debug, error};
 use riscv::register::{
     mtvec::TrapMode,
-    scause::{self, Trap},
+    scause::{self},
     sie, stval, stvec,
 };
 use trap::ctx::TrapContext;
@@ -39,10 +39,10 @@ fn set_user_trap_entry() {
     unsafe { stvec::write(user_trapvec as usize, TrapMode::Direct) }
 }
 
-/// 使能 S 特权级时钟中断
-pub fn enable_stimer_interrupt() {
-    unsafe { sie::set_stimer() }
-}
+// /// 使能 S 特权级时钟中断
+// pub fn enable_stimer_interrupt() {
+//     unsafe { sie::set_stimer() }
+// }
 
 #[no_mangle]
 /// Back to user mode.
@@ -60,11 +60,11 @@ pub fn trap_return(trap_context: &mut TrapContext) {
     }
 }
 
-/// 是否是由于时间片耗尽导致的 trap
-fn is_time_intr_trap() -> bool {
-    let scause: scause::Scause = scause::read();
-    scause.cause() == Trap::Interrupt(scause::Interrupt::SupervisorTimer)
-}
+// /// 是否是由于时间片耗尽导致的 trap
+// fn is_time_intr_trap() -> bool {
+//     let scause: scause::Scause = scause::read();
+//     scause.cause() == Trap::Interrupt(scause::Interrupt::SupervisorTimer)
+// }
 
 /// 内核态 trap 发生时的处理函数
 #[no_mangle]

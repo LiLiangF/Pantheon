@@ -70,7 +70,6 @@ pub struct InodeMeta {
 }
 impl InodeMeta {
     pub fn new(path: AbsolutePath, file: Arc<VirtFile>) -> Self {
-        let available = true;
         Self {
             path,
             time_info: Mutex::new(InodeTime::empty()),
@@ -124,9 +123,9 @@ use kpath::AbsolutePath;
 use log::info;
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{Lazy, Mutex, RwLock};
-use virtio::BLOCK_DEVICE;
 
 use super::{fat32::Fat32File, page_cache::PageCache, FileMeta};
+use crate::drivers::BLOCK_DEVICE;
 #[cfg(feature = "inode-drop")]
 use crate::fs::DataState;
 //#[cfg(feature = "inode-drop")]

@@ -9,20 +9,19 @@ use core::fmt::Debug;
 use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use file::file::File;
 use kmem::{
-    address::{PhysPageNum, VirtAddr, VirtPageNum},
-    memory_set::{LoadedELF, MemorySet},
+    address::{VirtAddr, VirtPageNum},
     mmap::MmapManager,
-    page_table::PageTableEntry,
 };
 use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
-use nix::{AuxEntry, MmapFlags, MmapProts, SigInfo, AT_EXECFN, AT_NULL, AT_RANDOM};
+use nix::{AuxEntry, MmapFlags, MmapProts, AT_EXECFN, AT_NULL, AT_RANDOM};
 use task::{
     id::IdAllocator,
     pid::{pid_alloc, PidHandle},
 };
 use trap::ctx::TrapContext;
+use utlis::riscv::allow_access_user_memory;
 
 use super::thread::{tid::TidHandle, Thread};
 use crate::{
@@ -30,6 +29,7 @@ use crate::{
         fat32::Fat32File,
         stdio::{Stdin, Stdout},
     },
+    kmm::memory_set::{LoadedELF, MemorySet},
     signal::{SigHandlerManager, SignalQueue},
     task::{
         processor::{get_current_processor, take_current_task, take_current_thread, SumGuard},
@@ -152,25 +152,25 @@ impl TaskControlBlockInner {
         }
     }
 
-    pub fn send_signal(&mut self, sinfo: SigInfo) {
-        self.signals.sig_queue.push_back(sinfo);
-    }
+    // pub fn send_signal(&mut self, sinfo: SigInfo) {
+    //     self.signals.sig_queue.push_back(sinfo);
+    // }
 
     pub fn get_work_path(&self) -> AbsolutePath {
         self.current_path.clone()
     }
 
-    pub fn enquire_pte_via_vpn(&self, vpn: VirtPageNum) -> Option<PageTableEntry> {
-        self.memory_set.translate(vpn)
-    }
+    // pub fn enquire_pte_via_vpn(&self, vpn: VirtPageNum) -> Option<PageTableEntry>
+    // {     self.memory_set.translate(vpn)
+    // }
 
-    pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) -> isize {
-        self.memory_set.cow_alloc(vpn, former_ppn)
-    }
+    // pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) ->
+    // isize {     self.memory_set.cow_alloc(vpn, former_ppn)
+    // }
 
-    pub fn lazy_alloc_heap(&mut self, vpn: VirtPageNum) -> isize {
-        self.memory_set.lazy_alloc_heap(vpn)
-    }
+    // pub fn lazy_alloc_heap(&mut self, vpn: VirtPageNum) -> isize {
+    //     self.memory_set.lazy_alloc_heap(vpn)
+    // }
     /// 查找进程号为pid的子进程是否已经退出。当pid为-1时，
     /// 任意子进程退出都将返回子进程的pid号。
     pub fn check_child(&self, pid: isize) -> Option<usize> {
@@ -280,7 +280,7 @@ impl TaskControlBlock {
         main_thread_inner.user_stack_bottom = user_sp - USER_STACK_SIZE;
 
         let mut user_sp = user_sp;
-        let _sum_guard = SumGuard::new();
+        allow_access_user_memory();
 
         // argv is a vector of each arg's addr
         let mut argv = vec![0; args.len()];
@@ -470,7 +470,7 @@ impl TaskControlBlock {
     fn clone_thread(self: &Arc<Self>, stack: usize) -> usize {
         // Note that the user mode code will put the `func` and `arg` in
         // 0(stack) and 8(stack)
-        let _sum_guard = SumGuard::new();
+        allow_access_user_memory();
         let entry_point = unsafe { *(stack as *const usize) };
         let arg = unsafe {
             let arg_addr = stack + 8;
@@ -619,17 +619,17 @@ impl TaskControlBlock {
 
         let mut inner = self.lock();
         let fd_table = inner.fd_table.clone();
-        let token = inner.get_user_token();
+        // let token = inner.get_user_token();
 
         let mut start_va = VirtAddr::from(0);
-        let mut end_va = VirtAddr::from(0);
+        // let mut end_va = VirtAddr::from(0);
         // "prot<<1" 右移一位以符合 MapPermission 的权限定义
         // "1<<4" 增加 MapPermission::U 权限
-        let map_flags = (((prot.bits() & 0b111) << 1) + (1 << 4)) as u16;
+        // let map_flags = (((prot.bits() & 0b111) << 1) + (1 << 4)) as u16;
 
         if addr == 0 {
             start_va = inner.mmap_manager.get_mmap_top();
-            end_va = VirtAddr::from(start_va.0 + length);
+            // end_va = VirtAddr::from(start_va.0 + length);
         }
 
         let file = if flags.contains(MmapFlags::MAP_ANONYMOUS) {

@@ -28,3 +28,5 @@ pub const IN_PAGE_OFFSET: usize = 0xc;
 
 pub const MMAP_BASE: usize = 0x100000;
 pub const MMAP_END: usize = 0x180000; // mmap 区大小为 128 MiB
+
+pub const SHM_BASE: usize = 0x200000;

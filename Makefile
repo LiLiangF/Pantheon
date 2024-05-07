@@ -14,7 +14,7 @@ KERNEL_BIN := $(KERNEL_ELF).bin
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
-.PHONY: all build run debug test clean
+.PHONY: all build run debug clean
 
 build: 
 	mkdir -p .cargo
@@ -34,6 +34,9 @@ ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
 
+sbi-qemu:
+	@cp $(SBI) sbi-qemu
+
 run: build 
 	qemu-system-riscv64 $(QFLAGS)
 
@@ -43,12 +46,9 @@ debug-server: build
 debug-client:
 	@riscv64-unknown-elf-gdb -ex 'file $(KERNEL_BIN)' -ex 'set arch riscv:rv64' -ex 'target remote localhost:1234'
 
-# test:
-# ifeq ($(MODE),debug)
-# 	cargo test --all-targets --features test
-# else
-# 	cargo bench --all-targets --features test
-# endif
-
 clean:
+	@rm -f kernel-qemu
+	@rm -f sbi-qemu
 	cargo clean
+
+all: sbi-qemu run

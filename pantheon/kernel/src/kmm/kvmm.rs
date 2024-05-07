@@ -1,0 +1,141 @@
+use config::{MMIO, VIRT_ADDR_END, VIRT_ADDR_OFFSET};
+use kmem::{
+    permission::{MapPermission, MapType},
+    vm_area::{VmArea, VmAreaType},
+};
+use ksync::mutex::{KernelLockAction, SpinMutex};
+use log::info;
+use spin::Lazy;
+
+use crate::kmm::memory_set::MemorySet;
+
+extern "C" {
+    fn stext();
+    fn strampoline();
+    fn etrampoline();
+    fn etext();
+    fn srodata();
+    fn erodata();
+    fn sdata();
+    fn edata();
+    fn skstack0();
+    fn ekstack0();
+    fn sbss();
+    fn ebss();
+    fn ekernel();
+}
+
+// lazy_static! {
+//     /// Kernel's virtual memory memory set.
+//     static ref KERNEL_VMM: Arc<Mutex<MemorySet>> = Arc::new(Mutex::new({
+//         let mut memory_set = MemorySet::new_bare();
+//         memory_set.map_trampoline();
+//         macro_rules! insert_kernel_vm_areas {
+//             ($kvmm:ident,$($start:expr, $end:expr, $permission:expr,
+// $file:expr, $page_offset:expr)*) => {                 $(
+//                     $kvmm.insert(
+//                         VmArea::new(
+//                             ($start as usize).into(),
+//                             ($end as usize).into(),
+//                             MapType::Identical,
+//                             VmAreaType::KernelSpace,
+//                             $permission,
+//                             $file,
+//                             $page_offset,
+//                         ),
+//                         None
+//                     );
+//                 )*
+//             };
+//         }
+//         insert_kernel_vm_areas! { memory_set,
+//             stext,   etext,    MapPermission::R | MapPermission::X, None, 0
+//             srodata, erodata,  MapPermission::R, None, 0
+//             sdata,   edata,    MapPermission::R | MapPermission::W, None, 0
+//             sbss,    ebss,     MapPermission::R | MapPermission::W, None, 0
+//             ekernel, PHYSICAL_MEM_END,
+//                 MapPermission::R | MapPermission::W, None, 0
+//         }
+
+//         // For MMIO(Memory mapped IO).
+//         for &pair in MMIO {
+//             insert_kernel_vm_areas!(memory_set,
+//                 pair.0, pair.0+pair.1, MapPermission::R | MapPermission::W,
+// None, 0);         }
+
+//         memory_set
+//     }));
+// }
+
+static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
+    let mut memory_set = MemorySet::new_bare();
+    macro_rules! insert_kernel_vm_areas {
+        ($kvmm:ident,$($start:expr, $end:expr, $permission:expr, $file:expr, $page_offset:expr)*) => {
+            $(
+                $kvmm.insert(
+                    VmArea::new(
+                        ($start as usize).into(),
+                        ($end as usize).into(),
+                        MapType::Direct,
+                        VmAreaType::KernelSpace,
+                        $permission,
+                        $file,
+                        $page_offset,
+                    ),
+                    None
+                );
+            )*
+        };
+    }
+    insert_kernel_vm_areas! { memory_set,
+        stext,   etext,    MapPermission::R | MapPermission::X, None, 0
+        srodata, erodata,  MapPermission::R, None, 0
+        sdata,   edata,    MapPermission::R | MapPermission::W, None, 0
+        sbss,    ebss,     MapPermission::R | MapPermission::W, None, 0
+        ekernel, VIRT_ADDR_END,
+            MapPermission::R | MapPermission::W, None, 0
+    }
+    info!(
+        "[kernel].text [{:#x}, {:#x}) [{:#x}, {:#x})",
+        stext as usize, strampoline as usize, etrampoline as usize, etext as usize
+    );
+    info!(
+        "[kernel].text.trampoline [{:#x}, {:#x})",
+        strampoline as usize, etrampoline as usize,
+    );
+    info!(
+        "[kernel].rodata [{:#x}, {:#x})",
+        srodata as usize, erodata as usize
+    );
+    info!(
+        "[kernel].data [{:#x}, {:#x})",
+        sdata as usize, edata as usize
+    );
+    info!(
+        "[kernel].stack [{:#x}, {:#x})",
+        skstack0 as usize, ekstack0 as usize
+    );
+    info!("[kernel].bss [{:#x}, {:#x})", sbss as usize, ebss as usize);
+    info!(
+        "[kernel]physical mem [{:#x}, {:#x})",
+        ekernel as usize, VIRT_ADDR_END as usize
+    );
+
+    // For MMIO(Memory mapped IO).
+    for &pair in MMIO {
+        insert_kernel_vm_areas!(
+            memory_set,
+            pair.0 + VIRT_ADDR_OFFSET,
+            pair.0 + pair.1 + VIRT_ADDR_OFFSET,
+            MapPermission::R | MapPermission::W,
+            None,
+            0
+        );
+    }
+
+    SpinMutex::new(memory_set)
+});
+
+pub fn acquire_kvmm<'a>() -> kernel_sync::spin::SpinMutexGuard<'a, MemorySet, KernelLockAction> {
+    KERNEL_VMM.lock()
+}

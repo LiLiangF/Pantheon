@@ -1,3 +1,5 @@
+use core::arch::asm;
+
 use config::{KSTACK_SIZ, NCPU, VIRT_ADDR_OFFSET, VIRT_ADDR_START};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
 
@@ -5,9 +7,7 @@ use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
 #[no_mangle]
 #[link_section = ".text.entry"]
 unsafe extern "C" fn _entry() -> ! {
-    core::arch::asm!(
-        // 1. 设置栈信息
-        "
+    asm!("
             mv      tp ,a0
             li      t0, {stack_size}
             la      sp, {boot_stack}
@@ -15,18 +15,14 @@ unsafe extern "C" fn _entry() -> ! {
 
             li      s0, {virt_addr_offset}
             or      sp, sp, s0
-        ",
-        // 2. 开启分页模式
-        "
+        
             la      t0, {page_table}
             srli    t0, t0, 12
             li      t1, 8 << 60
             or      t0, t0, t1
             csrw    satp, t0
             sfence.vma
-        ",
-        // 3. 跳到 rust_main 函数
-        "
+        
             la      t0, rust_main
             or      t0, t0, s0
             jalr    t0           

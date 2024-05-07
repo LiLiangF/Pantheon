@@ -44,15 +44,12 @@ where
 }
 
 /// Return the number of the tasks executed
-pub fn run_until_idle() -> usize {
-    let mut n = 0;
+pub fn run() {
     loop {
         if let Some(task) = EXECUTOR.fetch() {
             task.run();
-            n += 1;
         } else {
             break;
         }
     }
-    n
 }

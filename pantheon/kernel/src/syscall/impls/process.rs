@@ -5,7 +5,10 @@ use alloc::{string::String, vec::Vec};
 use klog::sbi::shutdown;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::errno::{Errno, Result};
+use utlis::{
+    errno::{Errno, Result},
+    riscv::allow_access_user_memory,
+};
 
 use crate::{
     fs::fat32::open,
@@ -108,7 +111,7 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
     );
-    let _sum_guard = SumGuard::new();
+    allow_access_user_memory();
     let task = take_current_task();
     let inner = task.lock();
     let mut args_vec: Vec<String> = Vec::new();
@@ -221,7 +224,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 let task: &alloc::sync::Arc<crate::task::tcb::TaskControlBlock> =
                     take_current_task();
                 task.check_lazy(exit_status_addr.into());
-                let _sum_guard = SumGuard::new();
+                allow_access_user_memory();
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr

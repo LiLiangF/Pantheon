@@ -180,7 +180,7 @@ pub fn list_apps(path: AbsolutePath) {
 pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<Arc<Fat32File>> {
     #[cfg(feature = "time-tracer")]
     time_trace!("open");
-    let (readable, writable) = flags.read_write();
+    let (_readable, _writable) = flags.read_write();
     let mut pathv = path.as_vec_str();
     info!("START OPEN FILE");
     #[cfg(not(feature = "no-page-cache"))]
@@ -192,7 +192,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
         match res {
             Ok(file) => {
                 info!("Creat FILE");
-                let name = if let Some(name_) = pathv.pop() {
+                let _name: String = if let Some(name_) = pathv.pop() {
                     name_.to_string()
                 } else {
                     "/".to_string()
@@ -692,7 +692,6 @@ impl File for Fat32File {
                 let offset = self.offset();
                 let write_size = file.write_at(offset, buf);
                 assert_eq!(write_size, buf.len());
-                drop(offset);
                 self.add_offset(write_size);
                 total_write_size += write_size;
             }

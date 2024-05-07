@@ -1,7 +1,7 @@
 use kmem::translated_bytes_buffer;
 use nix::{tms, TimeVal, Utsname};
 use time_tracer::{get_time_ms, get_timeval};
-use utlis::{errno::Result, user_buffer::UserBuffer};
+use utlis::{errno::Result, riscv::allow_access_user_memory, user_buffer::UserBuffer};
 
 use crate::task::{
     processor::{current_user_token, SumGuard},
@@ -118,7 +118,7 @@ pub fn sys_gettimeofday(buf: *const u8) -> Result {
 /// ```
 pub async fn sys_nanosleep(buf: usize) -> Result {
     let sleep_len = {
-        let _sum_guard = SumGuard::new();
+        allow_access_user_memory();
         let buf = buf as *const TimeVal;
         let len_timeval = unsafe { &(*buf) };
         len_timeval.sec * 1000 + len_timeval.usec / 1000000

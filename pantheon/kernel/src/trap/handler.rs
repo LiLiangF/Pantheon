@@ -64,15 +64,6 @@ pub async fn user_trap_handler() {
                 scause.cause(),
                 stval as usize,
             );
-            // let is_load: bool;
-            // if scause.cause() == Trap::Exception(Exception::LoadFault)
-            //     || scause.cause() == Trap::Exception(Exception::LoadPageFault)
-            // {
-            //     is_load = true;
-            // } else {
-            //     is_load = false;
-            // }
-
             let va: VirtAddr = (stval as usize).into();
             let task = take_current_task();
 

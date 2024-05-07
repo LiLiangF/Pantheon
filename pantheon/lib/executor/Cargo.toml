@@ -10,5 +10,6 @@ version = "0.1.0"
 # Local crates
 ksync  = {path = "../ksync" }
 # External crates
+log = "0"
 async-task = {version = "4", default-features = false}
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }

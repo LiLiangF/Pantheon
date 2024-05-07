@@ -22,7 +22,6 @@ task   = {path = "../lib/task"}
 kpath  = {path = "../lib/kpath" }
 ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
-virtio = {path = "../drivers/virtio"}
 executor = {path = "../lib/executor"}
 time_tracer = {path = "../lib/time_tracer" }
 
@@ -31,6 +30,8 @@ log  = "0"
 spin = "0"
 riscv = "0"
 bitflags = "1.2.1"
+xmas-elf = "0.9.0"
+virtio-drivers = "0.6.0"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
 

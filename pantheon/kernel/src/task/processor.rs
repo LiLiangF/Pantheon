@@ -6,7 +6,7 @@ use core::{
 
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
-use kmem::{kvmm::acquire_kvmm, page_table::PageTable};
+use kmem::page_table::PageTable;
 use log::{debug, info};
 use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
@@ -35,13 +35,13 @@ impl Processor {
         }
     }
 
-    pub fn set_id(&mut self, id: usize) {
-        self.id = id;
-    }
+    // pub fn set_id(&mut self, id: usize) {
+    //     self.id = id;
+    // }
 
-    pub fn get_id(&self) -> usize {
-        self.id
-    }
+    // pub fn get_id(&self) -> usize {
+    //     self.id
+    // }
 
     pub fn set_stack(&mut self, kstack: usize) {
         self.kstack_bottom = kstack;
@@ -142,7 +142,7 @@ pub fn init(hart_id: usize) {
     unsafe {
         asm!("mv {}, sp", out(reg) sp);
     }
-    info!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
+    println!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
     hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
     unsafe {
         sstatus::set_fs(FS::Initial);

@@ -18,6 +18,7 @@ extern crate hart;
 #[macro_use]
 extern crate alloc;
 
+pub mod drivers;
 mod entry;
 pub mod fs;
 pub mod ipc;
@@ -27,20 +28,18 @@ mod signal;
 pub mod syscall;
 mod task;
 mod trap;
+// mod traptodo;
 
-use core::{
-    arch::{asm, global_asm},
-    sync::atomic::{AtomicBool, Ordering},
-};
+use core::sync::atomic::{AtomicBool, Ordering};
 
-use config::VIRT_ADDR_OFFSET;
 use klog::logging_init;
 use log::info;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
+use utlis::riscv::enable_stimer_interrupt;
 
 use crate::{
-    kmm::{init_bss, mm_init, mm_test},
+    kmm::init_bss,
     task::{processor, thread::spawn_kernel_thread},
 };
 
@@ -83,8 +82,7 @@ pub fn rust_main() {
     println!("{}", BANNER);
     println!("[kernel] ------- Hello  world! -------");
     println!("[kernel] -------- Boot hart {} -------- ", hartid!());
-    mm_init();
-    mm_test();
+    kmm::init();
     processor::init(hartid!());
     fs::init();
     trap::init();
@@ -92,11 +90,11 @@ pub fn rust_main() {
         task::add_initproc();
     });
     BOOTED.store(true, Ordering::SeqCst);
-    trap::enable_stimer_interrupt();
+    enable_stimer_interrupt();
     set_next_trigger();
     info!("run task");
     loop {
-        executor::run_until_idle();
+        executor::run();
     }
 }
 

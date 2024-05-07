@@ -1,6 +1,6 @@
 //! 文件相关的系统调用
 
-use alloc::{borrow::ToOwned, sync::Arc, vec::Vec};
+use alloc::{sync::Arc, vec::Vec};
 use core::mem::size_of;
 
 use file::file::File;
@@ -9,6 +9,7 @@ use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
     errno::{Errno, Result},
+    riscv::allow_access_user_memory,
     user_buffer::UserBuffer,
 };
 
@@ -54,15 +55,18 @@ pub fn sys_getcwd(buf: *mut u8, size: usize) -> Result {
     if buf as usize != 0 && size == 0 {
         return_errno!(Errno::EINVAL, "buf is not NULL but size is zero");
     }
-    let token = current_user_token();
-    let task = take_current_task();
-    let inner = task.lock();
-    let buf_vec = translated_bytes_buffer(token, buf, size);
-    let mut userbuf = UserBuffer::wrap(buf_vec);
+    // let token = current_user_token();
+    // let buf_vec = translated_bytes_buffer(token, buf, size);
+    // let mut userbuf = UserBuffer::wrap(buf_vec);
+    // userbuf.write(cwd_str);
+    // userbuf.write_at(cwd_str.len(), &[0]); // 添加字符串末尾的\0
+    let inner = take_current_task().lock();
     let cwd = inner.current_path.clone().to_string();
     let cwd_str = cwd.as_bytes();
-    userbuf.write(cwd_str);
-    userbuf.write_at(cwd_str.len(), &[0]); // 添加字符串末尾的\0
+    let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, size) };
+    userbuf.fill(0 as u8);
+    let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, cwd.len()) };
+    userbuf.copy_from_slice(cwd_str);
     Ok(buf as isize)
 }
 
@@ -98,7 +102,7 @@ pub fn sys_pipe2(pipe: *mut i32, _flag: usize) -> Result {
     let write_fd = inner.alloc_fd();
     inner.fd_table[write_fd] = Some(pipe_write);
 
-    let _sum_guard: SumGuard = SumGuard::new();
+    allow_access_user_memory();
     let buf = unsafe { core::slice::from_raw_parts_mut(pipe, 2 * core::mem::size_of::<i32>()) };
     buf[0] = read_fd as i32;
     buf[1] = write_fd as i32;
@@ -660,7 +664,7 @@ pub fn sys_mount(
     dir: *const u8,
     fstype: *const u8,
     flags: usize,
-    data: *const u8,
+    _data: *const u8,
 ) -> Result {
     let special = translated_str(special);
     let dir = translated_str(dir);

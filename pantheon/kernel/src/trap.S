@@ -12,15 +12,19 @@
 .macro STORE_X n
     sd x\n, \n*8(sp)
 .endm
+
 .macro LOAD_X n
     ld x\n, \n*8(sp)
 .endm
-.macro STORE_S n,m
-    sd s\n, \m*8(sp)
+
+.macro STORE_S n, offset
+    sd s\n, \offset*8(sp)
 .endm
-.macro LOAD_S n,m
-    ld s\n, \m*8(sp)
+
+.macro LOAD_S n, offset
+    ld s\n, \offset*8(sp)
 .endm
+
 .section .text.trampoline
 .globl user_trapvec
 .globl user_trapret
@@ -53,18 +57,25 @@ user_trapvec:
 	#move to kernel_sp
 	ld ra, 35*8(sp)
 	# load callee-saved regs
-	ld s0, 36*8(sp)
-    ld s1, 37*8(sp)
-    ld s2, 38*8(sp)
-    ld s3, 39*8(sp)
-    ld s4, 40*8(sp)
-    ld s5, 41*8(sp)
-    ld s6, 42*8(sp)
-    ld s7, 43*8(sp)
-    ld s8, 44*8(sp)
-    ld s9, 45*8(sp)
-    ld s10, 46*8(sp)
-    ld s11, 47*8(sp)
+	# ld s0, 36*8(sp)
+    # ld s1, 37*8(sp)
+    # ld s2, 38*8(sp)
+    # ld s3, 39*8(sp)
+    # ld s4, 40*8(sp)
+    # ld s5, 41*8(sp)
+    # ld s6, 42*8(sp)
+    # ld s7, 43*8(sp)
+    # ld s8, 44*8(sp)
+    # ld s9, 45*8(sp)
+    # ld s10, 46*8(sp)
+    # ld s11, 47*8(sp)
+    .set n, 0
+    .set offset, 36
+	.rept 12
+		LOAD_S %n offset
+		.set n, n+1
+        .set offset, offset+1
+	.endr
 	# load kernel fp
     ld fp, 48*8(sp)
     ld tp, 49*8(sp)
@@ -91,6 +102,13 @@ user_trapret:
     sd s9, 45*8(a0)
     sd s10, 46*8(a0)
     sd s11, 47*8(a0)
+    # .set n, 0
+    # .set offset, 36
+	# .rept 12
+	# 	STORE_S %n offset
+	# 	.set n, n+1
+    #     .set offset, offset+1
+	# .endr
 	sd fp, 48*8(a0)
     sd tp, 49*8(a0)
 	# 将 a0 的值转存到 sp，是为了使用宏

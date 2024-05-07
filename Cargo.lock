@@ -108,6 +108,7 @@ dependencies = [
  "async-task",
  "ksync",
  "lazy_static",
+ "log",
 ]
 
 [[package]]
@@ -310,7 +311,8 @@ dependencies = [
  "time_tracer",
  "trap",
  "utlis",
- "virtio",
+ "virtio-drivers",
+ "xmas-elf",
 ]
 
 [[package]]

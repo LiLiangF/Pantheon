@@ -1,4 +1,5 @@
 use log::debug;
+use utlis::riscv::allow_access_user_memory;
 
 use crate::task::processor::SumGuard;
 
@@ -14,7 +15,7 @@ pub struct TidAddress {
 impl Drop for TidAddress {
     fn drop(&mut self) {
         debug!("Drop tid address {:#x}", self.addr);
-        let _sum_guard = SumGuard::new();
+        allow_access_user_memory();
         unsafe {
             *(self.addr as *mut usize) = 0;
         }

@@ -1,5 +1,5 @@
 use alloc::{slice, string::String};
-use core::{borrow::BorrowMut, mem::size_of};
+use core::mem::size_of;
 
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};

@@ -37,7 +37,7 @@ endif
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
-run: build 
+run: all 
 	qemu-system-riscv64 $(QFLAGS)
 
 debug-server: build
@@ -51,4 +51,5 @@ clean:
 	@rm -f sbi-qemu
 	cargo clean
 
-all: sbi-qemu run
+all: sbi-qemu build
+	@cp $(KERNEL_BIN) kernel-qemu

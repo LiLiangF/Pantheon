@@ -10,7 +10,7 @@ use riscv::register::{
 };
 use trap::ctx::TrapContext;
 
-use crate::signal::check_signal_for_current_process;
+use crate::ipc::signal::check_signal_for_current_process;
 
 global_asm!(include_str!("trap.S"));
 

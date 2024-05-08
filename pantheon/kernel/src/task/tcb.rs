@@ -29,8 +29,8 @@ use crate::{
         fat32::Fat32File,
         stdio::{Stdin, Stdout},
     },
+    ipc::signal::{SigHandlerManager, SignalQueue},
     kmm::memory_set::{LoadedELF, MemorySet},
-    signal::{SigHandlerManager, SignalQueue},
     task::{
         processor::{get_current_processor, take_current_task, take_current_thread, SumGuard},
         thread::{exit::terminate_all_threads_except_main, spawn_thread},

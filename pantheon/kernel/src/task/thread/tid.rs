@@ -1,8 +1,6 @@
 use log::debug;
 use utlis::riscv::allow_access_user_memory;
 
-use crate::task::processor::SumGuard;
-
 /// Thread id
 pub struct TidHandle(pub usize);
 

@@ -13,7 +13,7 @@ use time_tracer::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{
-    signal::current_add_signal,
+    ipc::signal::current_add_signal,
     syscall::syscall,
     task::{
         processor::{take_current_task, take_current_trap_cx},

@@ -10,7 +10,7 @@ use self::{
     tid::{TidAddress, TidHandle},
 };
 use super::tcb::TaskControlBlock;
-use crate::signal::SignalContext;
+use crate::ipc::signal::SignalContext;
 
 pub mod exit;
 pub mod ops;

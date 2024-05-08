@@ -4,8 +4,6 @@ use file::file::{File, FileRet};
 use klog::sbi::console_getchar;
 use utlis::{riscv::allow_access_user_memory, user_buffer::UserBuffer};
 
-use crate::task::processor::SumGuard;
-
 pub struct Stdin;
 
 impl File for Stdin {

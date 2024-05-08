@@ -24,7 +24,6 @@ pub mod fs;
 pub mod ipc;
 pub mod kmm;
 mod panic;
-mod signal;
 pub mod syscall;
 mod task;
 mod trap;

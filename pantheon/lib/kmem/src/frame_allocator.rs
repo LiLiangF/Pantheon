@@ -1,7 +1,7 @@
 use alloc::{collections::BTreeMap, vec::Vec};
 use core::fmt::{self, Debug, Formatter};
 
-use config::{VIRT_ADDR_END, VIRT_ADDR_OFFSET};
+use config::{PAGE_SIZE, VIRT_ADDR_END, VIRT_ADDR_OFFSET};
 use ksync::mutex::SpinMutex;
 use log::info;
 
@@ -61,6 +61,8 @@ trait FrameAllocator {
     fn enquire_ref(&self, ppn: PhysPageNum) -> usize;
 
     fn usage(&self) -> (usize, usize, usize, usize);
+
+    fn alloc_seq_pages(&mut self, pages_num: usize, align: usize) -> Option<usize>;
 }
 
 /// 栈式物理页帧管理器
@@ -155,6 +157,30 @@ impl FrameAllocator for StackFrameAllocator {
         let ref_times = self.refcounter.get(&ppn).unwrap();
         (*ref_times).clone() as usize
     }
+    fn alloc_seq_pages(&mut self, pages_num: usize, align: usize) -> Option<usize> {
+        assert_eq!(align, 0x1000);
+        // self.alloc_pages_inner(pages)?;
+        // self.current += 1;
+        // self.refcounter.insert(self.current - 1, 0);
+        // Some((self.current).into());
+
+        if (self.current + pages_num > self.end) {
+            return None;
+        }
+        let res = self.current + pages_num;
+        for i in self.current..res - 1 {
+            self.refcounter.insert(i, 0);
+        }
+
+        // clear pages
+        let page_addr = PhysAddr::from(PhysPageNum((self.current))).0 + VIRT_ADDR_OFFSET;
+        info!("alloc_seq_pages: {:#x},page_num:{:?}", page_addr, pages_num);
+        unsafe {
+            core::ptr::write_bytes(page_addr as *mut u8, 0, 0x1000 * pages_num);
+        }
+        self.current = res;
+        Some(page_addr)
+    }
 }
 
 /// 物理页帧管理器实例类型
@@ -200,4 +226,15 @@ pub fn frame_add_ref(ppn: PhysPageNum) {
 
 pub fn enquire_refcount(ppn: PhysPageNum) -> usize {
     FRAME_ALLOCATOR.lock().enquire_ref(ppn)
+}
+
+#[no_mangle]
+pub fn alloc_sequential_frames(num: usize) -> *mut u8 {
+    // assert_eq!(num.next_power_of_two(), num);
+    let start_addr = FRAME_ALLOCATOR
+        .lock()
+        .alloc_seq_pages(num, PAGE_SIZE)
+        .expect("alloc frame failed");
+    info!("alloc frame: {:#x}", start_addr);
+    start_addr as *mut u8
 }

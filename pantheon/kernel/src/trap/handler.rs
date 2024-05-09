@@ -3,7 +3,7 @@
 //! 根据 trap 发生的原因进行分发处理
 
 use kmem::address::VirtAddr;
-use log::{debug, info};
+use log::{debug, error, info};
 use nix::Signal;
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
@@ -20,6 +20,22 @@ use crate::{
         thread::{exit::exit_and_terminate_all_threads, ops::yield_now},
     },
 };
+
+/// 内核态 trap 发生时的处理函数
+#[no_mangle]
+pub fn kernel_trap_handler() {
+    error!(
+        "[kernel] {:?}(scause:{}) in application, bad addr = {:#x}",
+        scause::read().cause(),
+        scause::read().bits(),
+        stval::read(),
+    );
+    panic!(
+        "a trap {:?} from kernel! stval {:#x}",
+        scause::read().cause(),
+        stval::read(),
+    );
+}
 
 /// 用户态 trap 发生时的处理函数
 #[no_mangle]

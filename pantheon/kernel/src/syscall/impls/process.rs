@@ -5,10 +5,7 @@ use alloc::{string::String, vec::Vec};
 use klog::sbi::shutdown;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::{
-    errno::{Errno, Result},
-    riscv::allow_access_user_memory,
-};
+use utlis::errno::{Errno, Result};
 
 use crate::{
     fs::fat32::open,
@@ -17,7 +14,6 @@ use crate::{
     task::{
         processor::{
             get_current_processor, take_current_task, take_current_thread, take_current_trap_cx,
-            SumGuard,
         },
         thread::{exit::terminate_given_thread, ops::yield_now},
     },
@@ -111,7 +107,6 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
     );
-    allow_access_user_memory();
     let task = take_current_task();
     let inner = task.lock();
     let mut args_vec: Vec<String> = Vec::new();
@@ -192,14 +187,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
 
-            let idx = proc
-                .children
-                .iter()
-                .enumerate()
-                .find(|(_, p)| {
-                    p.lock().is_zombie() && (pid as isize == -1 || pid as usize == p.get_pid())
-                })
-                .map(|(idx, _)| idx);
+            let idx = proc.check_child(pid);
             if let Some(idx) = idx {
                 let child = proc.children.remove(idx);
 
@@ -224,7 +212,6 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 let task: &alloc::sync::Arc<crate::task::tcb::TaskControlBlock> =
                     take_current_task();
                 task.check_lazy(exit_status_addr.into());
-                allow_access_user_memory();
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr
@@ -282,7 +269,7 @@ pub fn sys_exit(exit_code: i8) -> Result {
 pub fn sys_getppid() -> Result {
     let current_task = take_current_task();
 
-    let parent_process = current_task.inner_handler(move |proc| proc.parent.clone());
+    let parent_process = current_task.lock().parent.clone();
     Ok(parent_process.unwrap().upgrade().unwrap().get_pid() as isize)
 }
 

@@ -75,7 +75,7 @@ pub fn activate_paging_mode(root_ppn: usize) {
 }
 
 /// Permit Supervisor User Memory access
-pub fn allow_access_user_memory() {
+pub fn enable_visit_user_memory() {
     unsafe {
         riscv::register::sstatus::set_sum();
     }

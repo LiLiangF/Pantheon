@@ -158,6 +158,8 @@ version = "0.1.0"
 dependencies = [
  "buddy_system_allocator",
  "config",
+ "klog",
+ "kmem",
  "ksync",
  "log",
  "spin 0.9.8",

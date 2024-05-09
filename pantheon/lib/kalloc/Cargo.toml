@@ -10,7 +10,9 @@ test = []
 
 # Local crates
 ksync = {path = "../ksync"}
+kmem = {path = "../kmem"}
 config = {path = "../config"}
+klog = {path = "../klog"}
 
 # External crates
 buddy_system_allocator = "0.9.0"

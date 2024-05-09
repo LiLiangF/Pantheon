@@ -2,7 +2,7 @@ use alloc::{boxed::Box, vec::Vec};
 
 use file::file::{File, FileRet};
 use klog::sbi::console_getchar;
-use utlis::{riscv::allow_access_user_memory, user_buffer::UserBuffer};
+use utlis::user_buffer::UserBuffer;
 
 pub struct Stdin;
 
@@ -33,7 +33,6 @@ impl File for Stdin {
 
     fn read<'a>(&'a self, user_buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
-            allow_access_user_memory();
             assert_eq!(user_buf.len(), 1);
             // busy loop
             let mut c = console_getchar() as i8;
@@ -93,7 +92,6 @@ impl File for Stdout {
     }
     fn write<'a>(&'a self, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
-            allow_access_user_memory();
             print!("{}", core::str::from_utf8(user_buf).unwrap());
             user_buf.len() as isize
         })

@@ -6,10 +6,8 @@ use kalloc::{heap_test, init_heap};
 use kmem::{address::VirtAddr, frame_allocator_init, page_table::PageTable};
 use log::{debug, info};
 use riscv::register::satp;
-use utlis::riscv::allow_access_user_memory;
 
 use self::kvmm::acquire_kvmm;
-use crate::task::processor::get_current_processor;
 
 pub mod kvmm;
 pub mod memory_set;
@@ -27,9 +25,13 @@ pub fn init() {
     init_heap();
     frame_allocator_init();
     refresh_tlb();
-    get_current_processor().init_local_ctx();
     remap_test();
     heap_test();
+}
+
+#[alloc_error_handler]
+pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
+    panic!("Heap allocation error, layout = {:#x?}", layout);
 }
 
 pub fn refresh_tlb() {

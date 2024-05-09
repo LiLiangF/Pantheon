@@ -100,7 +100,6 @@ impl Processor {
         let new_env = task.env();
         let old_env = self.env();
         EnvContext::env_change(new_env, old_env);
-        // PageTable::from_token(acquire_kvmm().token()).activate();
         refresh_tlb();
         // task.task_ctx().page_table.activate();
         core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
@@ -137,8 +136,9 @@ pub static mut CPU_MANAGER: [SafeRefCell<Processor>; NCPU] = [DEFAULT_CPU; NCPU]
 pub fn init(hart_id: usize) {
     debug!("start to init hart {}...", hart_id);
     let hart = get_current_processor();
-    hart.id = hart_id;
     let sp: usize;
+    hart.init_local_ctx();
+    hart.id = hart_id;
     unsafe {
         asm!("mv {}, sp", out(reg) sp);
     }
@@ -171,11 +171,6 @@ pub fn init(hart_id: usize) {
 
 /// Get the current local hart
 pub fn get_current_processor() -> &'static mut Processor {
-    // unsafe {
-    //     let tp: usize;
-    //     asm!("mv {}, tp", out(reg) tp);
-    //     &mut *(tp as *mut Processor)
-    // }
     unsafe { &mut (*(CPU_MANAGER[hartid!()].0.get())) }
 }
 

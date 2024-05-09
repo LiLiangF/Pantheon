@@ -9,7 +9,6 @@ use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
     errno::{Errno, Result},
-    riscv::allow_access_user_memory,
     user_buffer::UserBuffer,
 };
 
@@ -102,7 +101,6 @@ pub fn sys_pipe2(pipe: *mut i32, _flag: usize) -> Result {
     let write_fd = inner.alloc_fd();
     inner.fd_table[write_fd] = Some(pipe_write);
 
-    allow_access_user_memory();
     let buf = unsafe { core::slice::from_raw_parts_mut(pipe, 2 * core::mem::size_of::<i32>()) };
     buf[0] = read_fd as i32;
     buf[1] = write_fd as i32;

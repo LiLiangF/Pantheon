@@ -12,12 +12,12 @@ pub struct Utsname {
 impl Utsname {
     pub fn get() -> Self {
         Self {
-            sysname: Utsname::str2u8("BTD-OS"),
+            sysname: Utsname::str2u8("Pantheon-OS"),
             nodename: Utsname::str2u8("zako-zako~"),
             release: Utsname::str2u8("5.0"),
             version: Utsname::str2u8("5.13"),
             machine: Utsname::str2u8("riscv64"),
-            domainname: Utsname::str2u8("BiteTheDisk"),
+            domainname: Utsname::str2u8("Pantheon"),
         }
     }
 
@@ -69,8 +69,8 @@ bitflags! {
 
 #[allow(unused)]
 pub struct RUsage {
-    pub ru_utime: TimeVal, /* user CPU time used */
-    pub ru_stime: TimeVal, /* system CPU time used */
+    pub ru_utime: TimeVal, // user CPU time used
+    pub ru_stime: TimeVal, // system CPU time used
     ru_maxrss: isize,      // NOT IMPLEMENTED /* maximum resident set size */
     ru_ixrss: isize,       // NOT IMPLEMENTED /* integral shared memory size */
     ru_idrss: isize,       // NOT IMPLEMENTED /* integral unshared data size */

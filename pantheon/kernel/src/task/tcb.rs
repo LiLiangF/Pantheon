@@ -21,7 +21,6 @@ use task::{
     pid::{pid_alloc, PidHandle},
 };
 use trap::ctx::TrapContext;
-use utlis::riscv::allow_access_user_memory;
 
 use super::thread::{tid::TidHandle, Thread};
 use crate::{
@@ -280,7 +279,6 @@ impl TaskControlBlock {
         main_thread_inner.user_stack_bottom = user_sp - USER_STACK_SIZE;
 
         let mut user_sp = user_sp;
-        allow_access_user_memory();
 
         // argv is a vector of each arg's addr
         let mut argv = vec![0; args.len()];
@@ -470,7 +468,6 @@ impl TaskControlBlock {
     fn clone_thread(self: &Arc<Self>, stack: usize) -> usize {
         // Note that the user mode code will put the `func` and `arg` in
         // 0(stack) and 8(stack)
-        allow_access_user_memory();
         let entry_point = unsafe { *(stack as *const usize) };
         let arg = unsafe {
             let arg_addr = stack + 8;
@@ -481,7 +478,7 @@ impl TaskControlBlock {
         debug!("entry {:#x}, sp {:#x}", entry_point, stack);
         trap_context.x[10] = arg as usize;
 
-        let user_stack_bottom = self.inner_handler(|proc| proc.user_stack_bottom);
+        let user_stack_bottom = self.lock().user_stack_bottom;
         let new_thread = Arc::new(Thread::new(self.clone(), trap_context, user_stack_bottom));
         // attach the new thread to process
         take_current_task()

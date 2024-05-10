@@ -18,7 +18,6 @@ extern crate hart;
 #[macro_use]
 extern crate alloc;
 
-pub mod drivers;
 mod entry;
 pub mod fs;
 pub mod ipc;
@@ -63,10 +62,11 @@ pub fn rust_main() {
         .is_ok()
     {
         logging::init();
-        println!("{}", BANNER);
-        println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
         kmm::init();
         processor::init(hartid!());
+        println!("{}", BANNER);
+        println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
+
         fs::init();
         trap::init();
         enable_visit_user_memory();

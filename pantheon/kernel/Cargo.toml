@@ -24,6 +24,7 @@ ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
 time_tracer = {path = "../lib/time_tracer" }
+virtio = {path = "../drivers/virtio" }
 
 # External crates
 log  = "0"

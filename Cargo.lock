@@ -313,6 +313,7 @@ dependencies = [
  "time_tracer",
  "trap",
  "utlis",
+ "virtio",
  "virtio-drivers",
  "xmas-elf",
 ]

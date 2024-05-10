@@ -5,4 +5,4 @@ pub use mm::*;
 pub mod time;
 pub use time::*;
 
-pub const NCPU: usize = 2;
+pub const NCPU: usize = 1;

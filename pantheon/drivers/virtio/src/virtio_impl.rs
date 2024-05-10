@@ -8,7 +8,6 @@ use config::VIRT_ADDR_OFFSET;
 use kmem::{
     address::{PhysAddr as KPhysAddr, PhysPageNum, Step},
     frame_allocator::{alloc_frame, dealloc_frame, FrameTracker},
-    kvmm::acquire_kvmm,
     page_table::PageTable,
 };
 use ksync::mutex::SpinMutex;
@@ -54,9 +53,9 @@ unsafe impl Hal for HalImpl {
     }
     #[no_mangle]
     unsafe fn share(buffer: NonNull<[u8]>, _direction: BufferDirection) -> PhysAddr {
-        let vaddr = buffer.as_ptr() as *mut u8 as usize;
         // Nothing to do, as the host already has access to all memory.
-        virt_to_phys(vaddr)
+        let phys = buffer.as_ptr() as *mut u8 as usize - VIRT_ADDR_OFFSET;
+        KPhysAddr::from(phys).0
     }
     #[no_mangle]
     unsafe fn unshare(_paddr: PhysAddr, _buffer: NonNull<[u8]>, _direction: BufferDirection) {
@@ -64,9 +63,9 @@ unsafe impl Hal for HalImpl {
     }
 }
 
-fn virt_to_phys(vaddr: usize) -> PhysAddr {
-    PageTable::from_token(acquire_kvmm().token())
-        .translate_va(vaddr.into())
-        .unwrap()
-        .0
-}
+// fn virt_to_phys(vaddr: usize) -> PhysAddr {
+//     PageTable::from_token(acquire_kvmm().token())
+//         .translate_va(vaddr.into())
+//         .unwrap()
+//         .0
+// }

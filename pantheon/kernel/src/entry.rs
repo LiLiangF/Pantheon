@@ -85,6 +85,9 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
     arr[2] = PageTableEntry {
         bits: (0x80000 << 10) | 0xcf,
     };
+    arr[0x100] = PageTableEntry {
+        bits: (0x00000 << 10) | 0xcf,
+    };
     arr[0x102] = PageTableEntry {
         bits: (0x80000 << 10) | 0xcf,
     };

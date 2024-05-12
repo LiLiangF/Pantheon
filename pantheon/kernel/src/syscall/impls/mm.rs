@@ -19,14 +19,15 @@ use crate::task::processor::take_current_task;
 /// uintptr_t ret = syscall(SYS_brk, brk);
 /// ```
 pub fn sys_brk(brk: usize) -> Result {
-    let task = take_current_task();
-    if brk == 0 {
-        Ok(task.grow_proc(0) as isize)
-    } else {
-        let former_addr = task.grow_proc(0);
-        let grow_size: isize = (brk - former_addr) as isize;
-        Ok(take_current_task().grow_proc(grow_size) as isize)
-    }
+    // let task = take_current_task();
+    // if brk == 0 {
+    //     Ok(task.grow_proc(0) as isize)
+    // } else {
+    //     let former_addr = task.grow_proc(0);
+    //     let grow_size: isize = (brk - former_addr) as isize;
+    //     Ok(take_current_task().grow_proc(grow_size) as isize)
+    // }
+    Ok(0 as isize)
 }
 
 /// #define SYS_munmap 215

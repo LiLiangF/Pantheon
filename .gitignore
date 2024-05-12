@@ -1,3 +1,7 @@
+*.gdb
+.github
+.gdb_history
+vendor/
 target/
 build/
 temp/
@@ -6,5 +10,4 @@ tmp/
 client_tui
 /*.dmp
 *.img
-os_2023_config.json
 log.txt

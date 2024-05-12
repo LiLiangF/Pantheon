@@ -43,15 +43,15 @@ pub async fn user_trap_handler() {
     set_kernel_trap_entry();
     let scause = scause::read();
     let stval = stval::read();
-    debug!(
-        "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
-        take_current_trap_cx().sepc,
-        take_current_trap_cx().x[2],
-        take_current_trap_cx().kernel_sp,
-    );
+    // debug!(
+    //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
+    //     take_current_trap_cx().sepc,
+    //     take_current_trap_cx().x[2],
+    //     take_current_trap_cx().kernel_sp,
+    // );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
-            // debug!("Trap UserEnvCall");
+            debug!("Trap UserEnvCall");
             let cx = take_current_trap_cx();
             cx.sepc += 4;
             debug!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
@@ -73,8 +73,8 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::LoadFault)
         | Trap::Exception(Exception::LoadPageFault) => {
             info!(
-                "user_trap_handler: memory fault, task: {} at {:?}, {:?}, scause {:?} stval {:x}",
-                take_current_task().get_taskid(),
+                "user_trap_handler: memory fault, task: at {:?}, {:?}, scause {:?} stval {:x}",
+                // take_current_task().get_taskid(),
                 VirtAddr::from(stval as usize),
                 VirtAddr::from(stval as usize).floor(),
                 scause.cause(),
@@ -120,7 +120,7 @@ pub async fn user_trap_handler() {
 
         // 时间片到了
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
-            info!("time interrupt, pid {}", take_current_task().get_taskid());
+            // info!("time interrupt, pid {}", take_current_task().get_taskid());
             debug!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc

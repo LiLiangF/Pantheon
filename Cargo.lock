@@ -298,6 +298,7 @@ dependencies = [
  "fat32",
  "file",
  "hart",
+ "hashbrown",
  "kalloc",
  "kernel-sync",
  "klog",

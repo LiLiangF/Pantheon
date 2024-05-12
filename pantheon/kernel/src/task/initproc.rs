@@ -22,9 +22,11 @@ pub fn get_app_data() -> Option<Arc<Fat32File>> {
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/initproc");
-
+    info!("111");
     let inode =
         open(path, OpenFlags::O_CREATE, CreateMode::empty()).expect("initproc create failed!");
+    info!("111");
     inode.write_all(&initproc.to_owned());
+    info!("111");
     Some(inode)
 }

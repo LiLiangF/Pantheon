@@ -51,6 +51,6 @@ pub fn init() {
             "TRACE" | "trace" => LevelFilter::Trace,
             _ => LevelFilter::Off,
         },
-        None => LevelFilter::Off,
+        None => LevelFilter::Info,
     });
 }

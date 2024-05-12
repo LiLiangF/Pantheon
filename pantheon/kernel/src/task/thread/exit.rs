@@ -4,9 +4,9 @@ use log::debug;
 use nix::Signal;
 
 use crate::task::{
+    manager::TASK_MANAGER,
     processor::take_current_task,
     tcb::{Task, TaskStatus},
-    INITPROC,
 };
 
 /// Exit and terminate all tasks of the current process.
@@ -71,13 +71,16 @@ pub fn handle_exit(task: &Arc<Task>) {
     for child in tcb.children.iter() {
         unsafe {
             // child.set_zombie();
-            child.lock().parent = Some(Arc::downgrade(INITPROC.as_ref().unwrap()));
-            INITPROC
-                .as_ref()
-                .unwrap()
-                .lock()
-                .children
-                .push(child.clone());
+            let proc = TASK_MANAGER.init_proc();
+            child.lock().parent = Some(Arc::downgrade(&proc));
+            // INITPROC
+            //     .as_ref()
+            //     .unwrap()
+            //     .lock()
+            //     .children
+            //     .push(child.clone());
+            proc.lock().children.push(child.clone());
+            // proc.lock().children.extend(child.clone());
         }
     }
     // TODO: Maybe we don't need to clear here?()

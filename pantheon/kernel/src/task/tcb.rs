@@ -216,7 +216,7 @@ impl Task {
 
     /// 通过 elf 数据新建一个任务控制块，
     /// 目前仅用于内核中手动创建唯一一个初始进程 initproc
-    pub fn new(initproc: Arc<Fat32File>) -> Arc<Self> {
+    pub fn new(initproc: Arc<Fat32File>) {
         // 解析传入的 ELF 格式数据构造应用的地址空间 memory_set 并获得其他信息
         let LoadedELF {
             memory_set,
@@ -224,6 +224,7 @@ impl Task {
             user_stack_top: user_sp,
             auxs,
         } = MemorySet::load_elf(initproc.clone());
+        info!("111");
         initproc.delete();
         let taskid = id_alloc();
         let task = Arc::new(Self {
@@ -272,9 +273,8 @@ impl Task {
         // ));
         task.tcb.lock().tasks.push(Arc::downgrade(&task));
         debug!("create a new task, pid {}", task.get_taskid());
-        spawn_utask(task.clone());
+        spawn_utask(task);
         // TASK_MANAGER.lock().insert(task.get_pid(), task);
-        task
     }
 
     pub fn init_ustack(
@@ -409,11 +409,11 @@ impl Task {
         tcb.user_stack_bottom = user_sp - USER_STACK_SIZE;
         drop(tcb);
 
-        let mut fd_table = self.tcb.lock().fd_table;
-        fd_table
-            .iter_mut()
-            .find(|fd| fd.is_some() && !fd.as_ref().unwrap().available())
-            .take();
+        // let mut fd_table = self.tcb.lock().fd_table;
+        // fd_table
+        //     .iter_mut()
+        //     .find(|fd| fd.is_some() && !fd.as_ref().unwrap().available())
+        //     .take();
 
         let (argc, argv_base, envp_base, auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
@@ -442,12 +442,8 @@ impl Task {
         let mut trap_context = *self.trap_context_mut();
         let memory_set;
         // 拷贝用户地址空间
-        if flags.contains(CloneFlags::VM) {
-            memory_set = parent_tcb.memory_set;
-        } else {
-            memory_set = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
-            parent_tcb.memory_set.activate();
-        };
+        memory_set = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
+        parent_tcb.memory_set.activate();
         let taskid = id_alloc();
         info!(
             "[fork]: child process pid {}, parent process pid {}",

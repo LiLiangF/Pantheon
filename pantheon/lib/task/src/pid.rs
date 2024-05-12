@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use ksync::cell::SyncRefCell;
 
-static PID_ALLOCATOR: SyncRefCell<IdAllocator> = SyncRefCell::new(IdAllocator::new());
+static ID_ALLOCATOR: SyncRefCell<IdAllocator> = SyncRefCell::new(IdAllocator::new());
 
 /// 栈式进程标识符分配器
 struct IdAllocator {
@@ -21,7 +21,7 @@ struct IdAllocator {
 }
 
 /// 进程标识符
-pub struct PidHandle(pub usize);
+pub struct TaskId(pub usize);
 
 impl IdAllocator {
     /// 返回一个初始化好的进程标识符分配器
@@ -33,12 +33,12 @@ impl IdAllocator {
     }
 
     /// 分配一个进程标识符
-    pub fn alloc(&mut self) -> PidHandle {
+    pub fn alloc(&mut self) -> TaskId {
         if let Some(pid) = self.recycled.pop() {
-            PidHandle(pid)
+            TaskId(pid)
         } else {
             self.current += 1;
-            PidHandle(self.current - 1)
+            TaskId(self.current - 1)
         }
     }
 
@@ -54,13 +54,13 @@ impl IdAllocator {
     }
 }
 
-impl Drop for PidHandle {
+impl Drop for TaskId {
     fn drop(&mut self) {
-        PID_ALLOCATOR.borrow_mut().dealloc(self.0);
+        ID_ALLOCATOR.borrow_mut().dealloc(self.0);
     }
 }
 
 /// 从全局栈式进程标识符分配器 `PID_ALLOCATOR` 分配一个进程标识符
-pub fn pid_alloc() -> PidHandle {
-    PID_ALLOCATOR.borrow_mut().alloc()
+pub fn id_alloc() -> TaskId {
+    ID_ALLOCATOR.borrow_mut().alloc()
 }

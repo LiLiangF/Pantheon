@@ -5,24 +5,22 @@ use core::{
     task::{Context, Poll},
 };
 
-use super::Thread;
-use crate::task::processor::{get_current_processor, TaskContext, UserTaskContext};
+use hart::env::EnvContext;
+
+use crate::task::{processor::get_current_processor, tcb::Task};
 
 pub struct UserTaskFuture<F: Future + Send + 'static> {
-    task_ctx: Box<TaskContext>,
+    task: Arc<Task>,
     task_future: F,
+    env: EnvContext,
 }
 
 impl<F: Future + Send + 'static> UserTaskFuture<F> {
-    pub fn new(thread: Arc<Thread>, future: F) -> Self {
-        let user_task_ctx = UserTaskContext {
-            thread: thread.clone(),
-            page_table: thread.process.inner.lock().memory_set.page_table.clone(),
-        };
-        let task_ctx = Box::new(TaskContext::new(Some(user_task_ctx), None));
+    pub fn new(task: Arc<Task>, future: F) -> Self {
         Self {
-            task_ctx,
+            task,
             task_future: future,
+            env: EnvContext::new(),
         }
     }
 }
@@ -33,24 +31,24 @@ impl<F: Future + Send + 'static> Future for UserTaskFuture<F> {
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = unsafe { self.get_unchecked_mut() };
         let p = get_current_processor();
-        p.push_task(&mut this.task_ctx);
+        p.pop_utask(&mut this.env);
         let ret = unsafe { Pin::new_unchecked(&mut this.task_future).poll(cx) };
-        p.pop_task(&mut this.task_ctx);
+        p.pop_utask(&mut this.env);
 
         ret
     }
 }
 
 pub struct KernelTaskFuture<F: Future<Output = ()> + Send + 'static> {
-    task_ctx: Box<TaskContext>,
-    task: F,
+    task_future: F,
+    env: EnvContext,
 }
 
 impl<F: Future<Output = ()> + Send + 'static> KernelTaskFuture<F> {
-    pub fn new(task: F) -> Self {
+    pub fn new(task_future: F) -> Self {
         Self {
-            task_ctx: Box::new(TaskContext::new(None, None)),
-            task,
+            task_future,
+            env: EnvContext::new(),
         }
     }
 }
@@ -61,9 +59,9 @@ impl<F: Future<Output = ()> + Send + 'static> Future for KernelTaskFuture<F> {
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = unsafe { self.get_unchecked_mut() };
         let p = get_current_processor();
-        p.push_kernel_task(&mut this.task_ctx);
-        let ret = unsafe { Pin::new_unchecked(&mut this.task).poll(cx) };
-        p.pop_kernel_task(&mut this.task_ctx);
+        p.switch_ktask(&mut this.env);
+        let ret = unsafe { Pin::new_unchecked(&mut this.task_future).poll(cx) };
+        p.switch_ktask(&mut this.env);
 
         ret
     }

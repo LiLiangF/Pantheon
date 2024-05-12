@@ -164,7 +164,7 @@ impl FrameAllocator for StackFrameAllocator {
         // self.refcounter.insert(self.current - 1, 0);
         // Some((self.current).into());
 
-        if (self.current + pages_num > self.end) {
+        if self.current + pages_num > self.end {
             return None;
         }
         let res = self.current + pages_num;
@@ -173,7 +173,7 @@ impl FrameAllocator for StackFrameAllocator {
         }
 
         // clear pages
-        let page_addr = PhysAddr::from(PhysPageNum((self.current))).0 + VIRT_ADDR_OFFSET;
+        let page_addr = PhysAddr::from(PhysPageNum(self.current)).0 + VIRT_ADDR_OFFSET;
         info!("alloc_seq_pages: {:#x},page_num:{:?}", page_addr, pages_num);
         unsafe {
             core::ptr::write_bytes(page_addr as *mut u8, 0, 0x1000 * pages_num);

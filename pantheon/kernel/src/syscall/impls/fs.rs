@@ -480,7 +480,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
         "sys_write @ fd: {} buf_ptr: {:#x} count: {}",
         fd as isize, buf, len
     );
-    let file = take_current_task().inner.lock().fd_table[fd]
+    let file = take_current_task().lock().fd_table[fd]
         .as_ref()
         .unwrap()
         .clone();

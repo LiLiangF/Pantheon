@@ -10,14 +10,16 @@ use kmem::page_table::PageTable;
 use log::{debug, info};
 use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
+use utlis::riscv::{interrupt_disable, interrupt_enable};
 
-use super::{tcb::TaskControlBlock, thread::Thread};
+use super::tcb::{Task, TaskControlBlock};
 use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,
-    idle_task_cx: Option<Box<TaskContext>>, // 当前处理器上的 idle 控制流的任务上下文
-    kstack_bottom: usize,                   // Every processor has its own kernel stack
+    task: Option<Arc<Task>>, // 当前处理器上的 idle 控制流的任务上下文
+    env: EnvContext,
+    kstack_bottom: usize, // Every processor has its own kernel stack
 }
 
 impl Default for Processor {
@@ -30,8 +32,9 @@ impl Processor {
     pub const fn new() -> Self {
         Self {
             id: 0,
-            idle_task_cx: None,
+            task: None,
             kstack_bottom: 0,
+            env: EnvContext::new(),
         }
     }
 
@@ -48,75 +51,60 @@ impl Processor {
     }
 
     pub fn env(&self) -> &EnvContext {
-        self.idle_task_cx.as_ref().unwrap().env()
+        &self.env
     }
 
     pub fn env_mut(&mut self) -> &mut EnvContext {
-        self.idle_task_cx.as_mut().unwrap().env_mut()
+        &mut self.env
     }
 
-    pub fn current_thread(&self) -> &Arc<Thread> {
-        &self.idle_task_cx.as_ref().unwrap().task_ctx().thread
+    pub fn current_task(&self) -> &Arc<Task> {
+        &self.task.as_ref().unwrap()
     }
 
     pub fn is_idle(&self) -> bool {
-        self.idle_task_cx.is_none() || self.idle_task_cx.as_ref().unwrap().is_idle()
+        self.task.is_none()
     }
 
-    pub fn init_local_ctx(&mut self) {
-        self.idle_task_cx = Some(Box::new(TaskContext::new(None, None)));
-    }
+    // pub fn init_local_ctx(&mut self) {
+    //     self.task = Some(Box::new(TaskContext::new(None, None)));
+    // }
 
-    pub fn change_page_table(&mut self, page_table: Arc<SyncUnsafeCell<PageTable>>) {
-        let task_ctx = self.idle_task_cx.as_mut().unwrap().task_ctx_mut();
-        task_ctx.page_table = page_table;
-    }
+    // pub fn change_page_table(&mut self, page_table:
+    // Arc<SyncUnsafeCell<PageTable>>) {     let task_ctx =
+    // self.idle_task_cx.as_mut().unwrap().task_ctx_mut();     task_ctx.
+    // page_table = page_table; }
 
-    pub fn push_task(&mut self, task: &mut Box<TaskContext>) {
-        let new_env = task.env();
-        let old_env = self.env();
-        EnvContext::env_change(new_env, old_env);
-        if self.is_idle()
-            || task.task_ctx().thread.process.get_pid()
-                != self
-                    .idle_task_cx
-                    .as_ref()
-                    .unwrap()
-                    .task_ctx()
-                    .thread
-                    .process
-                    .get_pid()
-        {
-            assert!(!task.is_idle());
-            // Only flush tlb when switching process
-            unsafe {
-                (*task.task_ctx().page_table.get()).activate();
-            }
+    pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
+        interrupt_disable();
+        EnvContext::env_change(env, &self.env);
+        // todo 不刷新页表如果这个任务属于同一个user
+        // if self.is_idle() || task.process != self.task.as_ref().unwrap().get_taskid()
+        // {     unsafe {
+        //         (*task.lock().memory_set.page_table.get()).activate();
+        //     }
+        // }
+
+        unsafe {
+            (*task.lock().memory_set.page_table.get()).activate();
         }
-        core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
+        core::mem::swap(self.env_mut(), env);
+        interrupt_enable();
     }
 
-    pub fn pop_task(&mut self, task: &mut Box<TaskContext>) {
-        let new_env = task.env();
-        let old_env = self.env();
-        EnvContext::env_change(new_env, old_env);
+    pub fn pop_utask(&mut self, env: &mut EnvContext) {
+        interrupt_disable();
+        EnvContext::env_change(env, &self.env);
         refresh_tlb();
-        // task.task_ctx().page_table.activate();
-        core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
+        core::mem::swap(self.env_mut(), env);
+        interrupt_enable();
     }
 
-    pub fn push_kernel_task(&mut self, task: &mut Box<TaskContext>) {
-        let new_env = task.env();
-        let old_env = self.env();
-        EnvContext::env_change(new_env, old_env);
-        core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
-    }
-
-    pub fn pop_kernel_task(&mut self, task: &mut Box<TaskContext>) {
-        let new_env = task.env();
-        let old_env = self.env();
-        EnvContext::env_change(new_env, old_env);
-        core::mem::swap(self.idle_task_cx.as_mut().unwrap(), task);
+    pub fn switch_ktask(&mut self, env: &mut EnvContext) {
+        interrupt_disable();
+        EnvContext::env_change(env, &self.env);
+        core::mem::swap(self.env_mut(), env);
+        interrupt_enable();
     }
 }
 
@@ -137,7 +125,6 @@ pub fn init(hart_id: usize) {
     debug!("start to init hart {}...", hart_id);
     let hart = get_current_processor();
     let sp: usize;
-    hart.init_local_ctx();
     hart.id = hart_id;
     unsafe {
         asm!("mv {}, sp", out(reg) sp);
@@ -147,43 +134,23 @@ pub fn init(hart_id: usize) {
     unsafe {
         sstatus::set_fs(FS::Initial);
     }
-    debug!("init hart {} finished", hart_id);
 }
-
-// pub fn set_hart_stack() {
-//     let h = get_current_processor();
-//     let sp: usize;
-//     unsafe {
-//         asm!("mv {}, sp", out(reg) sp);
-//     }
-//     println!("[kernel][hart{}] set_hart_stack: sp {:#x}", h.id, sp);
-//     h.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
-// }
-
-/// Set the Processor hart control block according to `hard_id`
-// pub unsafe fn set_local_hart(hart_id: usize) {
-//     let hart = get_current_processor();
-//     hart.id = hart_id;
-//     let hart_addr = hart as *const _ as usize;
-//     info!("hart_addr : {:x}", hart_addr);
-//     asm!("mv tp, {}", in(reg) hart_addr);
-// }
 
 /// Get the current local hart
 pub fn get_current_processor() -> &'static mut Processor {
     unsafe { &mut (*(CPU_MANAGER[hartid!()].0.get())) }
 }
 
-pub fn take_current_task() -> &'static Arc<TaskControlBlock> {
-    &take_current_thread().process
+pub fn take_current_task() -> &'static Arc<Task> {
+    get_current_processor().current_task()
 }
 
-pub fn take_current_thread() -> &'static Arc<Thread> {
-    &get_current_processor().current_thread()
-}
+// pub fn take_current_thread() -> &'static Arc<Thread> {
+//     &get_current_processor().current_thread()
+// }
 
 pub fn take_current_trap_cx() -> &'static mut TrapContext {
-    get_current_processor().current_thread().trap_context_mut()
+    get_current_processor().current_task().trap_context_mut()
 }
 
 pub fn take_local_env() -> &'static mut EnvContext {
@@ -197,52 +164,52 @@ pub fn current_user_token() -> usize {
     token
 }
 
-pub struct TaskContext {
-    user_task_ctx: Option<UserTaskContext>,
-    pub env: EnvContext,
-}
+// pub struct TaskContext {
+//     user_task_ctx: Option<UserTaskContext>,
+//     pub env: EnvContext,
+// }
 
-pub struct UserTaskContext {
-    pub thread: Arc<Thread>,
-    pub page_table: Arc<SyncUnsafeCell<PageTable>>,
-}
+// pub struct UserTaskContext {
+//     pub thread: Arc<Thread>,
+//     pub page_table: Arc<SyncUnsafeCell<PageTable>>,
+// }
 
-impl TaskContext {
-    pub fn new(user_task_ctx: Option<UserTaskContext>, env: Option<EnvContext>) -> Self {
-        let env = match env {
-            Some(env) => env,
-            None => EnvContext::new(),
-        };
-        Self { user_task_ctx, env }
-    }
+// impl TaskContext {
+//     pub fn new(user_task_ctx: Option<UserTaskContext>, env:
+// Option<EnvContext>) -> Self {         let env = match env {
+//             Some(env) => env,
+//             None => EnvContext::new(),
+//         };
+//         Self { user_task_ctx, env }
+//     }
 
-    pub fn task_ctx_mut(&mut self) -> &mut UserTaskContext {
-        match self.user_task_ctx.as_mut() {
-            Some(user_ctx) => user_ctx,
-            None => panic!("Idle LocalContext"),
-        }
-    }
+//     pub fn task_ctx_mut(&mut self) -> &mut UserTaskContext {
+//         match self.user_task_ctx.as_mut() {
+//             Some(user_ctx) => user_ctx,
+//             None => panic!("Idle LocalContext"),
+//         }
+//     }
 
-    pub fn task_ctx(&self) -> &UserTaskContext {
-        match self.user_task_ctx.as_ref() {
-            Some(user_ctx) => user_ctx,
-            None => panic!("Idle LocalContext"),
-        }
-    }
+//     pub fn task_ctx(&self) -> &UserTaskContext {
+//         match self.user_task_ctx.as_ref() {
+//             Some(user_ctx) => user_ctx,
+//             None => panic!("Idle LocalContext"),
+//         }
+//     }
 
-    pub fn env_mut(&mut self) -> &mut EnvContext {
-        &mut self.env
-    }
+//     pub fn env_mut(&mut self) -> &mut EnvContext {
+//         &mut self.env
+//     }
 
-    pub fn env(&self) -> &EnvContext {
-        &self.env
-    }
+//     pub fn env(&self) -> &EnvContext {
+//         &self.env
+//     }
 
-    /// Whether there is no user task now(i.e. kernel thread is running)
-    pub fn is_idle(&self) -> bool {
-        self.user_task_ctx.is_none()
-    }
-}
+//     /// Whether there is no user task now(i.e. kernel thread is running)
+//     pub fn is_idle(&self) -> bool {
+//         self.user_task_ctx.is_none()
+//     }
+// }
 
 pub struct SumGuard {}
 

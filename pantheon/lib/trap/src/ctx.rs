@@ -81,13 +81,7 @@ impl UserContext {
 }
 
 impl TrapContext {
-    pub fn app_init_context(
-        entry: usize,
-        sp: usize,
-        // kernel_satp: usize,
-        // kernel_sp: usize,
-        // trap_handler: usize,
-    ) -> Self {
+    pub fn app_init_context(entry: usize, sp: usize) -> Self {
         let sstatus = sstatus::read();
         unsafe { sstatus::set_spp(SPP::User) };
         let tp: usize;
@@ -107,6 +101,23 @@ impl TrapContext {
         };
         cx.set_sp(sp);
         cx
+    }
+
+    pub fn change_user_context(
+        &mut self,
+        entry: usize,
+        sp: usize,
+        argc: usize,
+        argv: usize,
+        envp: usize,
+        auxv: usize,
+    ) {
+        self.sepc = entry;
+        self.set_sp(sp);
+        self.set_a0(argc);
+        self.set_a1(argv);
+        self.set_a2(envp);
+        self.set_a3(auxv);
     }
 
     /// 通用寄存器 `x0`

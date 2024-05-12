@@ -41,7 +41,7 @@ use crate::{
     kmm::init_bss,
     task::{
         processor::{self, get_current_processor},
-        thread::spawn_kernel_thread,
+        thread::spawn_ktask,
     },
 };
 
@@ -70,7 +70,7 @@ pub fn rust_main() {
         fs::init();
         trap::init();
         enable_visit_user_memory();
-        spawn_kernel_thread(async move {
+        spawn_ktask(async move {
             task::add_initproc();
         });
         BOOTED.store(false, Ordering::SeqCst);

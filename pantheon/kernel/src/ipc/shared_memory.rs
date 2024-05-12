@@ -53,7 +53,7 @@ impl SharedMemoryManager {
         } else {
             key
         };
-        let pid = take_current_task().get_pid();
+        let pid = take_current_task().get_taskid();
         let perm = CreateMode::from_bits((shmflags & 0o777) as u32).unwrap();
         let shmid_ds = SharedMemoryIdentifierDs {
             shm_perm: perm,
@@ -72,14 +72,14 @@ impl SharedMemoryManager {
         key
     }
     pub fn attach(&mut self, key: usize) {
-        let pid = take_current_task().get_pid();
+        let pid = take_current_task().get_taskid();
         let shm_area = &mut self.shm_areas.get_mut(&key).unwrap();
         shm_area.shmid_ds.shm_atime = get_time();
         shm_area.shmid_ds.shm_lpid = pid;
         shm_area.shmid_ds.shm_nattch += 1;
     }
     pub fn detach(&mut self, key: usize) {
-        let pid = take_current_task().get_pid();
+        let pid = take_current_task().get_taskid();
         let shm_area = &mut self.shm_areas.get_mut(&key).unwrap();
         shm_area.shmid_ds.shm_dtime = get_time();
         shm_area.shmid_ds.shm_lpid = pid;

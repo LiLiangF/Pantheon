@@ -1,6 +1,7 @@
 //! 进程相关系统调用
 
 use alloc::{string::String, vec::Vec};
+use core::net;
 
 use klog::sbi::shutdown;
 use log::{debug, info, warn};
@@ -12,10 +13,8 @@ use crate::{
     kmm::translated_str,
     return_errno,
     task::{
-        processor::{
-            get_current_processor, take_current_task, take_current_thread, take_current_trap_cx,
-        },
-        thread::{exit::terminate_given_thread, ops::yield_now},
+        processor::{get_current_processor, take_current_task, take_current_trap_cx},
+        thread::{ops::yield_now, spawn_utask},
     },
 };
 
@@ -37,53 +36,33 @@ use crate::{
 /// pid_t ret = syscall(SYS_clone, flags, stack, ptid, tls, ctid)
 /// ```
 pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
-    let cflags: Option<CloneFlags> = CloneFlags::from_bits(flags.try_into().unwrap());
-    if cflags.is_none() && flags != Signal::SIGCHLD as usize {
-        warn!("Invalid clone flags {}", flags);
-    }
-    let cflags = {
-        // TODO: This is just a workaround for preliminary test
-        if flags == Signal::SIGCHLD as usize {
-            CloneFlags::from_bits(0).unwrap()
-        } else {
-            cflags.unwrap()
-        }
+    let _signal = flags & 0xff;
+    let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
+    // if cflags.is_none() && flags != Signal::SIGCHLD as usize {
+    //     warn!("Invalid clone flags {}", flags);
+    // }
+    // let cflags = {
+    //     // TODO: This is just a workaround for preliminary test
+    //     if flags == Signal::SIGCHLD as usize {
+    //         CloneFlags::from_bits(0).unwrap()
+    //     } else {
+    //         cflags.unwrap()
+    //     }
+    // };
+    let current_task = take_current_task();
+    let stack = match stack as usize {
+        0 => None,
+        _ => Some(stack as usize),
     };
-
-    if !cflags.contains(CloneFlags::THREAD) {
-        // fork
-
-        // TODO: maybe we should take more flags into account?
-        if cflags.contains(CloneFlags::CHILD_CLEARTID) {
-            debug!("clone process contains CLEARTID");
-        }
-        if cflags.contains(CloneFlags::CHILD_SETTID) {
-            debug!("clone process contains SETTID");
-        }
-        let current_task = take_current_task();
-        let stack = match stack as usize {
-            0 => None,
-            _ => Some(stack as usize),
-        };
-        let new_process = current_task.fork(stack);
-        let new_pid = new_process.get_pid();
-        // modify trap context of new_task, because it returns immediately after
-        // switching
-        let trap_cx = new_process.trap_context_main();
-        // we do not have to move to next instruction since we have done it before
-        // for child process, fork returns 0
-        trap_cx.x[10] = 0;
-        info!(
-            "[sys_clone] clone a new process, pid {}, clone flags {:?}",
-            new_pid, cflags,
-        );
-        Ok(new_pid as isize)
-    } else {
-        info!("clone a new thread");
-        let current_task = take_current_task();
-        let ret = current_task.create_thread(stack as usize);
-        Ok(ret as isize)
-    }
+    let new_task = match flags.contains(CloneFlags::THREAD) {
+        true => current_task.thread_fork(stack, flags),
+        false => current_task.process_fork(stack, flags),
+    };
+    let task_id = new_task.get_taskid();
+    info!("[sys_do_fork],fork a new task {:x}", task_id);
+    new_task.trap_context_mut().set_a0(0);
+    spawn_utask(new_task);
+    Ok(task_id as isize)
 }
 
 /// #define SYS_execve 221
@@ -167,12 +146,12 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
     let process = take_current_task();
     loop {
-        if let Some((found_pid, exit_code)) = process.inner_handler(|proc| {
+        if let Some((found_pid, exit_code)) = process.tcb_handler(|proc| {
             // find a child process
             if !proc
                 .children
                 .iter()
-                .any(|p| pid as isize == -1 || pid as usize == p.get_pid())
+                .any(|p| pid as isize == -1 || pid as usize == p.get_taskid())
             {
                 if pid == 1 && proc.children.is_empty() {
                     println!("[kernel] kernel will shutdown...");
@@ -180,7 +159,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 }
                 info!(
                     "proc[{}] no such pid {} exit code addr {:#x}",
-                    take_current_task().get_pid(),
+                    take_current_task().get_taskid(),
                     pid,
                     exit_status_addr
                 );
@@ -195,9 +174,9 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 // because the child process's threads may still alive and own its reference
                 // TODO: not sure whether we should exit all of its threads in advance
                 // // confirm that child will be deallocated after removing from children list
-                let found_pid = child.get_pid();
+                let found_pid = child.get_taskid();
                 // get child's exit code
-                let exit_code = child.inner.lock().exit_code;
+                let exit_code = child.lock().exit_code;
                 info!(
                     "[sys_waitpid]: found pid {} exit code {:?}",
                     found_pid, exit_code
@@ -209,8 +188,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
             }
         })? {
             if exit_status_addr != 0 {
-                let task: &alloc::sync::Arc<crate::task::tcb::TaskControlBlock> =
-                    take_current_task();
+                let task = take_current_task();
                 task.check_lazy(exit_status_addr.into());
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
@@ -245,13 +223,13 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
 /// syscall(SYS_exit, ec);
 /// ```
 pub fn sys_exit(exit_code: i8) -> Result {
-    info!(
-        "[sys_exit]: exit code {}, sepc {:#x}",
-        exit_code,
-        take_current_trap_cx().sepc
-    );
-    let tid = get_current_processor().current_thread().tid.0;
-    terminate_given_thread(tid, exit_code);
+    // info!(
+    //     "[sys_exit]: exit code {}, sepc {:#x}",
+    //     exit_code,
+    //     take_current_trap_cx().sepc
+    // );
+    // let tid = get_current_processor().current_thread().tid.0;
+    // terminate_given_thread(tid, exit_code);
     Ok(0)
 }
 
@@ -270,7 +248,7 @@ pub fn sys_getppid() -> Result {
     let current_task = take_current_task();
 
     let parent_process = current_task.lock().parent.clone();
-    Ok(parent_process.unwrap().upgrade().unwrap().get_pid() as isize)
+    Ok(parent_process.unwrap().upgrade().unwrap().get_taskid() as isize)
 }
 
 /// #define SYS_getpid 172
@@ -285,7 +263,7 @@ pub fn sys_getppid() -> Result {
 /// pid_t ret = syscall(SYS_getpid);
 /// ```
 pub fn sys_getpid() -> Result {
-    Ok(take_current_thread().as_ref().process.get_pid() as isize)
+    Ok(take_current_task().get_taskid() as isize)
 }
 
 pub async fn sys_sched_yield() -> Result {

@@ -4,7 +4,7 @@ use log::{debug, info};
 use nix::{SigAction, SigInfo, SigMask, Signal, SIG_NUM};
 use trap::ctx::UserContext;
 
-use crate::task::processor::{take_current_task, take_current_thread, take_current_trap_cx};
+use crate::task::processor::{take_current_task, take_current_trap_cx};
 
 pub struct SignalContext {
     pub blocked_sigs: SigMask,
@@ -87,7 +87,7 @@ pub fn current_add_signal(signal: Signal) {
 
 pub fn check_signal_for_current_process() {
     loop {
-        if let Some((sig_info, sig_action)) = take_current_task().inner_handler(|proc| {
+        if let Some((sig_info, sig_action)) = take_current_task().tcb_handler(|proc| {
             if proc.signals.sig_queue.is_empty() {
                 return None;
             }
@@ -126,9 +126,9 @@ pub fn check_signal_for_current_process() {
 fn save_context_for_sig_handler(blocked_sigs: SigMask) {
     let signal_context = SignalContext {
         blocked_sigs,
-        user_context: UserContext::from_trap_context(take_current_thread().trap_context_ref()),
+        user_context: UserContext::from_trap_context(take_current_task().trap_context()),
     };
-    take_current_thread().set_signal_context(signal_context);
+    take_current_task().set_signal_context(signal_context);
 }
 
 pub fn handle_signal(signo: usize, sig_action: SigActionKernel) {

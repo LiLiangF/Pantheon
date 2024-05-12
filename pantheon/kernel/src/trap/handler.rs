@@ -17,7 +17,7 @@ use crate::{
     syscall::syscall,
     task::{
         processor::{take_current_task, take_current_trap_cx},
-        thread::{exit::exit_and_terminate_all_threads, ops::yield_now},
+        thread::ops::yield_now,
     },
 };
 
@@ -74,7 +74,7 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::LoadPageFault) => {
             info!(
                 "user_trap_handler: memory fault, task: {} at {:?}, {:?}, scause {:?} stval {:x}",
-                take_current_task().get_pid(),
+                take_current_task().get_taskid(),
                 VirtAddr::from(stval as usize),
                 VirtAddr::from(stval as usize).floor(),
                 scause.cause(),
@@ -85,7 +85,7 @@ pub async fn user_trap_handler() {
 
             info!(
                 "user_trap_handler: lazy mapping, task: {:?}",
-                task.get_pid()
+                task.get_taskid()
             );
 
             let lazy: isize = task.check_lazy(va);
@@ -98,7 +98,7 @@ pub async fn user_trap_handler() {
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
             debug!("Trap InstructionPageFault");
-            let pid = take_current_task().get_pid();
+            let pid = take_current_task().get_taskid();
             debug!(
                 "{:?} in application {}, bad addr = {:#x}, bad instruction = {:#x}.",
                 scause.cause(),
@@ -115,12 +115,12 @@ pub async fn user_trap_handler() {
                 stval,
                 sepc::read(),
             );
-            exit_and_terminate_all_threads(-2);
+            // exit_and_terminate_all_threads(-2);
         }
 
         // 时间片到了
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
-            info!("time interrupt, pid {}", take_current_task().get_pid());
+            info!("time interrupt, pid {}", take_current_task().get_taskid());
             debug!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc

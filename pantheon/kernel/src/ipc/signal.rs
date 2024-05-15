@@ -190,7 +190,7 @@ fn save_context_for_sig_handler(blocked_sigs: SigMask) {
 
 pub fn handle_signal(signo: SigInfo, sig_action: SigAction, old_blocked_sigs: SigMask) -> bool {
     println!("handle signal {:?}", signo);
-    let task = take_current_task();
+    // let task = take_current_task();
 
     println!("find a sig {:?}", signo.si_signo);
     save_context_for_sig_handler(old_blocked_sigs);

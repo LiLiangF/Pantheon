@@ -106,6 +106,7 @@ pub async fn user_trap_handler() {
                 stval,
                 take_current_trap_cx().sepc,
             );
+            panic!();
             // current_add_signal(SignalFlags::SIGSEGV);
         }
 

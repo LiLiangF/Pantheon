@@ -1,6 +1,6 @@
 use alloc::{sync::Arc, vec::Vec};
 
-use log::debug;
+use log::{debug, info};
 use nix::Signal;
 
 use crate::task::{
@@ -54,6 +54,7 @@ pub fn terminate_all_tasks_except_process() {
         tasks
     });
     for task in tasks {
+        info!("task terminate");
         task.terminate();
     }
 }

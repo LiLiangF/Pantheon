@@ -88,6 +88,7 @@ impl Processor {
         //     }
         // }
         self.push_task(Arc::clone(task));
+        info!("flush pagetable");
         unsafe {
             (*task.lock().memory_set.page_table.get()).activate();
         }

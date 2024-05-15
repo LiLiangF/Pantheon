@@ -503,6 +503,8 @@ impl MemorySet {
         ));
         debug!("[from_elf] AT_PHDR  ph_head_addr is {:x} ", ph_head_addr);
         auxs.push(AuxEntry(AT_PHDR, ph_head_addr as usize));
+        memory_set.user_stack_start = user_stack_bottom;
+        memory_set.user_stack_end = user_stack_top;
         memory_set.insert(
             // change to lazy
             VmArea::new(

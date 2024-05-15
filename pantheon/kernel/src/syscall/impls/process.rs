@@ -13,6 +13,7 @@ use crate::{
     kmm::translated_str,
     return_errno,
     task::{
+        manager::TASK_MANAGER,
         processor::{get_current_processor, take_current_task, take_current_trap_cx},
         thread::{ops::yield_now, spawn_utask},
     },
@@ -58,6 +59,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
         true => current_task.thread_fork(stack, flags),
         false => current_task.process_fork(stack, flags),
     };
+    TASK_MANAGER.add(&new_task);
     let task_id = new_task.get_taskid();
     info!("[sys_do_fork],fork a new task {:x}", task_id);
     new_task.trap_context_mut().set_a0(0);

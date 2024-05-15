@@ -416,12 +416,6 @@ impl Task {
         tcb.user_stack_bottom = user_sp - USER_STACK_SIZE;
         drop(tcb);
 
-        // let mut fd_table = self.tcb.lock().fd_table;
-        // fd_table
-        //     .iter_mut()
-        //     .find(|fd| fd.is_some() && !fd.as_ref().unwrap().available())
-        //     .take();
-
         let (argc, argv_base, envp_base, auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
@@ -453,7 +447,7 @@ impl Task {
         parent_tcb.memory_set.activate();
         let taskid = id_alloc();
         info!(
-            "[fork]: child process pid {}, parent process pid {}",
+            "[fork]: process fork pid {}, parent process pid {}",
             taskid.0, self.task_id.0
         );
         if let Some(stack) = stack {
@@ -514,7 +508,7 @@ impl Task {
     }
 
     pub fn thread_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
-        let mut parent_tcb = self.lock();
+        let parent_tcb = self.lock();
         // copy mmap_area
         let mmap_area = parent_tcb.mmap_manager.clone();
 
@@ -530,7 +524,7 @@ impl Task {
         // };
         let taskid = id_alloc();
         info!(
-            "[fork]: child process pid {}, parent process pid {}",
+            "[fork]: child thread tid {}, parent process pid {}",
             taskid.0, self.task_id.0
         );
         if let Some(stack) = stack {
@@ -611,7 +605,7 @@ impl Task {
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
-        if va >= stack_start && va < stack_end {
+        if va >= stack_start && va <= stack_end {
             info!("[check_lazy] lazy_alloc_stack");
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
@@ -627,6 +621,8 @@ impl Task {
             warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
             warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
             warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
             -2
         }
     }

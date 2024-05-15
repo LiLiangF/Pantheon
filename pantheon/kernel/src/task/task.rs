@@ -686,7 +686,7 @@ impl Task {
         0
     }
 
-    pub fn grow_proc(&mut self, grow_size: isize) -> usize {
+    pub fn grow_proc(&self, grow_size: isize) -> usize {
         if grow_size > 0 {
             let growed_addr: usize = self.tcb.lock().memory_set.brk + grow_size as usize;
             let limit = self.tcb.lock().memory_set.brk_start + USER_HEAP_SIZE;

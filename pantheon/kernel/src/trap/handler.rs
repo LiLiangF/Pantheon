@@ -100,14 +100,13 @@ pub async fn user_trap_handler() {
             debug!("Trap InstructionPageFault");
             let pid = take_current_task().get_taskid();
             debug!(
-                "{:?} in application {}, bad addr = {:#x}, bad instruction = {:#x}.",
+                "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
                 scause.cause(),
                 pid,
                 stval,
                 take_current_trap_cx().sepc,
             );
-            panic!();
-            // current_add_signal(SignalFlags::SIGSEGV);
+            current_add_signal(Signal::SIGSEGV);
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
@@ -127,6 +126,7 @@ pub async fn user_trap_handler() {
                 take_current_trap_cx().sepc
             );
             set_next_trigger();
+            info!("[trap_handler] yield_now");
             yield_now().await
         }
 

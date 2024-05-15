@@ -1,6 +1,6 @@
 use alloc::sync::Arc;
 
-use log::debug;
+use log::{debug, info};
 use trap::ctx::TrapContext;
 use utlis::async_utlis;
 
@@ -20,6 +20,7 @@ pub async fn user_loop(task: Arc<Task>) {
     loop {
         let trap_context = task.trap_context_mut();
         trap_return(trap_context);
+        info!("[user_loop] into user_trap_handler");
         user_trap_handler().await;
         if task.is_zombie() {
             break;

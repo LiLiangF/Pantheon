@@ -1,7 +1,6 @@
 *.gdb
 .github
 .gdb_history
-vendor/
 target/
 build/
 temp/

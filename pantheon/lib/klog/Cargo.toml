@@ -12,5 +12,6 @@ version = "0.1.0"
 
 # External crates
 log = "0"
+crate_interface = "0.1"
 spin = "0"
 

@@ -3,6 +3,7 @@ use core::cell::{RefCell, RefMut};
 use config::NCPU;
 use hart::hartid;
 use kernel_sync::{ticket::TicketMutexGuard, LockAction};
+use log::info;
 use utlis::riscv::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
 pub type SpinMutex<T> = kernel_sync::spin::SpinMutex<T, KernelLockAction>;
@@ -60,6 +61,7 @@ impl LockAction for KernelLockAction {
 
 pub(crate) fn push_off() {
     let old = is_interrupt_enable();
+    // info!("interrupt disable");
     interrupt_disable();
     let mut cpu = mycpu();
     if cpu.noff == 0 {
@@ -79,6 +81,7 @@ pub(crate) fn pop_off() {
     // NOTICE: intr_on() may lead to an immediate inerrupt, so we *MUST* drop(cpu)
     // in advance.
     if should_enable {
+        info!("interrupt enable");
         interrupt_enable();
     }
 }

@@ -7,7 +7,7 @@ use core::{
 
 use hart::env::EnvContext;
 
-use crate::task::{processor::get_current_processor, tcb::Task};
+use crate::task::{processor::get_current_processor, task::Task};
 
 pub struct UserTaskFuture<F: Future + Send + 'static> {
     task: Arc<Task>,
@@ -31,7 +31,7 @@ impl<F: Future + Send + 'static> Future for UserTaskFuture<F> {
     fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let this = unsafe { self.get_unchecked_mut() };
         let p = get_current_processor();
-        p.pop_utask(&mut this.env);
+        p.push_utask(&mut this.env, &mut this.task);
         let ret = unsafe { Pin::new_unchecked(&mut this.task_future).poll(cx) };
         p.pop_utask(&mut this.env);
 

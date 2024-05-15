@@ -20,6 +20,7 @@ extern crate alloc;
 
 mod entry;
 pub mod fs;
+pub mod impls;
 pub mod ipc;
 pub mod kmm;
 mod panic;
@@ -61,6 +62,7 @@ pub fn rust_main() {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
+        init_bss();
         logging::init();
         kmm::init();
         processor::init(hartid!());
@@ -73,15 +75,15 @@ pub fn rust_main() {
         spawn_ktask(async move {
             task::add_initproc();
         });
-        set_next_trigger();
+        // set_next_trigger();
         BOOTED.store(false, Ordering::SeqCst);
     } else {
         while BOOTED.load(Ordering::SeqCst) {}
         start_hart();
         println!("[kernel] -------- hart {} start --------", hartid!());
     }
-    // set_next_trigger();
-    info!("111");
+    enable_stimer_interrupt();
+    set_next_trigger();
     loop {
         executor::run();
     }

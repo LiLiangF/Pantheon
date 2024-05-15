@@ -144,9 +144,10 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
 /// ```
 
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
+    info!("[sys_wait4] begin");
     let process = take_current_task();
     loop {
-        if let Some((found_pid, exit_code)) = process.tcb_handler(|proc| {
+        if let Some((found_pid, exit_code)) = process.tcb_map(|proc| {
             // find a child process
             if !proc
                 .children
@@ -154,7 +155,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 .any(|p| pid as isize == -1 || pid as usize == p.get_taskid())
             {
                 if pid == 1 && proc.children.is_empty() {
-                    println!("[kernel] kernel will shutdown...");
+                    info!("[kernel] kernel will shutdown...");
                     shutdown();
                 }
                 info!(
@@ -165,7 +166,6 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
                 );
                 return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
-
             let idx = proc.check_child(pid);
             if let Some(idx) = idx {
                 let child = proc.children.remove(idx);
@@ -205,6 +205,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
             }
             return Ok(found_pid);
         } else {
+            info!("[sys_wait] yield_now");
             yield_now().await;
         };
     }

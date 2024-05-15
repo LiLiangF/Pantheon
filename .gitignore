@@ -10,4 +10,3 @@ tmp/
 client_tui
 /*.dmp
 *.img
-log.txt

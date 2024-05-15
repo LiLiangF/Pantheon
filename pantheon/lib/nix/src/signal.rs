@@ -75,6 +75,77 @@ pub enum Signal {
     SIGRT_30 = 62,
     SIGRT_31 = 63,
 }
+impl From<u32> for Signal {
+    fn from(value: u32) -> Self {
+        match value {
+            0 => Signal::EMPTY,
+            1 => Signal::SIGHUP,
+            2 => Signal::SIGINT,
+            3 => Signal::SIGQUIT,
+            4 => Signal::SIGILL,
+            5 => Signal::SIGTRAP,
+            6 => Signal::SIGABRT,
+            7 => Signal::SIGBUS,
+            8 => Signal::SIGFPE,
+            9 => Signal::SIGKILL,
+            10 => Signal::SIGUSR1,
+            11 => Signal::SIGSEGV,
+            12 => Signal::SIGUSR2,
+            13 => Signal::SIGPIPE,
+            14 => Signal::SIGALRM,
+            15 => Signal::SIGTERM,
+            16 => Signal::SIGSTKFLT,
+            17 => Signal::SIGCHLD,
+            18 => Signal::SIGCONT,
+            19 => Signal::SIGSTOP,
+            20 => Signal::SIGTSTP,
+            21 => Signal::SIGTTIN,
+            22 => Signal::SIGTTOU,
+            23 => Signal::SIGURG,
+            24 => Signal::SIGXCPU,
+            25 => Signal::SIGXFSZ,
+            26 => Signal::SIGVTALRM,
+            27 => Signal::SIGPROF,
+            28 => Signal::SIGWINCH,
+            29 => Signal::SIGIO,
+            30 => Signal::SIGPWR,
+            31 => Signal::SIGSYS,
+            32 => Signal::SIGTIMER,
+            33 => Signal::SIGCANCEL,
+            34 => Signal::SIGSYNCCALL,
+            35 => Signal::SIGRT_3,
+            36 => Signal::SIGRT_4,
+            37 => Signal::SIGRT_5,
+            38 => Signal::SIGRT_6,
+            39 => Signal::SIGRT_7,
+            40 => Signal::SIGRT_8,
+            41 => Signal::SIGRT_9,
+            42 => Signal::SIGRT_10,
+            43 => Signal::SIGRT_11,
+            44 => Signal::SIGRT_12,
+            45 => Signal::SIGRT_13,
+            46 => Signal::SIGRT_14,
+            47 => Signal::SIGRT_15,
+            48 => Signal::SIGRT_16,
+            49 => Signal::SIGRT_17,
+            50 => Signal::SIGRT_18,
+            51 => Signal::SIGRT_19,
+            52 => Signal::SIGRT_20,
+            53 => Signal::SIGRT_21,
+            54 => Signal::SIGRT_22,
+            55 => Signal::SIGRT_23,
+            56 => Signal::SIGRT_24,
+            57 => Signal::SIGRT_25,
+            58 => Signal::SIGRT_26,
+            59 => Signal::SIGRT_27,
+            60 => Signal::SIGRT_28,
+            61 => Signal::SIGRT_29,
+            62 => Signal::SIGRT_30,
+            63 => Signal::SIGRT_31,
+            _ => Signal::EMPTY,
+        }
+    }
+}
 
 bitflags! {
     #[derive(PartialEq, Eq, Debug, Copy, Clone)]
@@ -217,9 +288,31 @@ impl MaskFlags {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActionType {
+    Ignore,
+    Kill,
+    Suspend,
+    Resume,
+    User { entry: usize },
+}
+
+impl ActionType {
+    pub const fn default(sig: Signal) -> Self {
+        use ActionType::*;
+        match sig {
+            Signal::SIGCHLD | Signal::SIGURG => Ignore,
+            Signal::SIGSTOP => Suspend,
+            Signal::SIGCONT => Resume,
+            _ => ActionType::Kill,
+        }
+    }
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct SigAction {
+    pub sa_type: ActionType,
     pub sa_handler: usize,
     pub sa_flags: SAFlags,
     pub sa_restorer: usize,
@@ -227,8 +320,9 @@ pub struct SigAction {
 }
 
 impl SigAction {
-    pub fn new() -> Self {
+    pub fn new(signal: Signal) -> Self {
         Self {
+            sa_type: ActionType::default(signal),
             sa_handler: SIG_DFL,
             sa_mask: SigMask::empty(),
             sa_flags: SAFlags::empty(),
@@ -239,7 +333,7 @@ impl SigAction {
 
 impl Default for SigAction {
     fn default() -> Self {
-        Self::new()
+        Self::new(Signal::EMPTY)
     }
 }
 

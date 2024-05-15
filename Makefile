@@ -26,7 +26,7 @@ QFLAGS :=
 QFLAGS += -m 128
 QFLAGS += -machine virt 
 QFLAGS += -nographic
-QFLAGS += -smp 2
+QFLAGS += -smp 1
 QFLAGS += -kernel kernel-qemu
 QFLAGS += -drive file=$(ROOTFS),if=none,format=raw,id=x0 
 QFLAGS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 

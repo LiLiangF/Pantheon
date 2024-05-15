@@ -1,5 +1,7 @@
 use core::fmt::{self, Write};
 
+use spin::mutex::SpinMutex;
+
 use crate::sbi::console_putchar;
 
 struct Stdout;
@@ -14,6 +16,8 @@ impl Write for Stdout {
 }
 
 pub fn print(args: fmt::Arguments<'_>) {
+    // static PRINT_MUTEX: SpinMutex<()> = SpinMutex::new(());
+    // let _lock = PRINT_MUTEX.lock();
     Stdout.write_fmt(args).unwrap();
 }
 

@@ -3,7 +3,7 @@ extern crate alloc;
 use alloc::collections::VecDeque;
 use core::future::Future;
 
-use async_task::Runnable;
+use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use ksync::mutex::SpinMutex;
 use lazy_static::*;
 
@@ -22,6 +22,9 @@ impl Executor {
     pub fn send(&self, runnable: Runnable) {
         self.queue.lock().push_back(runnable);
     }
+    // pub fn send_preempt(&self, runnable: Runnable) {
+    //     self.queue.lock().push_front(runnable);
+    // }
     pub fn fetch(&self) -> Option<Runnable> {
         self.queue.lock().pop_front()
     }

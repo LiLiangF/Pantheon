@@ -22,7 +22,7 @@ use crate::{
     return_errno,
     task::{
         processor::{current_user_token, take_current_task, SumGuard},
-        tcb::FD_LIMIT,
+        task::FD_LIMIT,
     },
 };
 

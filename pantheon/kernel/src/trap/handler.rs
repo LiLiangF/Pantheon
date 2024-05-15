@@ -55,9 +55,9 @@ pub async fn user_trap_handler() {
             let cx = take_current_trap_cx();
             cx.sepc += 4;
             debug!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
-            // debug!("syscall_a0:{:x}", cx.a0());
-            // debug!("syscall_a1:{:x}", cx.a1());
-            // debug!("syscall_a2:{:x}", cx.a2());
+            debug!("syscall_a0:{:x}", cx.a0());
+            debug!("syscall_a1:{:x}", cx.a1());
+            debug!("syscall_a2:{:x}", cx.a2());
             let result = syscall(
                 cx.a7(),
                 [cx.a0(), cx.a1(), cx.a2(), cx.a3(), cx.a4(), cx.a5()],

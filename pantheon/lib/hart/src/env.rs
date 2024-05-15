@@ -2,13 +2,12 @@ use riscv::register::sstatus;
 use utlis::riscv::{enable_visit_user_memory, interrupt_disable};
 
 pub struct EnvContext {
-    sie: usize,
     sum: usize,
 }
 
 impl EnvContext {
     pub const fn new() -> Self {
-        Self { sie: 0, sum: 0 }
+        Self { sum: 0 }
     }
     pub fn sum_inc(&mut self) {
         if self.sum == 0 {
@@ -35,7 +34,6 @@ impl EnvContext {
                     sstatus::clear_sum();
                 }
             }
-            interrupt_disable();
         }
     }
 }

@@ -1,8 +1,16 @@
+use core::fmt;
+
+use crate_interface::call_interface;
 use log::{self, Level, LevelFilter, Log, Metadata, Record};
 
-use crate::println;
+use crate::{console::print, println};
 
 struct SimpleLogger;
+
+#[crate_interface::def_interface]
+pub trait LogIf: Send + Sync {
+    fn print_log(record: &Record);
+}
 
 static LOGGER: SimpleLogger = SimpleLogger;
 
@@ -15,23 +23,7 @@ impl Log for SimpleLogger {
         if !self.enabled(record.metadata()) {
             return;
         }
-
-        let color = match record.level() {
-            Level::Error => 31, // 红色
-            Level::Warn => 93,  // 黄色
-            Level::Info => 34,  // 蓝色
-            Level::Debug => 32, // 绿色
-            Level::Trace => 36, // 青色
-        };
-
-        println!(
-            "\u{1B}[{}m[{:>5}] {}:{} {}\u{1B}[0m",
-            color,
-            record.level(),
-            record.file().unwrap(),
-            record.line().unwrap(),
-            record.args(),
-        );
+        call_interface!(LogIf::print_log(record));
     }
 
     fn flush(&self) {
@@ -51,6 +43,18 @@ pub fn init() {
             "TRACE" | "trace" => LevelFilter::Trace,
             _ => LevelFilter::Off,
         },
-        None => LevelFilter::Info,
+        None => LevelFilter::Debug,
     });
+}
+
+/// Add escape sequence to print with color in Linux console
+macro_rules! with_color {
+    ($args:ident, $color_code:ident) => {{
+        format_args!("\u{1B}[{}m{}\u{1B}[0m", $color_code as u8, $args)
+    }};
+}
+
+/// Print msg with color
+pub fn print_in_color(args: fmt::Arguments, color_code: u8) {
+    print(with_color!(args, color_code));
 }

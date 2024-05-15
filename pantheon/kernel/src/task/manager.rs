@@ -8,7 +8,7 @@ use hashbrown::HashMap;
 use kernel_sync::SpinMutex;
 use spin::Lazy;
 
-use super::tcb::Task;
+use super::task::Task;
 
 pub static TASK_MANAGER: Lazy<TaskManager> = Lazy::new(TaskManager::new);
 pub struct TaskManager(SpinMutex<BTreeMap<usize, Weak<Task>>>);

@@ -29,7 +29,6 @@ unsafe extern "C" fn _entry() -> ! {
             sfence.vma
 
             mv      a0 ,tp
-            call    {first_init}
 
             la      t0, rust_main
             or      t0, t0, s0
@@ -39,7 +38,7 @@ unsafe extern "C" fn _entry() -> ! {
         boot_stack = sym BOOT_STACK,
         virt_addr_offset = const VIRT_ADDR_OFFSET,
         stack_size_bits = const STACK_SIZE_BITS,
-        first_init = sym first_init,
+        // first_init = sym first_init,
         options(noreturn),
     )
 }
@@ -96,8 +95,8 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 
 #[no_mangle]
 pub fn first_init(hart_id: usize) {
-    init_bss();
-    init_other_hart(hart_id);
+    // init_bss();
+    // init_other_hart(hart_id);
 }
 
 // 唤醒其它核

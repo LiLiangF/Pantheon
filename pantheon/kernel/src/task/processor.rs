@@ -12,7 +12,7 @@ use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 use utlis::riscv::{interrupt_disable, interrupt_enable};
 
-use super::tcb::{Task, TaskControlBlock};
+use super::task::{Task, TaskControlBlock};
 use crate::kmm::refresh_tlb;
 
 pub struct Processor {
@@ -58,6 +58,13 @@ impl Processor {
         &mut self.env
     }
 
+    pub fn push_task(&mut self, task: Arc<Task>) {
+        self.task = Some(task);
+    }
+
+    pub fn pop_task(&mut self) {
+        self.task = None;
+    }
     pub fn current_task(&self) -> &Arc<Task> {
         &self.task.as_ref().unwrap()
     }
@@ -66,45 +73,43 @@ impl Processor {
         self.task.is_none()
     }
 
-    // pub fn init_local_ctx(&mut self) {
-    //     self.task = Some(Box::new(TaskContext::new(None, None)));
-    // }
-
     // pub fn change_page_table(&mut self, page_table:
     // Arc<SyncUnsafeCell<PageTable>>) {     let task_ctx =
     // self.idle_task_cx.as_mut().unwrap().task_ctx_mut();     task_ctx.
     // page_table = page_table; }
 
     pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
-        interrupt_disable();
-        EnvContext::env_change(env, &self.env);
+        // interrupt_disable();
+        // EnvContext::env_change(env, &self.env);
         // todo 不刷新页表如果这个任务属于同一个user
         // if self.is_idle() || task.process != self.task.as_ref().unwrap().get_taskid()
         // {     unsafe {
         //         (*task.lock().memory_set.page_table.get()).activate();
         //     }
         // }
-
+        self.push_task(Arc::clone(task));
         unsafe {
             (*task.lock().memory_set.page_table.get()).activate();
         }
         core::mem::swap(self.env_mut(), env);
-        interrupt_enable();
+        // interrupt_enable();
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
-        interrupt_disable();
-        EnvContext::env_change(env, &self.env);
+        // interrupt_disable();
+        // EnvContext::env_change(env, &self.env);
         refresh_tlb();
         core::mem::swap(self.env_mut(), env);
-        interrupt_enable();
+        self.pop_task();
+        // interrupt_enable();
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        interrupt_disable();
-        EnvContext::env_change(env, &self.env);
+        // interrupt_disable();
+        info!("switch_ktask");
+        // EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
-        interrupt_enable();
+        // interrupt_enable();
     }
 }
 

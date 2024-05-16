@@ -23,6 +23,7 @@ use task::{
     thread_status::TaskStatusAtomic,
 };
 use trap::ctx::TrapContext;
+use utlis::riscv::enable_visit_user_memory;
 
 use super::thread::tid::{TidAddress, TidHandle};
 use crate::{
@@ -302,22 +303,21 @@ impl Task {
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            // UserCheck::new().check_writable_slice(user_sp as *mut u8, envs[i].len() +
-            // 1)?;
-            let p = user_sp as *mut u8;
+            self.check_lazy(user_sp.into());
+            let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
                 p.copy_from(envs[i].as_ptr(), envs[i].len());
                 *((p as usize + envs[i].len()) as *mut u8) = 0;
             }
         }
-        user_sp -= user_sp % core::mem::size_of::<usize>();
 
+        user_sp -= user_sp % core::mem::size_of::<usize>();
+        self.check_lazy(user_sp.into());
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
-            // UserCheck::new().check_writable_slice(user_sp as *mut u8, args[i].len() +
-            // 1)?;
+            self.check_lazy(user_sp.into());
             let p = user_sp as *mut u8;
             unsafe {
                 argv[i] = user_sp;
@@ -326,7 +326,6 @@ impl Task {
             }
         }
         user_sp -= user_sp % core::mem::size_of::<usize>();
-
         // Copy `platform`
         let platform = "RISC-V64";
         user_sp -= platform.len() + 1;
@@ -350,12 +349,11 @@ impl Task {
         debug!("auxv len {}", auxs.len());
         let len = auxs.len() * core::mem::size_of::<AuxEntry>();
         user_sp -= len;
+        self.check_lazy(user_sp.into());
         // UserCheck::new().check_writable_slice(user_sp as *mut u8, len)?;
         let auxv_base = user_sp;
         for i in 0..auxs.len() {
             unsafe {
-                // *((user_sp + i * core::mem::size_of::<AuxEntry>()) as *mut AuxEntry) =
-                // auxs[i];
                 *((user_sp + i * core::mem::size_of::<AuxEntry>()) as *mut usize) = auxs[i].0;
                 *((user_sp + i * core::mem::size_of::<AuxEntry>() + core::mem::size_of::<usize>())
                     as *mut usize) = auxs[i].1;
@@ -364,7 +362,7 @@ impl Task {
         // Construct envp
         let len = (envs.len() + 1) * core::mem::size_of::<usize>();
         user_sp -= len;
-        // UserCheck::new().check_writable_slice(user_sp as *mut u8, len)?;
+        self.check_lazy(user_sp.into());
         let envp_base = user_sp;
         for i in 0..envs.len() {
             unsafe {
@@ -377,7 +375,7 @@ impl Task {
         // Construct argv
         let len = (args.len() + 1) * core::mem::size_of::<usize>();
         user_sp -= len;
-        // UserCheck::new().check_writable_slice(user_sp as *mut u8, len)?;
+        self.check_lazy(user_sp.into());
         let argv_base = user_sp;
         for i in 0..args.len() {
             unsafe {
@@ -390,8 +388,7 @@ impl Task {
         // We save the argc just below the argv_base.
         // Note that this is required by POSIX
         user_sp -= core::mem::size_of::<usize>();
-        // UserCheck::new().check_writable_slice(user_sp as *mut u8,
-        // core::mem::size_of::<usize>())?;
+        self.check_lazy(user_sp.into());
         unsafe {
             *(user_sp as *mut usize) = args.len();
         }
@@ -410,12 +407,10 @@ impl Task {
         } = MemorySet::load_elf(elf_file);
         terminate_all_tasks_except_process();
         memory_set.activate();
-
         let mut tcb = self.tcb.lock();
         tcb.memory_set = memory_set;
         tcb.user_stack_bottom = user_sp - USER_STACK_SIZE;
         drop(tcb);
-
         let (argc, argv_base, envp_base, auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
@@ -441,9 +436,8 @@ impl Task {
         let mmap_area = parent_tcb.mmap_manager.clone();
 
         let mut trap_context = *self.trap_context_mut();
-        let memory_set;
         // 拷贝用户地址空间
-        memory_set = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
+        let memory_set = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
         parent_tcb.memory_set.activate();
         let taskid = id_alloc();
         info!(
@@ -502,7 +496,6 @@ impl Task {
             .tasks
             .push(Arc::downgrade(&child_task.clone()));
         parent_tcb.children.push(child_task.clone());
-        // child_task.trap_context_mut().set_a0(0);
         info!("fork: child cwd {}", parent_tcb.current_path.to_string());
         child_task
     }

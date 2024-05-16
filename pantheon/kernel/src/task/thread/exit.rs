@@ -61,6 +61,7 @@ pub fn terminate_all_tasks_except_process() {
 
 /// Things the task need to do when it terminated
 pub fn handle_exit(task: &Arc<Task>) {
+    info!("[handle_exit]: into handle");
     if task.get_taskid() == 1 {
         panic!("initproc return");
     }
@@ -110,7 +111,8 @@ pub fn handle_exit(task: &Arc<Task>) {
     // debug!("Send SIGCHILD to parent {}", parent_prcess.get_pid());
     // parent_prcess.inner_handler(|proc|
     // proc.signals.send_signal(Signal::SIGCHLD))
-    if task.process.is_none() {
+    if !task.process.is_none() {
+        info!("remove process task");
         task.lock().tasks.remove(task.get_taskid());
     } else {
         task.signals.lock().send_signal(Signal::SIGCHLD);
@@ -120,24 +122,23 @@ pub fn handle_exit(task: &Arc<Task>) {
 /// Terminate the given task
 /// Note that the caller cannot hold the process inner's lock
 pub fn terminate_given_task(tid: usize, exit_code: i8) {
-    // if let Some(task) = take_current_task().inner_handler(|proc| {
-    //     proc.exit_code = exit_code;
-    //     for (_, task) in proc.task.iter_mut().enumerate() {
-    //         if let Some(t) = task.upgrade() {
-    //             if t.tid.0 == tid {
-    //                 return Some(t);
-    //             }
-    //         } else {
-    //             panic!(
-    //                 "Weak task pointer is invalid in process {}",
-    //                 take_current_task().get_pid()
-    //             );
-    //         }
-    //     }
-    //     return None;
-    // }) {
-    //     debug!("terminate given tid {}", tid);
-    //     task.terminate();
-    // }
-    todo!()
+    if let Some(task) = take_current_task().tcb_map(|proc| {
+        proc.exit_code = exit_code;
+        for (_, task) in proc.tasks.iter_mut().enumerate() {
+            if let Some(t) = task.upgrade() {
+                if t.task_id.0 == tid {
+                    return Some(t);
+                }
+            } else {
+                panic!(
+                    "Weak task pointer is invalid in process {}",
+                    take_current_task().get_taskid()
+                );
+            }
+        }
+        return None;
+    }) {
+        debug!("terminate given task id {}", tid);
+        task.terminate();
+    }
 }

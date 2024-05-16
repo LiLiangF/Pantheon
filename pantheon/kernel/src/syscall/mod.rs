@@ -88,7 +88,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[5],
         ),
         SyscallId::SYS_MUNMAP => sys_munmap(args[0], args[1]),
-        SyscallId::SYS_WAIT4 => sys_wait4(args[0] as isize, args[1] as usize).await,
+        SyscallId::SYS_WAIT4 => sys_wait4(args[0] as isize, args[1] as usize, args[2] as i32).await,
     };
 
     match ret {

@@ -505,19 +505,28 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_PHDR, ph_head_addr as usize));
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
-        memory_set.insert(
-            // change to lazy
-            VmArea::new(
-                user_stack_bottom.into(),
-                user_stack_top.into(),
-                MapType::Framed,
-                VmAreaType::UserStack,
-                MapPermission::R | MapPermission::W | MapPermission::U,
-                Some(Arc::clone(&elf_file)),
-                VirtAddr(user_stack_bottom).page_offset(),
-            ),
+        memory_set.user_stack_areas = VmArea::new(
+            user_stack_bottom.into(),
+            user_stack_top.into(),
+            MapType::Framed,
+            VmAreaType::UserStack,
+            MapPermission::R | MapPermission::W | MapPermission::U,
             None,
+            0,
         );
+        // memory_set.insert(
+        //     // change to lazy
+        //     VmArea::new(
+        //         user_stack_bottom.into(),
+        //         user_stack_top.into(),
+        //         MapType::Framed,
+        //         VmAreaType::UserStack,
+        //         MapPermission::R | MapPermission::W | MapPermission::U,
+        //         Some(Arc::clone(&elf_file)),
+        //         VirtAddr(user_stack_bottom).page_offset(),
+        //     ),
+        //     None,
+        // );
         info!(
             "[from_elf] map ustack: {:#x}, {:#x}",
             user_stack_bottom, user_stack_top,
@@ -616,19 +625,6 @@ impl MemorySet {
         let new_mm_page_table = unsafe { &mut (*new_memory_set.page_table.get()) };
         for area in parent_areas.iter() {
             match area.area_type {
-                // VmAreaType::TrapContext => {
-                //     let new_area = VmArea::from_another(area);
-                //     new_memory_set.insert(new_area, None);
-                //     for vpn in area.vpn_range {
-                //         let src_ppn = parent_page_table.translate(vpn).unwrap().ppn();
-                //         let dst_ppn = new_memory_set.translate(vpn).unwrap().ppn();
-                //         // println!{"[COW TRAP_CONTEXT] mapping {:?} --- {:?}, src: {:?}", vpn,
-                //         // dst_ppn, src_ppn};
-                //         dst_ppn
-                //             .as_bytes_array()
-                //             .copy_from_slice(src_ppn.as_bytes_array());
-                //     }
-                // }
                 VmAreaType::UserStack | VmAreaType::Elf => {
                     let mut new_area = VmArea::from_another(area);
                     // map the former physical address

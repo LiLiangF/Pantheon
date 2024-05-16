@@ -11,11 +11,7 @@ use crate::{
 };
 
 pub async fn user_loop(task: Arc<Task>) {
-    // debug!(
-    //     "into thread loop, sepc {:#x}, trap cx addr {:#x}",
-    //     take_current_thread().trap_context_ref().sepc,
-    //     take_current_thread().trap_context_ref() as *const TrapContext as usize
-    // );
+    info!("into user_loop");
     task.waker(async_utlis::take_waker().await);
     loop {
         let trap_context = task.trap_context_mut();
@@ -26,5 +22,6 @@ pub async fn user_loop(task: Arc<Task>) {
             break;
         }
     }
+    info!("task {} terminated", task.get_taskid());
     handle_exit(&task);
 }

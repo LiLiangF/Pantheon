@@ -26,6 +26,6 @@ pub fn yield_() {
     sys_sched_yield()
 }
 
-pub fn wait(pid: usize, exit_code: &mut usize) -> isize {
+pub fn wait(pid: isize, exit_code: &mut usize) -> isize {
     sys_waitpid(pid, exit_code as *mut _)
 }

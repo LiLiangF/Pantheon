@@ -93,8 +93,8 @@ pub fn sys_exec(path: &str, args: &[*const u8], envp: &[*const u8]) -> isize {
     )
 }
 
-pub fn sys_waitpid(pid: usize, exit_code_ptr: *mut usize) -> isize {
-    syscall(SYS_WAIT4, [pid, exit_code_ptr as usize, 0])
+pub fn sys_waitpid(pid: isize, exit_code_ptr: *mut usize) -> isize {
+    syscall(SYS_WAIT4, [pid as usize, exit_code_ptr as usize, 0])
 }
 
 pub fn sys_exit(exit_code: isize) -> ! {

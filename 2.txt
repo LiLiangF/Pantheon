@@ -1,3 +1,4 @@
+========================================
 ========== START test_brk ==========
 Before alloc,heap pos: 49152
 After alloc,heap pos: 49216
@@ -8,9 +9,8 @@ chdir ret: 0
   current working dir : /test_chdir
 ========== END test_chdir ==========
 ========== START test_clone ==========
-  Child says successfully!
 clone process successfully.
-pid:3
+pid:4
 ========== END test_clone ==========
 ========== START test_close ==========
   close 3 success.
@@ -48,15 +48,15 @@ brk
 ========== END test_getdents ==========
 ========== START test_getpid ==========
 getpid success.
-pid = 2
+pid = 3
 ========== END test_getpid ==========
 ========== START test_getppid ==========
-  getppid success. ppid : 1
+  getppid success. ppid : 2
 ========== END test_getppid ==========
 ========== START test_gettimeofday ==========
 gettimeofday success.
-start:312, end:343
-interval: 31
+start:243, end:275
+interval: 32
 ========== END test_gettimeofday ==========
 ========== START test_mkdir ==========
 mkdir ret: 0
@@ -64,7 +64,7 @@ mkdir ret: 0
 ========== END test_mkdir ==========
 ========== START test_mmap ==========
 file len: 27
-mmap content: 
+mmap content:   Hello, mmap successfully!
 ========== END test_mmap ==========
 ========== START test_mount ==========
 Mounting dev:/dev/vda2 to ./mnt
@@ -88,8 +88,8 @@ openat fd: 4
 openat success.
 ========== END test_openat ==========
 ========== START test_pipe ==========
+cpid: 4
 cpid: 0
-cpid: 3
   Write to pipe successfully.
 
 ========== END test_pipe ==========
@@ -106,7 +106,7 @@ execve success.
 ========== END main ==========
 ========== START test_times ==========
 mytimes success
-{tms_utime:1468000, tms_stime:1468000, tms_cutime:1468000, tms_cstime:1468000}
+{tms_utime:1353000, tms_stime:1353000, tms_cutime:1353000, tms_cstime:1353000}
 ========== END test_times ==========
 ========== START test_umount ==========
 Mounting dev:/dev/vda2 to ./mnt
@@ -115,7 +115,7 @@ umount success.
 return: 0
 ========== END test_umount ==========
 ========== START test_uname ==========
-Uname: BTD-OS zako-zako~ 5.0 5.13 riscv64 BiteTheDisk
+Uname: Pantheon-OS zako-zako~ 5.0 5.13 riscv64 Pantheon
 ========== END test_uname ==========
 ========== START test_unlink ==========
   unlink success!
@@ -134,19 +134,19 @@ wstatus: 3
 Hello operating system contest.
 ========== END test_write ==========
 ========== START test_yield ==========
-  I am child process: 3. iteration 0.
-  I am child process: 4. iteration 1.
-  I am child process: 5. iteration 2.
-  I am child process: 3. iteration 0.
-  I am child process: 4. iteration 1.
-  I am child process: 5. iteration 2.
-  I am child process: 3. iteration 0.
-  I am child process: 4. iteration 1.
-  I am child process: 5. iteration 2.
-  I am child process: 3. iteration 0.
-  I am child process: 4. iteration 1.
-  I am child process: 3. iteration 0.
-  I am child process: 4. iteration 1.
-  I am child process: 5. iteration 2.
-  I am child process: 5. iteration 2.
+  I am child process: 4. iteration 0.
+  I am child process: 5. iteration 1.
+  I am child process: 4. iteration 0.
+  I am child process: 5. iteration 1.
+  I am child process: 6. iteration 2.
+  I am child process: 4. iteration 0.
+  I am child process: 5. iteration 1.
+  I am child process: 6. iteration 2.
+  I am child process: 4. iteration 0.
+  I am child process: 5. iteration 1.
+  I am child process: 6. iteration 2.
+  I am child process: 4. iteration 0.
+  I am child process: 5. iteration 1.
+  I am child process: 6. iteration 2.
+  I am child process: 6. iteration 2.
 ========== END test_yield ==========

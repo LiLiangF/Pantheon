@@ -47,24 +47,35 @@ const TESTS: [&str; 33] = [
 
 #[no_mangle]
 fn main() -> i32 {
-    for test in TESTS {
-        let pid = fork();
-        if pid == 0 {
-            let test = test.to_string();
-            if exec(
-                &test,
-                &[test.as_ptr(), core::ptr::null::<u8>()],
-                &[core::ptr::null::<u8>()],
-            ) != 0
-            {
-                print!("Error when executing!");
-                return -1;
+    if fork() == 0 {
+        for test in TESTS {
+            let pid = fork();
+            if pid == 0 {
+                let test = test.to_string();
+                if exec(
+                    &test,
+                    &[test.as_ptr(), core::ptr::null::<u8>()],
+                    &[core::ptr::null::<u8>()],
+                ) != 0
+                {
+                    print!("Error when executing!");
+                    return -1;
+                }
+            } else {
+                let mut exit_code: usize = 0;
+                let exit_pid = wait(pid, &mut exit_code);
+                assert_eq!(pid, exit_pid);
             }
-        } else {
+        }
+    } else {
+        loop {
             let mut exit_code: usize = 0;
-            let exit_pid = wait(pid as usize, &mut exit_code);
-            assert_eq!(pid, exit_pid);
+            let pid = wait(-1, &mut exit_code);
+            if pid < 0 {
+                break;
+            }
         }
     }
+
     0
 }

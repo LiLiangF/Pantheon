@@ -43,12 +43,12 @@ pub async fn user_trap_handler() {
     set_kernel_trap_entry();
     let scause = scause::read();
     let stval = stval::read();
-    // debug!(
-    //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
-    //     take_current_trap_cx().sepc,
-    //     take_current_trap_cx().x[2],
-    //     take_current_trap_cx().kernel_sp,
-    // );
+    debug!(
+        "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
+        take_current_trap_cx().sepc,
+        take_current_trap_cx().x[2],
+        take_current_trap_cx().kernel_sp,
+    );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
             debug!("Trap UserEnvCall");
@@ -115,6 +115,7 @@ pub async fn user_trap_handler() {
                 stval,
                 sepc::read(),
             );
+            panic!();
             // exit_and_terminate_all_threads(-2);
         }
 

@@ -3,6 +3,7 @@
 use alloc::{string::String, vec::Vec};
 use core::net;
 
+use bitflags::bitflags;
 use klog::sbi::shutdown;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
@@ -15,7 +16,7 @@ use crate::{
     task::{
         manager::TASK_MANAGER,
         processor::{get_current_processor, take_current_task, take_current_trap_cx},
-        thread::{ops::yield_now, spawn_utask},
+        thread::{exit::terminate_given_task, ops::yield_now, spawn_utask},
     },
 };
 
@@ -37,19 +38,7 @@ use crate::{
 /// pid_t ret = syscall(SYS_clone, flags, stack, ptid, tls, ctid)
 /// ```
 pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
-    let _signal = flags & 0xff;
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
-    // if cflags.is_none() && flags != Signal::SIGCHLD as usize {
-    //     warn!("Invalid clone flags {}", flags);
-    // }
-    // let cflags = {
-    //     // TODO: This is just a workaround for preliminary test
-    //     if flags == Signal::SIGCHLD as usize {
-    //         CloneFlags::from_bits(0).unwrap()
-    //     } else {
-    //         cflags.unwrap()
-    //     }
-    // };
     let current_task = take_current_task();
     let stack = match stack as usize {
         0 => None,
@@ -59,8 +48,8 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
         true => current_task.thread_fork(stack, flags),
         false => current_task.process_fork(stack, flags),
     };
-    TASK_MANAGER.add(&new_task);
     let task_id = new_task.get_taskid();
+    TASK_MANAGER.add(&new_task);
     info!("[sys_do_fork],fork a new task {:x}", task_id);
     new_task.trap_context_mut().set_a0(0);
     spawn_utask(new_task);
@@ -145,8 +134,32 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
 /// pid_t ret = syscall(SYS_wait4, pid, status, options);
 /// ```
 
-pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
-    info!("[sys_wait4] begin");
+bitflags! {
+    struct WaitOption: i32 {
+        const WNOHANG = 1;
+        const WUNTRACED = 1 << 1;
+        const WCONTINUED = 1 << 3;
+    }
+}
+
+struct WaitFuture {
+    options: WaitOption,
+    pid: usize,
+    exit_status_addr: usize,
+}
+
+impl WaitFuture {
+    fn new(options: WaitOption, pid: usize, exit_status_addr: usize) -> Self {
+        Self {
+            options,
+            pid,
+            exit_status_addr,
+        }
+    }
+}
+
+pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Result {
+    info!("[sys_wait] begin");
     let process = take_current_task();
     loop {
         if let Some((found_pid, exit_code)) = process.tcb_map(|proc| {
@@ -226,13 +239,18 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize) -> Result {
 /// syscall(SYS_exit, ec);
 /// ```
 pub fn sys_exit(exit_code: i8) -> Result {
-    // info!(
-    //     "[sys_exit]: exit code {}, sepc {:#x}",
-    //     exit_code,
-    //     take_current_trap_cx().sepc
-    // );
-    // let tid = get_current_processor().current_thread().tid.0;
-    // terminate_given_thread(tid, exit_code);
+    info!(
+        "[sys_exit]: exit code {}, sepc {:#x}",
+        exit_code,
+        take_current_trap_cx().sepc
+    );
+    let task = take_current_task();
+    task.terminate();
+    let tid = task.get_taskid();
+    if task.process.is_none() {
+        task.lock().exit_code = exit_code;
+    }
+    // terminate_given_task(tid, exit_code);
     Ok(0)
 }
 

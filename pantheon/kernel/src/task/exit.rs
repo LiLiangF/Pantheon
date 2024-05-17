@@ -68,49 +68,14 @@ pub fn handle_exit(task: &Arc<Task>) {
     let inner = unsafe { &mut (*task.inner.get()) };
     let tcb = task.lock();
 
-    // process_inner.tasks.remove(task.get_taskid());
-    // if process_inner.tasks.len() > 0 {
-    //     debug!(
-    //         "task {} terminated, process task cnt {}",
-    //         task.get_taskid(),
-    //         process_inner.tasks.len(),
-    //     );
-    //     return;
-    // }
-    // debug!(
-    //     "final task {} terminated, process become zombie",
-    //     task.get_taskid(),
-    // );
-    // task.set_zombie();
-    // process_inner.set_zombie();
     for child in tcb.children.iter() {
         unsafe {
-            // child.set_zombie();
             let proc = TASK_MANAGER.init_proc();
             child.lock().parent = Some(Arc::downgrade(&proc));
-            // INITPROC
-            //     .as_ref()
-            //     .unwrap()
-            //     .lock()
-            //     .children
-            //     .push(child.clone());
             proc.lock().children.push(child.clone());
-            // proc.lock().children.extend(child.clone());
         }
     }
-    // TODO: Maybe we don't need to clear here?()
-    // process_inner.children.clear();
-    // let parent_prcess = {
-    //     if let Some(parent_process) = process_inner.parent.as_ref() {
-    //         parent_process.upgrade().unwrap()
-    //     } else {
-    //         panic!("initproc return !");
-    //     }
-    // };
-    // drop(process_inner);
-    // debug!("Send SIGCHILD to parent {}", parent_prcess.get_pid());
-    // parent_prcess.inner_handler(|proc|
-    // proc.signals.send_signal(Signal::SIGCHLD))
+
     if !task.process.is_none() {
         info!("remove process task");
         task.lock().tasks.remove(task.get_taskid());

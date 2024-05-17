@@ -15,8 +15,9 @@ use crate::{
     return_errno,
     task::{
         manager::TASK_MANAGER,
-        processor::{get_current_processor, take_current_task, take_current_trap_cx},
-        thread::{exit::terminate_given_task, ops::yield_now, spawn_utask},
+        ops::yield_now,
+        processor::{take_current_task, take_current_trap_cx},
+        schedule::spawn_utask,
     },
 };
 
@@ -117,24 +118,6 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
     Ok(0 as isize)
 }
 
-/// #define SYS_wait4 260
-///
-/// 功能：等待进程改变状态;
-///
-/// 输入：
-///
-/// - pid: 指定进程ID，可为-1等待任何子进程；
-/// - status: 接收状态的指针；
-/// - options: 选项：WNOHANG，WUNTRACED，WCONTINUED；
-///
-/// 返回值：成功则返回进程ID；如果指定了WNOHANG，且进程还未改变状态，直接返回0；
-/// 失败则返回-1；
-///
-/// ```c
-/// pid_t pid, int *status, int options;
-/// pid_t ret = syscall(SYS_wait4, pid, status, options);
-/// ```
-
 bitflags! {
     struct WaitOption: i32 {
         const WNOHANG = 1;
@@ -159,6 +142,23 @@ impl WaitFuture {
     }
 }
 
+/// #define SYS_wait4 260
+///
+/// 功能：等待进程改变状态;
+///
+/// 输入：
+///
+/// - pid: 指定进程ID，可为-1等待任何子进程；
+/// - status: 接收状态的指针；
+/// - options: 选项：WNOHANG，WUNTRACED，WCONTINUED；
+///
+/// 返回值：成功则返回进程ID；如果指定了WNOHANG，且进程还未改变状态，直接返回0；
+/// 失败则返回-1；
+///
+/// ```c
+/// pid_t pid, int *status, int options;
+/// pid_t ret = syscall(SYS_wait4, pid, status, options);
+/// ```
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Result {
     info!("[sys_wait] begin");
     let process = take_current_task();

@@ -1,5 +1,4 @@
 use log::debug;
-use utlis::riscv::enable_visit_user_memory;
 
 /// Thread id
 pub struct TidHandle(pub usize);
@@ -13,7 +12,6 @@ pub struct TidAddress {
 impl Drop for TidAddress {
     fn drop(&mut self) {
         debug!("Drop tid address {:#x}", self.addr);
-        enable_visit_user_memory();
         unsafe {
             *(self.addr as *mut usize) = 0;
         }

@@ -1,9 +1,4 @@
-use core::fmt;
-
-use klog::{
-    console::print,
-    logging::{print_in_color, LogIf},
-};
+use klog::logging::{print_in_color, LogIf};
 use log::Level;
 
 use crate::task::processor::{get_current_processor, take_current_task};

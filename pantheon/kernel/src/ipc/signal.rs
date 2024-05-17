@@ -1,13 +1,12 @@
 use alloc::collections::VecDeque;
 
-use kalloc::imp;
-use log::{debug, info, log_enabled};
+use log::info;
 use nix::{ActionType, SigAction, SigInfo, SigMask, Signal, SIG_NUM};
 use trap::ctx::UserContext;
 
 use crate::task::{
+    exit::terminate_all_tasks,
     processor::{take_current_task, take_current_trap_cx},
-    thread::exit::terminate_all_tasks,
 };
 
 pub struct SignalContext {

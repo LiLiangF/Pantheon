@@ -6,8 +6,29 @@ use core::{
 };
 
 use hart::env::EnvContext;
+use log::info;
+use utlis::async_utlis;
 
-use crate::task::{processor::get_current_processor, task::Task};
+use crate::{
+    task::{exit::handle_exit, processor::get_current_processor, task::Task},
+    trap::{handler::user_trap_handler, trap_return},
+};
+
+pub async fn user_loop(task: Arc<Task>) {
+    info!("into user_loop");
+    task.waker(async_utlis::take_waker().await);
+    loop {
+        let trap_context = task.trap_context_mut();
+        trap_return(trap_context);
+        info!("[user_loop] into user_trap_handler");
+        user_trap_handler().await;
+        if task.is_zombie() {
+            break;
+        }
+    }
+    info!("task {} terminated", task.get_taskid());
+    handle_exit(&task);
+}
 
 pub struct UserTaskFuture<F: Future + Send + 'static> {
     task: Arc<Task>,
@@ -65,4 +86,14 @@ impl<F: Future<Output = ()> + Send + 'static> Future for KernelTaskFuture<F> {
 
         ret
     }
+}
+
+pub fn spawn_utask(task: Arc<Task>) {
+    let future = UserTaskFuture::new(task.clone(), user_loop(task));
+    executor::spawn(future);
+}
+
+pub fn spawn_ktask<F: Future<Output = ()> + Send + 'static>(ktask: F) {
+    let future = KernelTaskFuture::new(ktask);
+    executor::spawn(future);
 }

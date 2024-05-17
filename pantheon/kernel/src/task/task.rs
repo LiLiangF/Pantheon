@@ -4,7 +4,7 @@ use alloc::{
     sync::{Arc, Weak},
     vec::{self, Vec},
 };
-use core::{borrow::Borrow, cell::SyncUnsafeCell, fmt::Debug, task::Waker};
+use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
 
 use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use file::file::File;
@@ -16,16 +16,13 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
-use riscv::asm::sfence_vma_all;
 use task::{
     id::IdAllocator,
     pid::{id_alloc, TaskId},
     thread_status::TaskStatusAtomic,
 };
 use trap::ctx::TrapContext;
-use utlis::riscv::enable_visit_user_memory;
 
-use super::thread::tid::{TidAddress, TidHandle};
 use crate::{
     fs::{
         fat32::Fat32File,
@@ -34,9 +31,9 @@ use crate::{
     ipc::signal::{SigHandlerManager, SignalContext, SignalQueue},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{
+        exit::terminate_all_tasks_except_process,
         manager::{TaskManager, TASK_MANAGER},
-        processor::{get_current_processor, take_current_task, SumGuard},
-        thread::{exit::terminate_all_tasks_except_process, spawn_utask},
+        schedule::spawn_utask,
     },
 };
 

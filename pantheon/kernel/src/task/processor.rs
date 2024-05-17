@@ -6,11 +6,9 @@ use core::{
 
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
-use kmem::page_table::PageTable;
 use log::{debug, info};
 use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
-use utlis::riscv::{interrupt_disable, interrupt_enable};
 
 use super::task::{Task, TaskControlBlock};
 use crate::kmm::refresh_tlb;
@@ -38,14 +36,6 @@ impl Processor {
         }
     }
 
-    // pub fn set_id(&mut self, id: usize) {
-    //     self.id = id;
-    // }
-
-    // pub fn get_id(&self) -> usize {
-    //     self.id
-    // }
-
     pub fn set_stack(&mut self, kstack: usize) {
         self.kstack_bottom = kstack;
     }
@@ -72,11 +62,6 @@ impl Processor {
     pub fn is_idle(&self) -> bool {
         self.task.is_none()
     }
-
-    // pub fn change_page_table(&mut self, page_table:
-    // Arc<SyncUnsafeCell<PageTable>>) {     let task_ctx =
-    // self.idle_task_cx.as_mut().unwrap().task_ctx_mut();     task_ctx.
-    // page_table = page_table; }
 
     pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
         // interrupt_disable();
@@ -150,10 +135,6 @@ pub fn take_current_task() -> &'static Arc<Task> {
     get_current_processor().current_task()
 }
 
-// pub fn take_current_thread() -> &'static Arc<Thread> {
-//     &get_current_processor().current_thread()
-// }
-
 pub fn take_current_trap_cx() -> &'static mut TrapContext {
     get_current_processor().current_task().trap_context_mut()
 }
@@ -168,53 +149,6 @@ pub fn current_user_token() -> usize {
 
     token
 }
-
-// pub struct TaskContext {
-//     user_task_ctx: Option<UserTaskContext>,
-//     pub env: EnvContext,
-// }
-
-// pub struct UserTaskContext {
-//     pub thread: Arc<Thread>,
-//     pub page_table: Arc<SyncUnsafeCell<PageTable>>,
-// }
-
-// impl TaskContext {
-//     pub fn new(user_task_ctx: Option<UserTaskContext>, env:
-// Option<EnvContext>) -> Self {         let env = match env {
-//             Some(env) => env,
-//             None => EnvContext::new(),
-//         };
-//         Self { user_task_ctx, env }
-//     }
-
-//     pub fn task_ctx_mut(&mut self) -> &mut UserTaskContext {
-//         match self.user_task_ctx.as_mut() {
-//             Some(user_ctx) => user_ctx,
-//             None => panic!("Idle LocalContext"),
-//         }
-//     }
-
-//     pub fn task_ctx(&self) -> &UserTaskContext {
-//         match self.user_task_ctx.as_ref() {
-//             Some(user_ctx) => user_ctx,
-//             None => panic!("Idle LocalContext"),
-//         }
-//     }
-
-//     pub fn env_mut(&mut self) -> &mut EnvContext {
-//         &mut self.env
-//     }
-
-//     pub fn env(&self) -> &EnvContext {
-//         &self.env
-//     }
-
-//     /// Whether there is no user task now(i.e. kernel thread is running)
-//     pub fn is_idle(&self) -> bool {
-//         self.user_task_ctx.is_none()
-//     }
-// }
 
 pub struct SumGuard {}
 

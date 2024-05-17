@@ -16,8 +16,8 @@ use crate::{
     ipc::signal::current_add_signal,
     syscall::syscall,
     task::{
+        ops::yield_now,
         processor::{take_current_task, take_current_trap_cx},
-        thread::ops::yield_now,
     },
 };
 

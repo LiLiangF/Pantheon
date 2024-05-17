@@ -1,10 +1,9 @@
 use alloc::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     sync::{Arc, Weak},
 };
 
 use config::INIT_PROCESS;
-use hashbrown::HashMap;
 use kernel_sync::SpinMutex;
 use spin::Lazy;
 
@@ -42,30 +41,5 @@ impl TaskManager {
 
     pub fn total_num(&self) -> usize {
         self.0.lock().len()
-        // let mut cnt = 0;
-        // let mut tids: BTreeSet<usize> = BTreeSet::new();
-        // for (_, task) in self.0.lock().iter() {
-        //     if let Some(task) = task.upgrade() {
-        //         if tids.get(&task.get_taskid()).is_some() {
-        //             continue;
-        //         }
-        //         tids.insert(task.get_taskid());
-        //         cnt += 1;
-        //     }
-        // }
     }
-
-    // pub fn for_each(&self, f: impl Fn(&Arc<Task>) -> GeneralRet<()>) ->
-    // GeneralRet<()> {     let mut pids: BTreeSet<usize> = BTreeSet::new();
-    //     for (_, p) in self.0.lock().iter() {
-    //         if let Some(p) = p.upgrade() {
-    //             if pids.get(&p.pid()).is_some() {
-    //                 continue;
-    //             }
-    //             pids.insert(p.pid());
-    //             f(&p)?
-    //         }
-    //     }
-    //     Ok(())
-    // }
 }

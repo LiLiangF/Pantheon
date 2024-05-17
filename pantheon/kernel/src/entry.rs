@@ -95,8 +95,8 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 
 #[no_mangle]
 pub fn first_init(hart_id: usize) {
-    // init_bss();
-    // init_other_hart(hart_id);
+    init_bss();
+    init_other_hart(hart_id);
 }
 
 // 唤醒其它核

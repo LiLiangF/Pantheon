@@ -9,7 +9,6 @@ use riscv::register::{
     sie, stval, stvec,
 };
 use trap::ctx::TrapContext;
-use utlis::riscv::{enable_stimer_interrupt, external_interrupt_enable, interrupt_enable};
 
 use crate::ipc::signal::check_signal_for_current_process;
 

@@ -42,7 +42,7 @@ use crate::{
     kmm::init_bss,
     task::{
         processor::{self, get_current_processor},
-        thread::spawn_ktask,
+        schedule::spawn_ktask,
     },
 };
 
@@ -62,7 +62,6 @@ pub fn rust_main() {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
-        init_bss();
         logging::init();
         kmm::init();
         processor::init(hartid!());

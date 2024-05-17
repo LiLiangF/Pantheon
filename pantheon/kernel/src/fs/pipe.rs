@@ -9,7 +9,7 @@ use nix::Kstat;
 use spin::Mutex;
 use utlis::user_buffer::UserBuffer;
 
-use crate::task::thread::ops::yield_now;
+use crate::task::ops::yield_now;
 
 pub struct Pipe {
     readable: bool,

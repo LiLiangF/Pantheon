@@ -4,8 +4,8 @@ use time_tracer::{get_time_ms, get_timeval};
 use utlis::{errno::Result, user_buffer::UserBuffer};
 
 use crate::task::{
+    ops::yield_now,
     processor::{current_user_token, SumGuard},
-    thread::ops::yield_now,
 };
 
 /// #define SYS_times 153

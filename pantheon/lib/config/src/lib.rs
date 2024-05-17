@@ -7,4 +7,4 @@ pub use time::*;
 pub mod task;
 pub use task::*;
 
-pub const NCPU: usize = 1;
+pub const NCPU: usize = 2;

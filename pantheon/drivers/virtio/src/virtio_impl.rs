@@ -62,10 +62,3 @@ unsafe impl Hal for HalImpl {
         // Nothing to do
     }
 }
-
-// fn virt_to_phys(vaddr: usize) -> PhysAddr {
-//     PageTable::from_token(acquire_kvmm().token())
-//         .translate_va(vaddr.into())
-//         .unwrap()
-//         .0
-// }

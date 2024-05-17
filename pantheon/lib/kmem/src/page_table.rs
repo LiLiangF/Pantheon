@@ -24,6 +24,7 @@ use alloc::{string::String, vec, vec::Vec};
 use core::arch::asm;
 
 use bitflags::*;
+use log::info;
 use riscv::register::satp;
 
 use super::address::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum};
@@ -181,6 +182,7 @@ impl PageTable {
     pub fn activate(&self) {
         // self.dump();
         let satp: usize = self.token();
+        info!("[activate] satp:{:x}", satp);
         unsafe {
             satp::write(satp);
             asm!("sfence.vma");

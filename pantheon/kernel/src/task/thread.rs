@@ -2,6 +2,8 @@
 use alloc::sync::Arc;
 use core::{cell::UnsafeCell, future::Future};
 
+use log::info;
+
 use self::threadloop::user_loop;
 use super::task::Task;
 
@@ -12,6 +14,7 @@ pub mod threadloop;
 pub mod tid;
 
 pub fn spawn_utask(task: Arc<Task>) {
+    info!("spawn_utask");
     let future = schedule::UserTaskFuture::new(task.clone(), user_loop(task));
     executor::spawn(future);
 }

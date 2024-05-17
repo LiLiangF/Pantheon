@@ -40,6 +40,7 @@ use crate::{
 pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
+    info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
     let stack = match stack as usize {
         0 => None,
         _ => Some(stack as usize),
@@ -48,8 +49,8 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
         true => current_task.thread_fork(stack, flags),
         false => current_task.process_fork(stack, flags),
     };
-    let task_id = new_task.get_taskid();
     TASK_MANAGER.add(&new_task);
+    let task_id = new_task.get_taskid();
     info!("[sys_do_fork],fork a new task {:x}", task_id);
     new_task.trap_context_mut().set_a0(0);
     spawn_utask(new_task);

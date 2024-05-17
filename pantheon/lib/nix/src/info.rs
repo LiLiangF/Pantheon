@@ -17,7 +17,7 @@ impl Utsname {
             release: Utsname::str2u8("5.0"),
             version: Utsname::str2u8("5.13"),
             machine: Utsname::str2u8("riscv64"),
-            domainname: Utsname::str2u8("Pantheon"),
+            domainname: Utsname::str2u8("Jeremy_test"),
         }
     }
 

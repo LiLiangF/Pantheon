@@ -753,6 +753,7 @@ impl MemorySet {
 
     #[no_mangle]
     pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) -> isize {
+        info!("[cow_alloc] begin");
         // 如果只有一个引用，那么改回 writable, 而不是重新分配 ppn
         if enquire_refcount(former_ppn) == 1 {
             unsafe { &mut (*self.page_table.get()) }.reset_cow(vpn);

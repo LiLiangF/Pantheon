@@ -88,11 +88,10 @@ impl Processor {
         //     }
         // }
         self.push_task(Arc::clone(task));
-        info!("flush pagetable");
         unsafe {
             (*task.lock().memory_set.page_table.get()).activate();
         }
-        core::mem::swap(self.env_mut(), env);
+        // core::mem::swap(self.env_mut(), env);
         // interrupt_enable();
     }
 

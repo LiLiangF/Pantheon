@@ -445,7 +445,7 @@ impl Task {
             taskid.0, self.task_id.0
         );
         if let Some(stack) = stack {
-            trap_context.set_a0(stack);
+            trap_context.set_sp(stack);
         }
 
         // copy fd table

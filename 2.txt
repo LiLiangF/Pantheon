@@ -1,4 +1,3 @@
-========================================
 ========== START test_brk ==========
 Before alloc,heap pos: 49152
 After alloc,heap pos: 49216
@@ -9,6 +8,7 @@ chdir ret: 0
   current working dir : /test_chdir
 ========== END test_chdir ==========
 ========== START test_clone ==========
+  Child says successfully!
 clone process successfully.
 pid:4
 ========== END test_clone ==========
@@ -55,8 +55,8 @@ pid = 3
 ========== END test_getppid ==========
 ========== START test_gettimeofday ==========
 gettimeofday success.
-start:243, end:275
-interval: 32
+start:226, end:254
+interval: 28
 ========== END test_gettimeofday ==========
 ========== START test_mkdir ==========
 mkdir ret: 0
@@ -106,7 +106,7 @@ execve success.
 ========== END main ==========
 ========== START test_times ==========
 mytimes success
-{tms_utime:1353000, tms_stime:1353000, tms_cutime:1353000, tms_cstime:1353000}
+{tms_utime:1332000, tms_stime:1332000, tms_cutime:1332000, tms_cstime:1332000}
 ========== END test_times ==========
 ========== START test_umount ==========
 Mounting dev:/dev/vda2 to ./mnt
@@ -136,8 +136,6 @@ Hello operating system contest.
 ========== START test_yield ==========
   I am child process: 4. iteration 0.
   I am child process: 5. iteration 1.
-  I am child process: 4. iteration 0.
-  I am child process: 5. iteration 1.
   I am child process: 6. iteration 2.
   I am child process: 4. iteration 0.
   I am child process: 5. iteration 1.
@@ -145,8 +143,10 @@ Hello operating system contest.
   I am child process: 4. iteration 0.
   I am child process: 5. iteration 1.
   I am child process: 6. iteration 2.
-  I am child process: 4. iteration 0.
+  I am child process: 4. iteration   I am child process: 5. iteration 1.
+  I am child process: 6. iteration 2.
+0.
   I am child process: 5. iteration 1.
   I am child process: 6. iteration 2.
-  I am child process: 6. iteration 2.
+  I am child process: 4. iteration 0.
 ========== END test_yield ==========

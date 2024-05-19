@@ -3,14 +3,15 @@
 use alloc::{sync::Arc, vec::Vec};
 use core::mem::size_of;
 
-use file::file::File;
 use kmem::translated_bytes_buffer;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
+    async_utlis::block_on,
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
+use vfs::File;
 
 use crate::{
     fs::{
@@ -451,7 +452,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             warn!("[WARNING] sys_read: file_size is zero!");
         }
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
-        let readsize = file.read(buf).await as isize;
+        let readsize = file.read(buf.len(), buf).await as isize;
         debug!("[DEBUG] sys_read: return readsize: {}", readsize);
         Ok(readsize)
     } else {
@@ -485,11 +486,11 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
         .unwrap()
         .clone();
     // 文件不可写
-    if !file.writable() {
+    if !file.writeable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
     }
     let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = file.write(buf).await;
+    let len = block_on(file.write(buf.len(), buf));
     Ok(len as isize)
 }
 

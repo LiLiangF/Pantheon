@@ -7,7 +7,6 @@ use alloc::{
 use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
 
 use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
-use file::file::File;
 use kmem::{
     address::{VirtAddr, VirtPageNum},
     mmap::MmapManager,
@@ -21,6 +20,7 @@ use task::{
     thread_status::TaskStatusAtomic,
 };
 use trap::ctx::TrapContext;
+use vfs::File;
 
 use crate::{
     fs::{
@@ -171,9 +171,9 @@ impl TaskControlBlock {
         self.status() == TaskStatus::Zombie
     }
     ///
-    pub fn set_zombie(&mut self) {
-        self.task_status = TaskStatus::Zombie;
-    }
+    // pub fn set_zombie(&mut self) {
+    //     self.task_status = TaskStatus::Zombie;
+    // }
     ///
     // pub fn alloc_tid(&mut self) -> TidHandle {
     //     TidHandle(self.tid_allocator.alloc())
@@ -220,7 +220,7 @@ impl Task {
 
     /// 通过 elf 数据新建一个任务控制块，
     /// 目前仅用于内核中手动创建唯一一个初始进程 initproc
-    pub fn new(initproc: Arc<Fat32File>) {
+    pub fn new(initproc: Arc<dyn File>) {
         // 解析传入的 ELF 格式数据构造应用的地址空间 memory_set 并获得其他信息
         let LoadedELF {
             memory_set,
@@ -393,7 +393,7 @@ impl Task {
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
-    pub fn exec(&self, elf_file: Arc<Fat32File>, args: Vec<String>, envs: Vec<String>) {
+    pub fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
@@ -498,8 +498,6 @@ impl Task {
 
     pub fn thread_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
         let parent_tcb = self.lock();
-        // copy mmap_area
-        let mmap_area = parent_tcb.mmap_manager.clone();
 
         let mut trap_context = *self.trap_context_mut();
 
@@ -661,8 +659,8 @@ impl Task {
 
         let mmap_start_va = VirtAddr(addr);
         let mmap_end_va = VirtAddr(addr + length);
-        let mmap_start_vpn: VirtPageNum = mmap_start_va.floor();
-        let mmap_end_vpn: VirtPageNum = mmap_end_va.ceil();
+        // let mmap_start_vpn: VirtPageNum = mmap_start_va.floor();
+        // let mmap_end_vpn: VirtPageNum = mmap_end_va.ceil();
 
         // 可能会有 mmap 后没有访问直接 munmap 的情况，需要检查是否访问过 mmap 的区域(即
         // 是否引发了 lazy_mmap)，防止 unmap 页表中不存在的页表项引发 panic

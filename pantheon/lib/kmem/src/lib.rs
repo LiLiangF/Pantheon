@@ -1,5 +1,6 @@
 #![no_std]
 #![feature(sync_unsafe_cell)]
+#![feature(slice_pattern)]
 use alloc::vec::Vec;
 use core::cmp::min;
 

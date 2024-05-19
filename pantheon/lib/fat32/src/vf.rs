@@ -16,23 +16,23 @@ use super::{
     device::BlockDevice,
     entry::{LongDirEntry, ShortDirEntry},
     fat::ClusterChain,
-    fs::FileSystem,
     ATTR_ARCHIVE, ATTR_DIRECTORY, ATTR_LONG_NAME, BLOCK_SIZE, DIRENT_SIZE, END_OF_CLUSTER,
     NEW_VIRT_FILE_CLUSTER, ROOT_DIR_ENTRY_CLUSTER,
 };
+use crate::FATFileSystem;
 
 #[derive(Clone)]
-pub struct VirtFile {
+pub struct FATFile {
     pub(crate) name: String,
     pub(crate) sde_pos: DirEntryPos,
     pub(crate) lde_pos: Vec<DirEntryPos>,
-    pub(crate) fs: Arc<RwLock<FileSystem>>,
+    pub(crate) fs: Arc<RwLock<FATFileSystem>>,
     pub(crate) device: Arc<dyn BlockDevice>,
     pub(crate) cluster_chain: Arc<RwLock<ClusterChain>>,
     pub(crate) attr: VirtFileType,
 }
 
-pub fn root(fs: Arc<RwLock<FileSystem>>) -> VirtFile {
+pub fn root(fs: Arc<RwLock<FATFileSystem>>) -> FATFile {
     let fs = Arc::clone(&fs);
     let device = Arc::clone(&fs.read().device);
     let root_dir_cluster = fs.read().bpb.root_cluster();
@@ -42,7 +42,7 @@ pub fn root(fs: Arc<RwLock<FileSystem>>) -> VirtFile {
         fs.read().bpb.fat1_offset(),
     )));
     cluster_chain.write().generate();
-    VirtFile::new(
+    FATFile::new(
         String::from("/"),
         DirEntryPos {
             cluster: ROOT_DIR_ENTRY_CLUSTER,
@@ -56,12 +56,12 @@ pub fn root(fs: Arc<RwLock<FileSystem>>) -> VirtFile {
     )
 }
 
-impl VirtFile {
+impl FATFile {
     pub fn new(
         name: String,
         sde_pos: DirEntryPos,
         lde_pos: Vec<DirEntryPos>,
-        fs: Arc<RwLock<FileSystem>>,
+        fs: Arc<RwLock<FATFileSystem>>,
         device: Arc<dyn BlockDevice>,
         cluster_chain: Arc<RwLock<ClusterChain>>,
         attr: VirtFileType,

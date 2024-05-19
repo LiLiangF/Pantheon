@@ -4,7 +4,7 @@ use alloc::{
 };
 
 use config::PAGE_SIZE;
-use fat32::{VirtFile, BLOCK_SIZE};
+use fat32::{FATFile, BLOCK_SIZE};
 use kmem::{
     frame_allocator::{alloc_frame, FrameTracker},
     permission::MapPermission,
@@ -35,11 +35,11 @@ pub struct FilePageInfo {
     /// Data block state
     pub data_states: [DataState; PAGE_SIZE / BLOCK_SIZE],
     /// Inode that this page related to
-    inode: Weak<VirtFile>,
+    inode: Weak<FATFile>,
 }
 #[allow(unused)]
 impl FilePage {
-    pub fn new(perm: MapPermission, offset: usize, inode: Arc<VirtFile>) -> Self {
+    pub fn new(perm: MapPermission, offset: usize, inode: Arc<FATFile>) -> Self {
         let data_frame = alloc_frame().expect("failed to alloc frame");
         assert!(offset % PAGE_SIZE == 0);
         let file_info = FilePageInfo {

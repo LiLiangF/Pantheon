@@ -1,7 +1,8 @@
-use alloc::{collections::BTreeMap, sync::Arc};
+use alloc::{collections::BTreeMap, sync::Arc, vec};
 
 use config::{KERNEL_DIRECT_OFFSET, PAGE_SIZE};
-use file::file::File;
+use utlis::async_utlis::block_on;
+use vfs::{file::SeekFrom, File};
 
 use crate::{
     address::{PhysPageNum, Step, VPNRange, VirtAddr, VirtPageNum},
@@ -109,7 +110,7 @@ impl VmArea {
             return Ok(());
         }
         let file = self.file.as_ref().unwrap();
-        if !file.writable() {
+        if !file.writeable() {
             return Ok(());
         }
         for vpn in self.vpn_range {
@@ -122,8 +123,8 @@ impl VmArea {
                     let data = pte.ppn().as_bytes_array();
                     let offset =
                         (vpn.0 - self.vpn_range.get_start().0) * PAGE_SIZE + self.file_offset;
-                    file.seek(offset);
-                    file.write_kernel_space(data.to_vec());
+                    file.lseek(SeekFrom::SeekSet(offset.try_into().unwrap()));
+                    block_on(file.write(data.len(), data));
                 }
             }
         }
@@ -150,7 +151,13 @@ impl VmArea {
         let mut current_vpn = self.vpn_range.get_start();
         let file = self.file.as_ref().unwrap();
         loop {
-            let data = file.read_to_vec((data_start + offset) as usize, data_len.min(PAGE_SIZE));
+            let mut data = vec![0u8; data_len.min(PAGE_SIZE)];
+            block_on(file.do_read(
+                (data_start + offset) as usize,
+                data_len.min(PAGE_SIZE),
+                &mut data,
+                true,
+            ));
             let data_slice = data.as_slice();
 
             let src = &data_slice[0..data_len.min(PAGE_SIZE - page_offset)];

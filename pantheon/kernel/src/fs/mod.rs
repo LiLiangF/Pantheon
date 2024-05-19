@@ -1,6 +1,5 @@
 //! 内核 fs
 pub mod fat32;
-pub mod inode;
 pub mod mount;
 pub mod page;
 pub mod page_cache;
@@ -17,42 +16,7 @@ use ksync::mutex::Mutex;
 use log::info;
 use nix::{CreateMode, OpenFlags};
 
-use self::inode::Inode;
 use crate::fs::fat32::{list_apps, open};
-
-pub struct FileMeta {
-    pub name: String,
-    pub readable: bool,
-    pub writable: bool,
-    pub offset: Mutex<usize>,
-    pub flags: Mutex<OpenFlags>,
-    pub available: Mutex<bool>,
-    pub file_size: Mutex<usize>,
-    pub inode: Arc<Inode>,
-}
-
-impl FileMeta {
-    pub fn new(
-        name: String,
-        readable: bool,
-        writable: bool,
-        file_size: usize,
-        flags: OpenFlags,
-        inode: Arc<Inode>,
-    ) -> Self {
-        let available = true;
-        Self {
-            name,
-            readable,
-            writable,
-            file_size: Mutex::new(file_size),
-            offset: Mutex::new(0),
-            flags: Mutex::new(flags),
-            available: Mutex::new(available),
-            inode: inode.clone(),
-        }
-    }
-}
 
 pub fn init() {
     info!("Pantheon OS Fs Begin Init");

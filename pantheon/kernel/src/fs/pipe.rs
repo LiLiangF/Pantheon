@@ -1,13 +1,14 @@
 use alloc::{
     boxed::Box,
+    string::String,
     sync::{Arc, Weak},
     vec::Vec,
 };
 
-use file::file::{File, FileRet};
 use nix::Kstat;
 use spin::Mutex;
-use utlis::user_buffer::UserBuffer;
+use utlis::{errno::Errno, user_buffer::UserBuffer};
+use vfs::{file::FileMeta, File, FileRet};
 
 use crate::task::ops::yield_now;
 
@@ -128,22 +129,17 @@ pub fn make_pipe() -> (Arc<Pipe>, Arc<Pipe>) {
 
 impl File for Pipe {
     // 需要修改
-    fn write_kernel_space(&self, _data: Vec<u8>) -> usize {
-        return 0;
-    }
-    // 需要修改
     fn readable(&self) -> bool {
         self.readable
     }
-    fn writable(&self) -> bool {
+    fn writeable(&self) -> bool {
         self.writable
     }
-    fn available(&self) -> bool {
-        true
+    fn available(&self) -> Result<(), Errno> {
+        Ok(())
     }
 
-    // 需要修改
-    fn read<'a>(&'a self, buf: &'a mut [u8]) -> FileRet {
+    fn read<'a>(&'a self, len: usize, buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
             assert_eq!(self.readable(), true);
             let need_read = buf.len();
@@ -182,44 +178,10 @@ impl File for Pipe {
             }
         })
     }
-    // 需要修改
-    fn read_to_ubuf(&self, buf: UserBuffer) -> usize {
-        #[cfg(feature = "time-tracer")]
-        time_trace!("pipe_read");
-        assert_eq!(self.readable(), true);
-        let mut buf_iter = buf.into_iter();
-        let mut read_size = 0usize;
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_read = ring_buffer.available_read();
-            if loop_read == 0 {
-                if ring_buffer.all_write_ends_closed() {
-                    return read_size;
-                }
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return read_size;
-                // }
-                continue;
-            }
-            // read at most loop_read bytes
-            for _ in 0..loop_read {
-                if let Some(byte_ref) = buf_iter.next() {
-                    unsafe {
-                        *byte_ref = ring_buffer.read_byte();
-                    }
-                    read_size += 1;
-                } else {
-                    return read_size;
-                }
-            }
-            return read_size;
-        }
-    }
-    // 需要修改
-    fn write<'a>(&'a self, buf: &'a [u8]) -> FileRet {
+
+    fn write<'a>(&'a self, len: usize, buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
-            assert_eq!(self.writable(), true);
+            assert_eq!(self.writeable(), true);
             let mut buf_iter = buf.into_iter();
             let need_write = buf.len();
             let mut write_size = 0usize;
@@ -245,88 +207,14 @@ impl File for Pipe {
             }
         })
     }
-    fn write_from_ubuf(&self, buf: UserBuffer) -> usize {
-        assert_eq!(self.writable(), true);
-        let mut buf_iter = buf.into_iter();
-        let mut write_size = 0usize;
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_write = ring_buffer.available_write();
-            if loop_write == 0 {
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return write_size;
-                // }
-                continue;
-            }
-            for _ in 0..loop_write {
-                if let Some(byte_ref) = buf_iter.next() {
-                    ring_buffer.write_byte(unsafe { *byte_ref });
-                    write_size += 1;
-                } else {
-                    return write_size;
-                }
-            }
-        }
-    }
-    fn name(&self) -> &str {
-        "pipe"
+
+    fn name(&self) -> String {
+        "pipe".into()
     }
     fn offset(&self) -> usize {
         return 0;
     }
-    fn set_offset(&self, _offset: usize) {
-        return;
-    }
-    fn seek(&self, _offset: usize) {
-        return;
-    }
-    fn read_to_kspace(&self) -> Vec<u8> {
-        assert_eq!(self.readable(), true);
-        let mut buf: Vec<u8> = Vec::new();
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_read = ring_buffer.available_read();
-            if loop_read == 0 {
-                if ring_buffer.all_write_ends_closed() {
-                    return buf;
-                }
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return buf;
-                // }
-                continue;
-            }
-            for _ in 0..loop_read {
-                buf.push(ring_buffer.read_byte());
-            }
-            return buf;
-        }
-    }
-    fn write_from_kspace(&self, data: &Vec<u8>) -> usize {
-        assert_eq!(self.writable(), true);
-        let mut data_iter = data.into_iter();
-        let mut write_size = 0usize;
-        loop {
-            let mut ring_buffer = self.buffer.lock();
-            let loop_write = ring_buffer.available_write();
-            if loop_write == 0 {
-                drop(ring_buffer);
-                // if suspend_current_and_run_next() < 0 {
-                //     return write_size;
-                // }
-                continue;
-            }
-            for _ in 0..loop_write {
-                if let Some(data_ref) = data_iter.next() {
-                    ring_buffer.write_byte(*data_ref);
-                    write_size += 1;
-                } else {
-                    return write_size;
-                }
-            }
-        }
-    }
+
     fn file_size(&self) -> usize {
         core::usize::MAX
     }
@@ -347,5 +235,9 @@ impl File for Pipe {
         let pipe = unsafe { (self as *const _ as *mut Self).as_mut().unwrap() };
         pipe.readable = false;
         pipe.writable = false;
+    }
+
+    fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
+        todo!()
     }
 }

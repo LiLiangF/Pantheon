@@ -1,37 +1,23 @@
-use alloc::{boxed::Box, vec::Vec};
+use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
 
-use file::file::{File, FileRet};
 use klog::sbi::console_getchar;
-use utlis::user_buffer::UserBuffer;
+use utlis::{errno::Errno, user_buffer::UserBuffer};
+use vfs::{file::FileMeta, File, FileRet};
 
 pub struct Stdin;
 
 impl File for Stdin {
-    // 需要修改
-    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
-        return 0;
-    }
-    fn read_to_ubuf(&self, _buf: UserBuffer) -> usize {
-        return 0;
-    }
-    fn set_offset(&self, _offset: usize) {
-        return;
-    }
-    fn write_from_ubuf(&self, _buf: UserBuffer) -> usize {
-        return 0;
-    }
-    // 需要修改
     fn readable(&self) -> bool {
         true
     }
-    fn writable(&self) -> bool {
+    fn writeable(&self) -> bool {
         false
     }
-    fn available(&self) -> bool {
-        true
+    fn available(&self) -> Result<(), Errno> {
+        Ok(())
     }
 
-    fn read<'a>(&'a self, user_buf: &'a mut [u8]) -> FileRet {
+    fn read<'a>(&'a self, len: usize, user_buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
             assert_eq!(user_buf.len(), 1);
             // busy loop
@@ -47,12 +33,12 @@ impl File for Stdin {
         })
     }
 
-    fn write(&self, _user_buf: &[u8]) -> FileRet {
+    fn write(&self, len: usize, _user_buf: &[u8]) -> FileRet {
         panic!("Cannot write to stdin!");
     }
 
-    fn name(&self) -> &str {
-        "Stdin"
+    fn name(&self) -> String {
+        "Stdin".into()
     }
 
     fn offset(&self) -> usize {
@@ -62,49 +48,39 @@ impl File for Stdin {
     fn file_size(&self) -> usize {
         usize::MAX
     }
+
+    fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
+        todo!()
+    }
 }
 
 pub struct Stdout;
 
 impl File for Stdout {
-    // 需要修改
-    fn read_to_ubuf(&self, _buf: UserBuffer) -> usize {
-        return 0;
-    }
-    fn set_offset(&self, _offset: usize) {
-        return;
-    }
-    fn write_from_ubuf(&self, _buf: UserBuffer) -> usize {
-        return 0;
-    }
-    // 需要修改
     fn readable(&self) -> bool {
         false
     }
-    fn writable(&self) -> bool {
+    fn writeable(&self) -> bool {
         true
     }
-    fn available(&self) -> bool {
-        true
+    fn available(&self) -> Result<(), Errno> {
+        Ok(())
     }
-    fn read(&self, _user_buf: &mut [u8]) -> FileRet {
+    fn read(&self, len: usize, _user_buf: &mut [u8]) -> FileRet {
         panic!("Cannot write to stdout!");
     }
-    fn write<'a>(&'a self, user_buf: &'a [u8]) -> FileRet {
+    fn write<'a>(&'a self, len: usize, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
             print!("{}", core::str::from_utf8(user_buf).unwrap());
             user_buf.len() as isize
         })
     }
 
-    fn name(&self) -> &str {
-        "Stdout"
+    fn name(&self) -> String {
+        "Stdout".into()
     }
 
-    fn write_kernel_space(&self, data: Vec<u8>) -> usize {
-        let buffer = data.as_slice();
-        print!("{}", core::str::from_utf8(buffer).unwrap());
-
-        data.len()
+    fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
+        todo!()
     }
 }

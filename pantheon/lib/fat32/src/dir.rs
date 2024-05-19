@@ -1,4 +1,4 @@
-//! Directory file traits definition and implementation for VirtFile
+//! Directory file traits definition and implementation for FATFile
 // The layout of directory entries in a directory file on disk
 // (from low address to high address) is as follows:
 // fileA_lde_n
@@ -28,7 +28,7 @@ use spin::RwLock;
 use super::{
     entry::{LongDirEntry, ShortDirEntry},
     generate_short_name, long_name_split, short_name_format, split_name_ext,
-    vf::{DirEntryPos, VirtFile, VirtFileType},
+    vf::{DirEntryPos, FATFile, VirtFileType},
     ALL_UPPER_CASE, ATTR_DIRECTORY, ATTR_LONG_NAME, DIRENT_SIZE, DIR_ENTRY_UNUSED, LAST_LONG_ENTRY,
     NEW_VIRT_FILE_CLUSTER,
 };
@@ -48,14 +48,14 @@ pub enum DirError {
 }
 
 pub trait Dir {
-    fn find(&self, path: Vec<&str>) -> Result<Arc<VirtFile>, DirError>;
-    fn create(&self, name: &str, file_type: VirtFileType) -> Result<VirtFile, DirError>;
+    fn find(&self, path: Vec<&str>) -> Result<Arc<FATFile>, DirError>;
+    fn create(&self, name: &str, file_type: VirtFileType) -> Result<FATFile, DirError>;
     fn ls(&self) -> Result<Vec<String>, DirError>;
     fn remove(&self, path: Vec<&str>) -> Result<(), DirError>;
 }
 
-impl Dir for VirtFile {
-    fn find(&self, path: Vec<&str>) -> Result<Arc<VirtFile>, DirError> {
+impl Dir for FATFile {
+    fn find(&self, path: Vec<&str>) -> Result<Arc<FATFile>, DirError> {
         #[cfg(feature = "time-tracer")]
         time_trace!("find");
         let len = path.len();
@@ -102,7 +102,7 @@ impl Dir for VirtFile {
 
     // Dir Functions
 
-    fn create(&self, name: &str, file_type: VirtFileType) -> Result<VirtFile, DirError> {
+    fn create(&self, name: &str, file_type: VirtFileType) -> Result<FATFile, DirError> {
         // serach same name file
         assert!(self.is_dir());
         let option = self.find_by_name(name);
@@ -218,9 +218,9 @@ impl Dir for VirtFile {
     }
 }
 
-impl VirtFile {
+impl FATFile {
     // Dir Functions
-    fn find_by_lfn(&self, name: &str) -> Option<VirtFile> {
+    fn find_by_lfn(&self, name: &str) -> Option<FATFile> {
         let name_vec = long_name_split(name);
         let name_cnt = name_vec.len();
 
@@ -293,7 +293,7 @@ impl VirtFile {
 
                         let clus_chain = self.generate_cluster_chain(sde_offset);
 
-                        return Some(VirtFile::new(
+                        return Some(FATFile::new(
                             String::from(name),
                             sde_pos,
                             lde_pos_vec,
@@ -309,7 +309,7 @@ impl VirtFile {
         }
     }
 
-    fn find_by_sfn(&self, name: &str) -> Option<VirtFile> {
+    fn find_by_sfn(&self, name: &str) -> Option<FATFile> {
         let name = name.to_ascii_uppercase();
         let mut sde = ShortDirEntry::empty();
         let mut index = 0;
@@ -329,7 +329,7 @@ impl VirtFile {
                     VirtFileType::File
                 };
                 let clus_chain = self.generate_cluster_chain(index);
-                return Some(VirtFile::new(
+                return Some(FATFile::new(
                     String::from(name),
                     sde_pos,
                     lde_pos_vec,
@@ -345,7 +345,7 @@ impl VirtFile {
         }
     }
 
-    pub fn find_by_name(&self, name: &str) -> Option<VirtFile> {
+    pub fn find_by_name(&self, name: &str) -> Option<FATFile> {
         assert!(self.is_dir());
         let (name_, ext_) = split_name_ext(name);
         if name_.len() > 8 || ext_.len() > 3 {

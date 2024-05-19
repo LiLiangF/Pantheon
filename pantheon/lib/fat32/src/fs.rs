@@ -21,7 +21,7 @@ use super::{
 };
 use crate::ROOT_DIR_CLUSTER;
 
-pub struct FileSystem {
+pub struct FATFileSystem {
     pub(crate) device: Arc<dyn BlockDevice>,
     pub(crate) free_cluster_cnt: Arc<RwLock<usize>>,
     pub(crate) bpb: BIOSParameterBlock, // read only
@@ -30,7 +30,7 @@ pub struct FileSystem {
                                                             * 引入以与其他文件一致 */
 }
 
-impl FileSystem {
+impl FATFileSystem {
     pub fn sector_pre_cluster(&self) -> usize {
         self.bpb.sector_per_cluster()
     }

@@ -12,7 +12,7 @@ test = []
 config = {path = "../config"}
 ksync = {path = "../ksync"}
 nix =  {path = "../nix"}
-file = {path = "../file"}
+vfs = {path = "../vfs"}
 utlis = {path = "../utlis"}
 
 # External crates

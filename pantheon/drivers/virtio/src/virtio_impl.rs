@@ -8,7 +8,6 @@ use config::VIRT_ADDR_OFFSET;
 use kmem::{
     address::{PhysAddr as KPhysAddr, PhysPageNum, Step},
     frame_allocator::{alloc_frame, dealloc_frame, FrameTracker},
-    page_table::PageTable,
 };
 use ksync::mutex::SpinMutex;
 use virtio_drivers::{BufferDirection, Hal, PhysAddr};

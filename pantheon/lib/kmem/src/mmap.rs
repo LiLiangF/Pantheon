@@ -1,9 +1,9 @@
 use alloc::{collections::BTreeMap, sync::Arc};
 
 use config::PAGE_SIZE;
-use file::file::File;
 use nix::{MmapFlags, MmapProts};
 use utlis::{async_utlis::block_on, user_buffer::UserBuffer};
+use vfs::{file::SeekFrom, File};
 
 use super::address::VirtAddr;
 use crate::{
@@ -121,7 +121,7 @@ impl MmapPage {
         time_trace!("mmap_read_from_file");
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();
-        f.seek(self.offset);
+        f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
         if !f.readable() {
             return;
         }
@@ -129,9 +129,9 @@ impl MmapPage {
         let len = PAGE_SIZE.min(file_size - self.offset);
         let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
-            block_on(f.read(b));
+            block_on(f.read(b.len(), b));
         }
-        f.seek(old_offset);
+        f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;
     }
     fn read_from_zero(&mut self, token: usize) {
@@ -146,16 +146,16 @@ impl MmapPage {
     pub fn write_back(&mut self, token: usize) {
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();
-        f.seek(self.offset);
-        if !f.writable() {
+        f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
+        if !f.writeable() {
             return;
         }
         let buf =
             translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, PAGE_SIZE);
         for b in buf.into_iter() {
-            block_on(f.write(b));
+            block_on(f.write(b.len(), b));
         }
-        f.seek(old_offset);
+        f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;
     }
     pub fn set_prot(&mut self, new_prot: MmapProts) {

@@ -3,7 +3,6 @@ use alloc::{boxed::Box, collections::BTreeMap, sync::Arc, vec::Vec};
 use core::{cell::SyncUnsafeCell, ops::Deref};
 
 use config::{CLOCK_FREQ, MMAP_BASE, PAGE_SIZE, SHM_BASE, USER_HEAP_SIZE, USER_STACK_SIZE};
-use file::file::File;
 use kmem::{
     address::{PhysPageNum, VirtAddr, VirtPageNum},
     frame_allocator::{alloc_frame, enquire_refcount, frame_add_ref, FrameTracker},
@@ -17,6 +16,8 @@ use nix::{
     AuxEntry, AT_BASE, AT_CLKTCK, AT_EGID, AT_ENTRY, AT_EUID, AT_FLAGS, AT_GID, AT_HWCAP,
     AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE, AT_UID,
 };
+use utlis::async_utlis::block_on;
+use vfs::File;
 
 use super::kvmm::acquire_kvmm;
 use crate::ipc::shared_memory::SharedMemoryTracker;
@@ -390,7 +391,8 @@ impl MemorySet {
         let mut auxs = Vec::new();
 
         // 第一次读取前64字节确定程序表的位置与大小
-        let elf_head_data = elf_file.read_to_vec(0, 64);
+        let mut elf_head_data = [1u8; 64];
+        block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
         let elf_head_data_slice = elf_head_data.as_slice();
         let elf = xmas_elf::ElfFile::new(elf_head_data_slice).unwrap();
 
@@ -401,7 +403,13 @@ impl MemorySet {
         info!("[map_elf]: entry point {:#x}", entry_point);
 
         // 进行第二次读取，这样的elf对象才能正确解析程序段头的信息
-        let elf_head_data = elf_file.read_to_vec(0, ph_offset + ph_count * ph_entry_size);
+        let mut elf_head_data = vec![0u8; ph_offset + ph_count * ph_entry_size];
+        block_on(elf_file.do_read(
+            0,
+            ph_offset + ph_count * ph_entry_size,
+            &mut elf_head_data,
+            true,
+        ));
         let elf = xmas_elf::ElfFile::new(elf_head_data.as_slice()).unwrap();
 
         // 记录目前涉及到的最大的虚拟地址

@@ -17,7 +17,6 @@ use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
 use task::{
-    id::IdAllocator,
     pid::{id_alloc, TaskId},
     thread_status::TaskStatusAtomic,
 };

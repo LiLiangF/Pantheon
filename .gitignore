@@ -1,11 +1,8 @@
 *.gdb
 .github
+.gdbinit
 .gdb_history
 target/
-build/
-temp/
-tmp/
 .vscode/
-client_tui
-/*.dmp
+scripts/
 *.img

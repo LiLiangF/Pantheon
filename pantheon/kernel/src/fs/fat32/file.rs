@@ -52,7 +52,6 @@ use alloc::{
 };
 
 use fat32::{Dir as FatDir, DirError, FATFile, VirtFileType, ATTR_DIRECTORY};
-use feature_no_page_cache::*;
 use kpath::AbsolutePath;
 use log::info;
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};

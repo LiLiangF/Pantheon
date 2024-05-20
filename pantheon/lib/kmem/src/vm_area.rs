@@ -124,7 +124,7 @@ impl VmArea {
                     let offset =
                         (vpn.0 - self.vpn_range.get_start().0) * PAGE_SIZE + self.file_offset;
                     file.lseek(SeekFrom::SeekSet(offset.try_into().unwrap()));
-                    block_on(file.write(data.len(), data));
+                    file.write(data.len(), data);
                 }
             }
         }

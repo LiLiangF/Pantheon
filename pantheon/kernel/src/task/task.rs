@@ -15,18 +15,12 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
-use task::{
-    pid::{id_alloc, TaskId},
-    thread_status::TaskStatusAtomic,
-};
+use task::pid::{id_alloc, TaskId};
 use trap::ctx::TrapContext;
 use vfs::File;
 
 use crate::{
-    fs::{
-        fat32::Fat32File,
-        stdio::{Stdin, Stdout},
-    },
+    fs::stdio::{Stdin, Stdout},
     ipc::signal::{SigHandlerManager, SignalContext, SignalQueue},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{

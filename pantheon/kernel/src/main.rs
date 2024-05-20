@@ -30,9 +30,7 @@ mod trap;
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use config::time;
 use klog::logging;
-use log::info;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
 use utlis::riscv::{enable_stimer_interrupt, enable_visit_user_memory};

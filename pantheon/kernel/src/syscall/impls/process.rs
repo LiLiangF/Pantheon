@@ -1,7 +1,6 @@
 //! 进程相关系统调用
 
 use alloc::{string::String, vec::Vec};
-use core::net;
 
 use bitflags::bitflags;
 use klog::sbi::shutdown;

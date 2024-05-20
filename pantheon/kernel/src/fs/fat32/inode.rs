@@ -1,18 +1,12 @@
 #[cfg(not(feature = "no-page-cache"))]
-mod feature_no_page_cache {
-
-    pub use spin::RwLock;
-}
+mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
 use core::panic;
 
-use ::core::{any::Any, fmt::Debug, sync::atomic::AtomicUsize};
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
 #[cfg(not(feature = "no-page-cache"))]
-use feature_no_page_cache::*;
 use kpath::AbsolutePath;
-use nix::InodeTime;
 use spin::{Lazy, Mutex, MutexGuard};
 use utlis::errno::Errno;
 use vfs::{

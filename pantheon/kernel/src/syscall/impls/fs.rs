@@ -7,7 +7,6 @@ use kmem::translated_bytes_buffer;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
-    async_utlis::block_on,
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
@@ -490,7 +489,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
     }
     let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = block_on(file.write(buf.len(), buf));
+    let len = file.write(buf.len(), buf).await;
     Ok(len as isize)
 }
 

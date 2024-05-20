@@ -1,5 +1,3 @@
-use alloc::sync::Arc;
-
 use log::info;
 
 use self::task::{Task, TaskControlBlock};

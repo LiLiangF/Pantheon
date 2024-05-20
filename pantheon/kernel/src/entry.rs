@@ -3,7 +3,6 @@ use core::arch::asm;
 use config::{KSTACK_SIZ, NCPU, STACK_SIZE_BITS, VIRT_ADDR_OFFSET};
 use klog::{logging, sbi::hart_start};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
-use log::info;
 
 use crate::kmm::init_bss;
 

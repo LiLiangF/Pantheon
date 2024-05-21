@@ -31,6 +31,9 @@ use crate::{
 };
 
 pub const FD_LIMIT: usize = 128;
+
+pub type FDTable = Vec<Option<Arc<dyn File>>>;
+
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum TaskStatus {
     Ready,   // 准备运行
@@ -45,6 +48,10 @@ pub struct Task {
     pub process: Option<Weak<Task>>,
 
     pub signals: SpinMutex<SignalQueue>,
+
+    pub memory_set: Arc<SpinMutex<MemorySet>>,
+
+    pub fd_table: Arc<SpinMutex<FDTable>>,
 
     pub tcb: Arc<SpinMutex<TaskControlBlock>>,
 
@@ -66,7 +73,10 @@ pub struct TaskInner {
 }
 
 impl Task {
-    ///
+    pub fn token(&self) -> usize {
+        self.memory_set.lock().token()
+    }
+
     pub fn get_taskid(&self) -> usize {
         self.task_id.0
     }
@@ -105,6 +115,23 @@ impl Task {
     //     unsafe { &(*self.inner.get()).trap_context }
     // }
 
+    /// 查找空闲文件描述符下标
+    ///
+    /// 从文件描述符表中 **由低到高**
+    /// 查找空位，返回向量下标，没有空位则在最后插入一个空位
+
+    pub fn alloc_fd(fd_table: &mut FDTable, fd_limit: usize) -> usize {
+        if let Some(fd) = (0..fd_table.len()).find(|fd| fd_table[*fd].is_none()) {
+            fd
+        } else {
+            if fd_table.len() >= fd_limit {
+                return fd_limit;
+            }
+            fd_table.push(None);
+            fd_table.len() - 1
+        }
+    }
+
     /// Set the signal context for the current task
     pub fn set_signal_context(&self, signal_context: SignalContext) {
         unsafe {
@@ -134,16 +161,12 @@ pub struct TaskControlBlock {
 
     pub exit_code: i8,
 
-    pub memory_set: MemorySet,
-
+    // pub memory_set: MemorySet,
     pub user_stack_bottom: usize,
-
-    pub mmap_manager: MmapManager,
 
     pub tasks: Vec<Weak<Task>>,
 
-    pub fd_table: Vec<Option<Arc<dyn File>>>,
-
+    // pub fd_table: Vec<Option<Arc<dyn File>>>,
     pub sig_handler: Arc<SpinMutex<SigHandlerManager>>,
 
     // pub signals: SignalQueue,
@@ -151,12 +174,6 @@ pub struct TaskControlBlock {
 }
 
 impl TaskControlBlock {
-    /// 获取用户地址空间的 token (符合 satp CSR
-    /// 格式要求的多级页表的根节点所在的物理页号)
-    pub fn get_user_token(&self) -> usize {
-        self.memory_set.token()
-    }
-
     fn status(&self) -> TaskStatus {
         self.task_status
     }
@@ -172,21 +189,6 @@ impl TaskControlBlock {
     // pub fn alloc_tid(&mut self) -> TidHandle {
     //     TidHandle(self.tid_allocator.alloc())
     // }
-    /// 查找空闲文件描述符下标
-    ///
-    /// 从文件描述符表中 **由低到高**
-    /// 查找空位，返回向量下标，没有空位则在最后插入一个空位
-    pub fn alloc_fd(&mut self) -> usize {
-        if let Some(fd) = (0..self.fd_table.len()).find(|fd| self.fd_table[*fd].is_none()) {
-            fd
-        } else {
-            if self.fd_table.len() == FD_LIMIT {
-                return FD_LIMIT;
-            }
-            self.fd_table.push(None);
-            self.fd_table.len() - 1
-        }
-    }
 
     pub fn get_work_path(&self) -> AbsolutePath {
         self.current_path.clone()
@@ -228,28 +230,33 @@ impl Task {
             task_id: taskid,
             process: None,
             signals: SpinMutex::new(SignalQueue::new()),
+            memory_set: Arc::new(SpinMutex::new(memory_set)),
+            fd_table: Arc::new(SpinMutex::new(vec![
+                // 0 -> stdin
+                Some(Arc::new(Stdin)),
+                // 1 -> stdout
+                Some(Arc::new(Stdout)),
+                // 2 -> stderr
+                Some(Arc::new(Stdout)),
+            ])),
             tcb: Arc::new(SpinMutex::new(TaskControlBlock {
                 task_status: TaskStatus::Ready,
-                memory_set,
+                // memory_set,
                 parent: None,
                 children: Vec::new(),
                 exit_code: 0,
-                fd_table: vec![
-                    // 0 -> stdin
-                    Some(Arc::new(Stdin)),
-                    // 1 -> stdout
-                    Some(Arc::new(Stdout)),
-                    // 2 -> stderr
-                    Some(Arc::new(Stdout)),
-                ], //
+                // fd_table: vec![
+                //     // 0 -> stdin
+                //     Some(Arc::new(Stdin)),
+                //     // 1 -> stdout
+                //     Some(Arc::new(Stdout)),
+                //     // 2 -> stderr
+                //     Some(Arc::new(Stdout)),
+                // ],
                 tasks: Vec::new(),
                 sig_handler: Arc::new(SpinMutex::new(SigHandlerManager::new())),
                 user_stack_bottom: user_sp - USER_STACK_SIZE,
                 current_path: AbsolutePath::from_str("/"), // cwd
-                mmap_manager: MmapManager::new(
-                    VirtAddr::from(MMAP_BASE),
-                    VirtAddr::from(MMAP_BASE),
-                ),
             })),
             inner: SyncUnsafeCell::new(TaskInner {
                 trap_context: {
@@ -397,10 +404,9 @@ impl Task {
         } = MemorySet::load_elf(elf_file);
         terminate_all_tasks_except_process();
         memory_set.activate();
-        let mut tcb = self.tcb.lock();
-        tcb.memory_set = memory_set;
-        tcb.user_stack_bottom = user_sp - USER_STACK_SIZE;
-        drop(tcb);
+        let mut ms = self.memory_set.lock();
+        *ms = memory_set;
+        drop(ms);
         let (argc, argv_base, envp_base, auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
@@ -422,13 +428,13 @@ impl Task {
     /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
     pub fn process_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
         let mut parent_tcb = self.lock();
-        // copy mmap_area
-        let mmap_area = parent_tcb.mmap_manager.clone();
 
         let mut trap_context = *self.trap_context_mut();
         // 拷贝用户地址空间
-        let memory_set = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
-        parent_tcb.memory_set.activate();
+        let memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+            &mut self.memory_set.lock(),
+        )));
+        // parent_tcb.memory_set.activate();
         let taskid = id_alloc();
         info!(
             "[fork]: process fork pid {}, parent process pid {}",
@@ -439,14 +445,21 @@ impl Task {
         }
 
         // copy fd table
-        let mut new_fd_table = Vec::new();
-        for fd in parent_tcb.fd_table.iter() {
-            if let Some(file) = fd {
-                new_fd_table.push(Some(file.clone()));
-            } else {
-                new_fd_table.push(None);
+        let fd_table = if flags.contains(CloneFlags::FILES) {
+            self.fd_table.clone()
+        } else {
+            let mut new_fd_table = Vec::new();
+            let pfd_table_ref = self.fd_table.lock();
+            for fd in pfd_table_ref.iter() {
+                if let Some(file) = fd {
+                    new_fd_table.push(Some(file.clone()));
+                } else {
+                    new_fd_table.push(None);
+                }
             }
-        }
+            Arc::new(SpinMutex::new(new_fd_table))
+        };
+
         let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {
             (0, 0)
         } else {
@@ -456,18 +469,17 @@ impl Task {
             task_id: taskid,
             process: None,
             signals: SpinMutex::new(SignalQueue::new()),
+            memory_set,
+            fd_table,
             tcb: Arc::new(SpinMutex::new(TaskControlBlock {
                 user_stack_bottom: parent_tcb.user_stack_bottom,
                 task_status: TaskStatus::Ready,
-                memory_set,
                 tasks: Vec::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
                 exit_code: 0,
                 sig_handler: Arc::new(SpinMutex::new(SigHandlerManager::new())),
-                fd_table: new_fd_table,
                 current_path: parent_tcb.current_path.clone(),
-                mmap_manager: mmap_area,
             })),
             inner: SyncUnsafeCell::new(TaskInner {
                 trap_context,
@@ -512,15 +524,6 @@ impl Task {
             trap_context.set_a0(stack);
         }
 
-        // copy fd table
-        let mut new_fd_table = Vec::new();
-        for fd in parent_tcb.fd_table.iter() {
-            if let Some(file) = fd {
-                new_fd_table.push(Some(file.clone()));
-            } else {
-                new_fd_table.push(None);
-            }
-        }
         let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {
             (0, 0)
         } else {
@@ -530,6 +533,8 @@ impl Task {
             task_id: taskid,
             process: Some(Arc::downgrade(self)),
             signals: SpinMutex::new(SignalQueue::new()),
+            memory_set: self.memory_set.clone(),
+            fd_table: self.fd_table.clone(),
             tcb: self.tcb.clone(),
             inner: SyncUnsafeCell::new(TaskInner {
                 trap_context,
@@ -562,7 +567,7 @@ impl Task {
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
     pub fn check_lazy(&self, va: VirtAddr) -> isize {
-        let memory_set = &mut self.lock().memory_set;
+        let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
         let mmap_end = memory_set.mmap_manager.mmap_top;
@@ -620,20 +625,16 @@ impl Task {
         if addr % PAGE_SIZE != 0 {
             panic!("mmap: addr not aligned");
         }
-
-        let mut tcb = self.lock();
-        let fd_table = tcb.fd_table.clone();
-        // let token = tcb.get_user_token();
-
+        let fd_table: Vec<Option<Arc<dyn File>>> = self.fd_table.lock().clone();
+        let mut memory_set = self.memory_set.lock();
         let mut start_va = VirtAddr::from(0);
-        // let mut end_va = VirtAddr::from(0);
-        // "prot<<1" 右移一位以符合 MapPermission 的权限定义
-        // "1<<4" 增加 MapPermission::U 权限
-        // let map_flags = (((prot.bits() & 0b111) << 1) + (1 << 4)) as u16;
 
         if addr == 0 {
-            start_va = tcb.mmap_manager.get_mmap_top();
-            // end_va = VirtAddr::from(start_va.0 + length);
+            start_va = memory_set.mmap_manager.get_mmap_top();
+        }
+        if flags.contains(MmapFlags::MAP_FIXED) {
+            start_va = VirtAddr::from(addr);
+            memory_set.mmap_manager.remove(start_va, length);
         }
 
         let file = if flags.contains(MmapFlags::MAP_ANONYMOUS) {
@@ -642,19 +643,15 @@ impl Task {
             fd_table[fd as usize].clone()
         };
 
-        tcb.memory_set
+        memory_set
             .mmap_manager
             .push(start_va, length, prot, flags, offset, file);
+        drop(memory_set);
         start_va.0
     }
 
     pub fn munmap(&self, addr: usize, length: usize) -> isize {
-        let mut tcb = self.lock();
-
-        let mmap_start_va = VirtAddr(addr);
-        let mmap_end_va = VirtAddr(addr + length);
-        // let mmap_start_vpn: VirtPageNum = mmap_start_va.floor();
-        // let mmap_end_vpn: VirtPageNum = mmap_end_va.ceil();
+        let start_va = VirtAddr(addr);
 
         // 可能会有 mmap 后没有访问直接 munmap 的情况，需要检查是否访问过 mmap 的区域(即
         // 是否引发了 lazy_mmap)，防止 unmap 页表中不存在的页表项引发 panic
@@ -663,31 +660,34 @@ impl Task {
         // {
         //     tcb.memory_set.remove_area(mmap_start_va, mmap_end_va);
         // }
-        tcb.mmap_manager.remove(mmap_start_va, length);
+        self.memory_set.lock().mmap_manager.remove(start_va, length);
         0
     }
 
     pub fn grow_proc(&self, grow_size: isize) -> usize {
+        let mut memory_set = self.memory_set.lock();
+        let brk = memory_set.brk;
+        let brk_start = memory_set.brk_start;
         if grow_size > 0 {
-            let growed_addr: usize = self.tcb.lock().memory_set.brk + grow_size as usize;
-            let limit = self.tcb.lock().memory_set.brk_start + USER_HEAP_SIZE;
+            let growed_addr: usize = brk + grow_size as usize;
+            let limit = brk_start + USER_HEAP_SIZE;
             if growed_addr > limit {
                 panic!(
                     "process doesn't have enough memsize to grow! limit:0x{:x}, heap_pt:0x{:x}, growed_addr:0x{:x}, pid:{}",
                     limit,
-                    self.tcb.lock().memory_set.brk,
+                    brk,
                     growed_addr,
                     self.task_id.0
                 );
             }
-            self.tcb.lock().memory_set.brk = growed_addr;
+            memory_set.brk = growed_addr;
         } else {
-            let shrinked_addr: usize = self.tcb.lock().memory_set.brk + grow_size as usize;
-            if shrinked_addr < self.tcb.lock().memory_set.brk_start {
+            let shrinked_addr: usize = brk + grow_size as usize;
+            if shrinked_addr < brk_start {
                 panic!("Memory shrinked to the lowest boundary!")
             }
-            self.tcb.lock().memory_set.brk = shrinked_addr;
+            memory_set.brk = shrinked_addr;
         }
-        return self.tcb.lock().memory_set.brk;
+        return memory_set.brk;
     }
 }

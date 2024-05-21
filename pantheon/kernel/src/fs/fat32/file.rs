@@ -369,7 +369,6 @@ impl File for Fat32File {
         let file = self.file();
         let file_size = self.file_size();
         if offset + data.len() > file_size {
-            drop(file_size);
             let _ = self.inode().unwrap().set_file_size(offset + data.len());
         }
         file.write_at(offset, data)

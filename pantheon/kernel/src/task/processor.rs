@@ -74,7 +74,7 @@ impl Processor {
         // }
         self.push_task(Arc::clone(task));
         unsafe {
-            (*task.lock().memory_set.page_table.get()).activate();
+            (*task.memory_set.lock().page_table.get()).activate();
         }
         // core::mem::swap(self.env_mut(), env);
         // interrupt_enable();
@@ -145,8 +145,9 @@ pub fn take_local_env() -> &'static mut EnvContext {
 /// 从全局变量 `PROCESSOR` 中取出当前正在执行任务的用户地址空间 token
 pub fn current_user_token() -> usize {
     let task = take_current_task();
-    let token = task.lock().get_user_token();
-
+    let memory_set = task.memory_set.lock();
+    let token = memory_set.token();
+    drop(memory_set);
     token
 }
 

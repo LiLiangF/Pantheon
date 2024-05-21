@@ -117,7 +117,7 @@ pub async fn user_trap_handler() {
                 sepc::read(),
             );
             panic!();
-            terminate_all_tasks();
+            // terminate_all_tasks();
             // exit_and_terminate_all_threads(-2);
         }
 

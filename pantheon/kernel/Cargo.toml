@@ -5,9 +5,10 @@ version = "0.1.0"
 
 [features]
 default = []
+# default = ["multicore"]
+multicore = []
 
 [dependencies]
-
 # Local crates
 config = {path = "../lib/config", default-features = false}
 klog   = {path = "../lib/klog"}

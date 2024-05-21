@@ -1,5 +1,6 @@
 use alloc::{sync::Arc, vec::Vec};
 
+use klog::sbi::shutdown;
 use log::{debug, info};
 use nix::Signal;
 
@@ -63,9 +64,8 @@ pub fn terminate_all_tasks_except_process() {
 pub fn handle_exit(task: &Arc<Task>) {
     info!("[handle_exit]: into handle");
     if task.get_taskid() == 1 {
-        panic!("initproc return");
+        shutdown();
     }
-    let inner = unsafe { &mut (*task.inner.get()) };
     let tcb = task.lock();
 
     for child in tcb.children.iter() {

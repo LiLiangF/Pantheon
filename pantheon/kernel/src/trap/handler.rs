@@ -16,6 +16,7 @@ use crate::{
     ipc::signal::current_add_signal,
     syscall::syscall,
     task::{
+        exit::terminate_all_tasks,
         ops::yield_now,
         processor::{take_current_task, take_current_trap_cx},
     },
@@ -116,18 +117,17 @@ pub async fn user_trap_handler() {
                 sepc::read(),
             );
             panic!();
+            terminate_all_tasks();
             // exit_and_terminate_all_threads(-2);
         }
 
         // 时间片到了
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
-            // info!("time interrupt, pid {}", take_current_task().get_taskid());
             debug!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc
             );
             set_next_trigger();
-            info!("[trap_handler] yield_now");
             yield_now().await
         }
 

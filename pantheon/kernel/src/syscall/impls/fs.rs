@@ -21,7 +21,7 @@ use crate::{
     kmm::translated_str,
     return_errno,
     task::{
-        processor::{current_user_token, take_current_task, SumGuard},
+        processor::{current_user_token, take_current_task},
         task::FD_LIMIT,
     },
 };
@@ -554,7 +554,7 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
 
     if fd == AT_FDCWD {
         if let Some(file) = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty()) {
-            file.delete();
+            let _ = file.delete();
             Ok(0)
         } else {
             return_errno!(Errno::EINVAL);

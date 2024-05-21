@@ -215,7 +215,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                     create_type = VirtFileType::Dir;
                 }
                 let name = pathv.pop().unwrap();
-                info!("CREATE FILE IN DIR ,THE file name is {} ", name.clone());
+                info!("CREATE FILE IN DIR ,THE file name is {} ", name);
                 match FAT32_FS.root_inode.file_data().find(pathv.clone()) {
                     Ok(parent) => match parent.create(name, create_type as VirtFileType) {
                         Ok(file) => {
@@ -242,7 +242,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
         match FAT32_FS.root_inode.file_data().find(pathv.clone()) {
             Ok(file) => {
                 let name = file.name();
-                info!("OPEN FILE:{}", name.clone());
+                info!("OPEN FILE:{}", name);
                 let inode = FAT32Inode::new(
                     None,
                     path.clone(),
@@ -287,7 +287,7 @@ impl File for Fat32File {
         let offset = self.offset();
         if let Some((name, offset, first_cluster, _attr)) = file.dir_info(offset) {
             dirent.init(name.as_str(), offset as isize, first_cluster as usize);
-            self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
+            let _ = self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
             // return size of Dirent as read size
             core::mem::size_of::<Dirent>() as isize
         } else {
@@ -370,7 +370,7 @@ impl File for Fat32File {
         let file_size = self.file_size();
         if offset + data.len() > file_size {
             drop(file_size);
-            self.inode().unwrap().set_file_size(offset + data.len());
+            let _ = self.inode().unwrap().set_file_size(offset + data.len());
         }
         file.write_at(offset, data)
     }

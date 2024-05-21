@@ -28,7 +28,10 @@ pub mod syscall;
 mod task;
 mod trap;
 
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::{
+    hint::spin_loop,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use klog::logging;
 use spin::Lazy;
@@ -60,7 +63,6 @@ pub fn rust_main() {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
-        logging::init();
         kmm::init();
         processor::init(hartid!());
         println!("{}", BANNER);
@@ -68,14 +70,14 @@ pub fn rust_main() {
 
         fs::init();
         trap::init();
-        enable_visit_user_memory();
         spawn_ktask(async move {
             task::add_initproc();
         });
-        // set_next_trigger();
         BOOTED.store(false, Ordering::SeqCst);
     } else {
-        while BOOTED.load(Ordering::SeqCst) {}
+        while BOOTED.load(Ordering::SeqCst) {
+            spin_loop();
+        }
         start_hart();
         println!("[kernel] -------- hart {} start --------", hartid!());
     }
@@ -88,7 +90,6 @@ pub fn rust_main() {
 
 fn start_hart() {
     processor::init(hartid!());
-    kmm::refresh_tlb();
     trap::init();
-    enable_visit_user_memory();
+    kmm::refresh_tlb();
 }

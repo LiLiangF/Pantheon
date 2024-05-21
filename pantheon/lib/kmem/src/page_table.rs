@@ -182,7 +182,7 @@ impl PageTable {
     pub fn activate(&self) {
         // self.dump();
         let satp: usize = self.token();
-        info!("[activate] satp:{:x}", satp);
+        // info!("[activate] satp:{:x}", satp);
         unsafe {
             satp::write(satp);
             asm!("sfence.vma");

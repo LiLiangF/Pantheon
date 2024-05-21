@@ -102,7 +102,7 @@ impl VmArea {
 
     /// 将当前逻辑段到物理内存的映射从传入的该逻辑段所属的地址空间的多级页表中删除
     /// 写回文件(如果 map_perm 包含 W)
-    pub fn write_back(&self, page_table: &mut PageTable) -> Result<(), ()> {
+    pub async fn write_back(&self, page_table: &mut PageTable) -> Result<(), ()> {
         if !self.permission.contains(MapPermission::W) {
             return Ok(());
         }
@@ -124,7 +124,7 @@ impl VmArea {
                     let offset =
                         (vpn.0 - self.vpn_range.get_start().0) * PAGE_SIZE + self.file_offset;
                     file.lseek(SeekFrom::SeekSet(offset.try_into().unwrap()));
-                    file.write(data.len(), data);
+                    file.write(data.len(), data).await;
                 }
             }
         }

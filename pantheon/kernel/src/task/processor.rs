@@ -150,17 +150,17 @@ pub fn current_user_token() -> usize {
     token
 }
 
-pub struct SumGuard {}
+// pub struct SumGuard {}
 
-impl SumGuard {
-    pub fn new() -> Self {
-        take_local_env().sum_inc();
-        Self {}
-    }
-}
+// impl SumGuard {
+//     pub fn new() -> Self {
+//         take_local_env().sum_inc();
+//         Self {}
+//     }
+// }
 
-impl Drop for SumGuard {
-    fn drop(&mut self) {
-        take_local_env().sum_dec();
-    }
-}
+// impl Drop for SumGuard {
+//     fn drop(&mut self) {
+//         take_local_env().sum_dec();
+//     }
+// }

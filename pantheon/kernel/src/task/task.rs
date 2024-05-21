@@ -220,9 +220,9 @@ impl Task {
             memory_set,
             elf_entry: entry_point,
             user_stack_top: user_sp,
-            auxs,
+            auxs: _,
         } = MemorySet::load_elf(initproc.clone());
-        initproc.delete();
+        let _ = initproc.delete();
         let taskid = id_alloc();
         let task = Arc::new(Self {
             task_id: taskid,

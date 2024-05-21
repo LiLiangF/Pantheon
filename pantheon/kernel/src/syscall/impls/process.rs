@@ -246,7 +246,6 @@ pub fn sys_exit(exit_code: i8) -> Result {
     );
     let task = take_current_task();
     task.terminate();
-    let tid = task.get_taskid();
     if task.process.is_none() {
         task.lock().exit_code = exit_code;
     }

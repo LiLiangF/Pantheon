@@ -3,8 +3,9 @@ use core::arch::asm;
 use config::{KSTACK_SIZ, NCPU, STACK_SIZE_BITS, VIRT_ADDR_OFFSET};
 use klog::{logging, sbi::hart_start};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
+use utlis::riscv::enable_visit_user_memory;
 
-use crate::kmm::init_bss;
+use crate::{kmm::init_bss, rust_main};
 
 #[naked]
 #[no_mangle]
@@ -27,9 +28,7 @@ unsafe extern "C" fn _entry() -> ! {
             csrw    satp, t0
             sfence.vma
 
-            mv      a0 ,tp
-
-            la      t0, rust_main
+            la      t0, {entry}
             or      t0, t0, s0
             jalr    t0           
         ",
@@ -37,14 +36,14 @@ unsafe extern "C" fn _entry() -> ! {
         boot_stack = sym BOOT_STACK,
         virt_addr_offset = const VIRT_ADDR_OFFSET,
         stack_size_bits = const STACK_SIZE_BITS,
-        // first_init = sym first_init,
+        entry = sym first_init,
         options(noreturn),
     )
 }
 
 #[naked]
 #[no_mangle]
-unsafe extern "C" fn _hart_start() {
+pub(crate) unsafe extern "C" fn _second_start() {
     asm!("
             mv      tp ,a0
             add     t0, a0, 1
@@ -62,7 +61,7 @@ unsafe extern "C" fn _hart_start() {
             csrw    satp, t0
             sfence.vma
 
-            la      t0, rust_main
+            la      t0, {entry}
             or      t0, t0, s0
             jalr    t0           
         ",
@@ -70,6 +69,7 @@ unsafe extern "C" fn _hart_start() {
         page_table = sym PAGE_TABLE,
         virt_addr_offset = const VIRT_ADDR_OFFSET,
         stack_size_bits = const STACK_SIZE_BITS,
+        entry = sym second_init,
         options(noreturn),
     )
 }
@@ -86,16 +86,42 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
     arr[0x100] = PageTableEntry {
         bits: (0x00000 << 10) | 0xcf,
     };
+    arr[0x101] = PageTableEntry {
+        bits: (0x40000 << 10) | 0xcf,
+    };
     arr[0x102] = PageTableEntry {
+        bits: (0x80000 << 10) | 0xcf,
+    };
+    arr[0x103] = PageTableEntry {
+        bits: (0xc0000 << 10) | 0xcf,
+    };
+    arr[0x104] = PageTableEntry {
+        bits: (0x100000 << 10) | 0xcf,
+    };
+    arr[0x105] = PageTableEntry {
+        bits: (0x140000 << 10) | 0xcf,
+    };
+    arr[0x106] = PageTableEntry {
         bits: (0x80000 << 10) | 0xcf,
     };
     arr
 };
 
 #[no_mangle]
-pub fn first_init(hart_id: usize) {
+pub(crate) fn first_init(hart_id: usize) {
     init_bss();
-    init_other_hart(hart_id);
+    logging::init();
+    enable_visit_user_memory();
+    #[cfg(feature = "multicore")]
+    init_other_hart(hartid!());
+    rust_main();
+}
+
+#[no_mangle]
+pub(crate) extern "C" fn second_init(hart_id: usize) {
+    enable_visit_user_memory();
+    println!("second_init finish");
+    rust_main();
 }
 
 // 唤醒其它核
@@ -104,10 +130,14 @@ pub fn first_init(hart_id: usize) {
 // 对于visionfive2来说，0号核只有M态，因此不进行唤醒
 pub fn init_other_hart(hart_id: usize) {
     let start_hart = 0; // qemu
+    let aux_core_func = (_second_start as usize) & (!VIRT_ADDR_OFFSET);
     for i in start_hart..NCPU {
         if i != hart_id {
-            let res = hart_start(i, _hart_start as usize, 0);
+            println!("[init_other_hart] secondary addr: {:#x}", aux_core_func);
+
+            let res = hart_start(i, aux_core_func, 0);
             if res.error == 0 {
+                println!("[init_other_hart] hart {:x} start successfully", i);
                 break;
             }
         }

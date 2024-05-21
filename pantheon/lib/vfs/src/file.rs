@@ -95,7 +95,6 @@ pub trait File: Send + Sync {
             // 如果文件指针已经超过了文件大小，则需要扩展文件大小
             let file_size = self.file_meta().unwrap().inode.file_size();
             if offset > file_size {
-                drop(file_size);
                 self.file_meta()
                     .unwrap()
                     .inode

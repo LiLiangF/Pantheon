@@ -1,9 +1,9 @@
 KERNEL := pantheon
 
-KERNEL_RAW 	:= $(TARGET_DIR)/$(KERNEL)
-KERNEL_SYM 	:= $(DEBUG_DIR)/$(KERNEL).sym
-KERNEL_META := $(DEBUG_DIR)/$(KERNEL).txt
-KERNEL_ASM  := $(DEBUG_DIR)/$(KERNEL).asm
+# KERNEL_RAW 	:= $(TARGET_DIR)/$(KERNEL)
+# KERNEL_SYM 	:= $(DEBUG_DIR)/$(KERNEL).sym
+# KERNEL_META := $(DEBUG_DIR)/$(KERNEL).txt
+# KERNEL_ASM  := $(DEBUG_DIR)/$(KERNEL).asm
 
 KERNEL_ELF := ../../target/$(TARGET)/$(MODE)/pantheon
 KERNEL_BIN := $(KERNEL_ELF).bin
@@ -15,6 +15,18 @@ CARGO_ARGS := --target $(TARGET) \
 
 ifeq ($(MODE),release)
     CARGO_ARGS += --release
+endif
+
+FEATURES :=
+
+MULTICORE := 
+
+ifneq ($(MULTICORE), )
+	FEATURES += multicore
+endif
+
+ifneq ($(FEATURES), )
+    CARGO_ARGS += --features "$(FEATURES)"
 endif
 
 .PHONY: build

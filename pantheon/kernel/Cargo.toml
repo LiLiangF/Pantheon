@@ -4,8 +4,6 @@ name = "pantheon"
 version = "0.1.0"
 
 [features]
-default = []
-# default = ["multicore"]
 multicore = []
 
 [dependencies]

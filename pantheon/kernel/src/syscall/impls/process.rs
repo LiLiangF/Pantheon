@@ -226,18 +226,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
     }
 }
 
-/// #define SYS_exit 93
-///
-/// 功能：触发进程终止，无返回值；
-///
-/// 输入：终止状态值；
-///
-/// 返回值：无返回值；
-///
-/// ```c
-/// int ec;
-/// syscall(SYS_exit, ec);
-/// ```
+// #define SYS_exit 93
 pub fn sys_exit(exit_code: i8) -> Result {
     info!(
         "[sys_exit]: exit code {}, sepc {:#x}",

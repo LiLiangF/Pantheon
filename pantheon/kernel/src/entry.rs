@@ -110,7 +110,6 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 #[no_mangle]
 pub(crate) fn first_init(hart_id: usize) {
     init_bss();
-    logging::init();
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
     init_other_hart(hartid!());

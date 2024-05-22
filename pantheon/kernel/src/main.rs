@@ -33,18 +33,14 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use klog::logging;
+use klog::{log_init, logging};
 use spin::Lazy;
 use time_tracer::set_next_trigger;
 use utlis::riscv::{enable_stimer_interrupt, enable_visit_user_memory};
 
-use crate::{
-    entry::init_other_hart,
-    kmm::init_bss,
-    task::{
-        processor::{self, get_current_processor},
-        schedule::spawn_ktask,
-    },
+use crate::task::{
+    processor::{self, get_current_processor},
+    schedule::spawn_ktask,
 };
 
 const BANNER: &str = r#"
@@ -63,6 +59,7 @@ pub fn rust_main() {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
+        logging::init();
         kmm::init();
         processor::init(hartid!());
         println!("{}", BANNER);

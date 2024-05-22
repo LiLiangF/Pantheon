@@ -15,13 +15,14 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
+use riscv::asm::sfence_vma_all;
 use task::pid::{id_alloc, TaskId};
-use trap::ctx::TrapContext;
+use trap::ctx::{TrapContext, UserContext};
 use vfs::File;
 
 use crate::{
     fs::stdio::{Stdin, Stdout},
-    ipc::signal::{SigHandlerManager, SignalContext, SignalQueue},
+    ipc::signal::{PendingSigs, SigHandlerManager, SignalContext, SignalQueue},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{
         exit::terminate_all_tasks_except_process,
@@ -47,7 +48,7 @@ pub struct Task {
 
     pub process: Option<Weak<Task>>,
 
-    pub signals: SpinMutex<SignalQueue>,
+    pub signals: Arc<SpinMutex<PendingSigs>>,
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
 
@@ -63,7 +64,11 @@ pub struct TaskInner {
 
     pub waker: Option<Waker>,
 
-    pub signal_context: Option<SignalContext>, // sigmask and usercontext
+    pub blocked_sigs: SigMask,
+
+    pub sig_handlers: SigHandlerManager,
+
+    pub signal_context: Option<UserContext>, // usercontext
 
     pub user_stack_bottom: usize,
 
@@ -89,31 +94,50 @@ impl Task {
         self.tcb.lock().task_status = TaskStatus::Zombie;
     }
 
-    /// We can get whatever we want in the tcb by providing a map
     pub fn tcb_map<T>(&self, f: impl FnOnce(&mut TaskControlBlock) -> T) -> T {
         f(&mut self.tcb.lock())
     }
+
     /// Terminate this task
     pub fn terminate(&self) {
         self.set_zombie();
-    }
-
-    pub fn trap_context_mut(&self) -> &mut TrapContext {
-        unsafe { &mut (*self.inner.get()).trap_context }
     }
 
     pub fn trap_context(&self) -> &TrapContext {
         unsafe { &(*self.inner.get()).trap_context }
     }
 
+    pub fn trap_context_mut(&self) -> &mut TrapContext {
+        unsafe { &mut (*self.inner.get()).trap_context }
+    }
+
+    pub fn sig_context(&self) -> &Option<UserContext> {
+        unsafe { &(*self.inner.get()).signal_context }
+    }
+
+    pub fn sig_context_mut(&self) -> &mut Option<UserContext> {
+        unsafe { &mut (*self.inner.get()).signal_context }
+    }
+
+    pub fn sig_mask(&self) -> &SigMask {
+        unsafe { &(*self.inner.get()).blocked_sigs }
+    }
+
+    pub fn sig_mask_mut(&self) -> &mut SigMask {
+        unsafe { &mut (*self.inner.get()).blocked_sigs }
+    }
+
+    pub fn sig_handler(&self) -> &SigHandlerManager {
+        unsafe { &(*self.inner.get()).sig_handlers }
+    }
+
+    pub fn sig_handler_mut(&self) -> &mut SigHandlerManager {
+        unsafe { &mut (*self.inner.get()).sig_handlers }
+    }
+
     pub fn waker(&self, waker: Waker) {
         unsafe { (*self.inner.get()).waker = Some(waker) };
     }
-
-    // /// Get the ref of trap context
-    // pub fn trap_context_ref(&self) -> &TrapContext {
-    //     unsafe { &(*self.inner.get()).trap_context }
-    // }
 
     /// 查找空闲文件描述符下标
     ///
@@ -133,7 +157,7 @@ impl Task {
     }
 
     /// Set the signal context for the current task
-    pub fn set_signal_context(&self, signal_context: SignalContext) {
+    pub fn set_signal_context(&self, signal_context: UserContext) {
         unsafe {
             (*self.inner.get()).signal_context = Some(signal_context);
         }
@@ -161,15 +185,10 @@ pub struct TaskControlBlock {
 
     pub exit_code: i8,
 
-    // pub memory_set: MemorySet,
     pub user_stack_bottom: usize,
 
     pub tasks: Vec<Weak<Task>>,
 
-    // pub fd_table: Vec<Option<Arc<dyn File>>>,
-    pub sig_handler: Arc<SpinMutex<SigHandlerManager>>,
-
-    // pub signals: SignalQueue,
     pub current_path: AbsolutePath,
 }
 
@@ -186,9 +205,6 @@ impl TaskControlBlock {
     //     self.task_status = TaskStatus::Zombie;
     // }
     ///
-    // pub fn alloc_tid(&mut self) -> TidHandle {
-    //     TidHandle(self.tid_allocator.alloc())
-    // }
 
     pub fn get_work_path(&self) -> AbsolutePath {
         self.current_path.clone()
@@ -229,7 +245,7 @@ impl Task {
         let task = Arc::new(Self {
             task_id: taskid,
             process: None,
-            signals: SpinMutex::new(SignalQueue::new()),
+            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(vec![
                 // 0 -> stdin
@@ -241,20 +257,10 @@ impl Task {
             ])),
             tcb: Arc::new(SpinMutex::new(TaskControlBlock {
                 task_status: TaskStatus::Ready,
-                // memory_set,
                 parent: None,
                 children: Vec::new(),
                 exit_code: 0,
-                // fd_table: vec![
-                //     // 0 -> stdin
-                //     Some(Arc::new(Stdin)),
-                //     // 1 -> stdout
-                //     Some(Arc::new(Stdout)),
-                //     // 2 -> stderr
-                //     Some(Arc::new(Stdout)),
-                // ],
                 tasks: Vec::new(),
-                sig_handler: Arc::new(SpinMutex::new(SigHandlerManager::new())),
                 user_stack_bottom: user_sp - USER_STACK_SIZE,
                 current_path: AbsolutePath::from_str("/"), // cwd
             })),
@@ -263,6 +269,8 @@ impl Task {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
                 },
+                blocked_sigs: SigMask::empty(),
+                sig_handlers: SigHandlerManager::new(),
                 waker: None,
                 signal_context: None,
                 user_stack_bottom: user_sp - USER_STACK_SIZE,
@@ -270,12 +278,6 @@ impl Task {
                 set_child_tid: 0,
             }),
         });
-        // let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
-        // let thread = Arc::new(Thread::new(
-        //     task.clone(),
-        //     trap_cx,
-        //     user_sp - USER_STACK_SIZE,
-        // ));
         task.lock().tasks.push(Arc::downgrade(&task));
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
@@ -434,7 +436,7 @@ impl Task {
         let memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
             &mut self.memory_set.lock(),
         )));
-        // parent_tcb.memory_set.activate();
+        unsafe { core::arch::asm!("sfence.vma") }
         let taskid = id_alloc();
         info!(
             "[fork]: process fork pid {}, parent process pid {}",
@@ -468,21 +470,23 @@ impl Task {
         let child_task = Arc::new(Self {
             task_id: taskid,
             process: None,
-            signals: SpinMutex::new(SignalQueue::new()),
+            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table,
             tcb: Arc::new(SpinMutex::new(TaskControlBlock {
                 user_stack_bottom: parent_tcb.user_stack_bottom,
+                // fd_table: new_fd_table,
                 task_status: TaskStatus::Ready,
                 tasks: Vec::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
                 exit_code: 0,
-                sig_handler: Arc::new(SpinMutex::new(SigHandlerManager::new())),
                 current_path: parent_tcb.current_path.clone(),
             })),
             inner: SyncUnsafeCell::new(TaskInner {
                 trap_context,
+                sig_handlers: SigHandlerManager::new(),
+                blocked_sigs: SigMask::empty(),
                 waker: None,
                 signal_context: None,
                 user_stack_bottom: parent_tcb.user_stack_bottom,
@@ -532,12 +536,14 @@ impl Task {
         let child_task = Arc::new(Self {
             task_id: taskid,
             process: Some(Arc::downgrade(self)),
-            signals: SpinMutex::new(SignalQueue::new()),
+            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: self.memory_set.clone(),
             fd_table: self.fd_table.clone(),
             tcb: self.tcb.clone(),
             inner: SyncUnsafeCell::new(TaskInner {
                 trap_context,
+                sig_handlers: SigHandlerManager::new(),
+                blocked_sigs: SigMask::empty(),
                 waker: None,
                 signal_context: None,
                 user_stack_bottom: parent_tcb.user_stack_bottom,
@@ -547,15 +553,13 @@ impl Task {
         });
 
         let child_clone = child_task.clone();
-        // 把新生成的进程加入到子进程向量中
-        // parent_tcb.children.push(child_clone);
 
         child_task
             .tcb
             .lock()
             .tasks
             .push(Arc::downgrade(&child_clone));
-        // child_task.trap_context_mut().set_a0(0);
+
         debug!("fork: child cwd {}", parent_tcb.current_path.to_string());
         child_task
     }

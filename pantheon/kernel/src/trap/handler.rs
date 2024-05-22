@@ -44,7 +44,7 @@ pub async fn user_trap_handler() {
     set_kernel_trap_entry();
     let scause = scause::read();
     let stval = stval::read();
-    debug!(
+    info!(
         "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
         take_current_trap_cx().sepc,
         take_current_trap_cx().x[2],

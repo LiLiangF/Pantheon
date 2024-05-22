@@ -6,7 +6,7 @@ use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, stvec};
 use trap::ctx::TrapContext;
 
-use crate::ipc::signal::check_signal_for_current_process;
+use crate::ipc::signal::{check_signal, check_signal_for_current_process};
 
 global_asm!(include_str!("./trap.S"));
 
@@ -37,8 +37,8 @@ fn set_user_trap_entry() {
 #[no_mangle]
 /// Back to user mode.
 pub fn trap_return(trap_context: &mut TrapContext) {
-    check_signal_for_current_process();
     set_user_trap_entry();
+    check_signal();
     debug!("trap return sepc {:#x}", trap_context.sepc);
     debug!("trap return, sp {:#x}", trap_context.x[2]);
     debug!("trap return, fp {:#x}", trap_context.kernel_fp);

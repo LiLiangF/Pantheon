@@ -33,13 +33,13 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use klog::{log_init, logging};
+use klog::logging;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
 use utlis::riscv::{enable_stimer_interrupt, enable_visit_user_memory};
 
 use crate::task::{
-    processor::{self, get_current_processor},
+    processor::{self},
     schedule::spawn_ktask,
 };
 
@@ -68,7 +68,7 @@ pub fn rust_main() {
         fs::init();
         trap::init();
         spawn_ktask(async move {
-            task::add_initproc();
+            task::add_initproc().await;
         });
         BOOTED.store(false, Ordering::SeqCst);
     } else {

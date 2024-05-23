@@ -73,7 +73,10 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
 /// const char *path, char *const argv[], char *const envp[];
 /// int ret = syscall(SYS_execve, path, argv, envp);
 /// ```
-pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) -> Result {
+pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
+    let path = path as *const u8;
+    let mut argv = argv as *const usize;
+    let mut envp = envp as *const u8;
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
@@ -113,7 +116,7 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
-    task.exec(app_inode.unwrap(), args_vec, envs_vec);
+    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
     Ok(0 as isize)
 }
 
@@ -204,7 +207,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         })? {
             if exit_status_addr != 0 {
                 let task = take_current_task();
-                task.check_lazy(exit_status_addr.into());
+                task.check_lazy(exit_status_addr.into()).await;
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr

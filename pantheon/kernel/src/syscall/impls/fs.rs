@@ -223,7 +223,7 @@ pub fn sys_chdir(path: *const u8) -> Result {
 /// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
     let task = take_current_task();
-    let mut inner = task.lock();
+    let inner = task.lock();
     let mut fd_table = task.fd_table.lock();
     let path = translated_str(filename);
 
@@ -408,7 +408,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         }
         let file: Arc<dyn File> = file.clone();
 
-        drop(task);
         drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里

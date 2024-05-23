@@ -7,15 +7,11 @@ use alloc::{
 use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
 
 use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
-use kmem::{
-    address::{VirtAddr, VirtPageNum},
-    mmap::MmapManager,
-};
+use kmem::address::{VirtAddr, VirtPageNum};
 use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
-use riscv::asm::sfence_vma_all;
 use task::pid::{id_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
 use vfs::File;
@@ -59,6 +55,20 @@ pub struct Task {
     pub inner: SyncUnsafeCell<TaskInner>,
 }
 
+pub struct TaskControlBlock {
+    pub task_status: TaskStatus,
+
+    pub parent: Option<Weak<Task>>,
+
+    pub children: Vec<Arc<Task>>,
+
+    pub exit_code: i8,
+
+    pub tasks: Vec<Weak<Task>>,
+
+    pub current_path: AbsolutePath,
+}
+
 pub struct TaskInner {
     pub trap_context: TrapContext,
 
@@ -69,8 +79,6 @@ pub struct TaskInner {
     pub sig_handlers: SigHandlerManager,
 
     pub signal_context: Option<UserContext>, // usercontext
-
-    pub user_stack_bottom: usize,
 
     pub clear_child_tid: usize,
 
@@ -176,22 +184,6 @@ impl Drop for Task {
     fn drop(&mut self) {}
 }
 
-pub struct TaskControlBlock {
-    pub task_status: TaskStatus,
-
-    pub parent: Option<Weak<Task>>,
-
-    pub children: Vec<Arc<Task>>,
-
-    pub exit_code: i8,
-
-    pub user_stack_bottom: usize,
-
-    pub tasks: Vec<Weak<Task>>,
-
-    pub current_path: AbsolutePath,
-}
-
 impl TaskControlBlock {
     fn status(&self) -> TaskStatus {
         self.task_status
@@ -232,14 +224,14 @@ impl Task {
 
     /// 通过 elf 数据新建一个任务控制块，
     /// 目前仅用于内核中手动创建唯一一个初始进程 initproc
-    pub fn new(initproc: Arc<dyn File>) {
+    pub async fn new(initproc: Arc<dyn File>) {
         // 解析传入的 ELF 格式数据构造应用的地址空间 memory_set 并获得其他信息
         let LoadedELF {
             memory_set,
             elf_entry: entry_point,
             user_stack_top: user_sp,
             auxs: _,
-        } = MemorySet::load_elf(initproc.clone());
+        } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
         let taskid = id_alloc();
         let task = Arc::new(Self {
@@ -261,7 +253,6 @@ impl Task {
                 children: Vec::new(),
                 exit_code: 0,
                 tasks: Vec::new(),
-                user_stack_bottom: user_sp - USER_STACK_SIZE,
                 current_path: AbsolutePath::from_str("/"), // cwd
             })),
             inner: SyncUnsafeCell::new(TaskInner {
@@ -273,7 +264,6 @@ impl Task {
                 sig_handlers: SigHandlerManager::new(),
                 waker: None,
                 signal_context: None,
-                user_stack_bottom: user_sp - USER_STACK_SIZE,
                 clear_child_tid: 0,
                 set_child_tid: 0,
             }),
@@ -284,7 +274,7 @@ impl Task {
         spawn_utask(task);
     }
 
-    pub fn init_ustack(
+    pub async fn init_ustack(
         &self,
         user_sp: usize,
         args: Vec<String>,
@@ -302,7 +292,7 @@ impl Task {
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            self.check_lazy(user_sp.into());
+            // self.check_lazy(user_sp.into());
             let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
@@ -312,11 +302,11 @@ impl Task {
         }
 
         user_sp -= user_sp % core::mem::size_of::<usize>();
-        self.check_lazy(user_sp.into());
+        // self.check_lazy(user_sp.into());
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
-            self.check_lazy(user_sp.into());
+            self.check_lazy(user_sp.into()).await;
             let p = user_sp as *mut u8;
             unsafe {
                 argv[i] = user_sp;
@@ -348,7 +338,6 @@ impl Task {
         debug!("auxv len {}", auxs.len());
         let len = auxs.len() * core::mem::size_of::<AuxEntry>();
         user_sp -= len;
-        self.check_lazy(user_sp.into());
         // UserCheck::new().check_writable_slice(user_sp as *mut u8, len)?;
         let auxv_base = user_sp;
         for i in 0..auxs.len() {
@@ -361,7 +350,6 @@ impl Task {
         // Construct envp
         let len = (envs.len() + 1) * core::mem::size_of::<usize>();
         user_sp -= len;
-        self.check_lazy(user_sp.into());
         let envp_base = user_sp;
         for i in 0..envs.len() {
             unsafe {
@@ -374,7 +362,6 @@ impl Task {
         // Construct argv
         let len = (args.len() + 1) * core::mem::size_of::<usize>();
         user_sp -= len;
-        self.check_lazy(user_sp.into());
         let argv_base = user_sp;
         for i in 0..args.len() {
             unsafe {
@@ -387,7 +374,6 @@ impl Task {
         // We save the argc just below the argv_base.
         // Note that this is required by POSIX
         user_sp -= core::mem::size_of::<usize>();
-        self.check_lazy(user_sp.into());
         unsafe {
             *(user_sp as *mut usize) = args.len();
         }
@@ -396,21 +382,21 @@ impl Task {
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
-    pub fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+    pub async fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
             user_stack_top: user_sp,
             elf_entry: entry_point,
             mut auxs,
-        } = MemorySet::load_elf(elf_file);
+        } = MemorySet::load_elf(elf_file).await;
         terminate_all_tasks_except_process();
         memory_set.activate();
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
         let (argc, argv_base, envp_base, auxv_base) =
-            self.init_ustack(user_sp, args, envs, &mut auxs);
+            self.init_ustack(user_sp, args, envs, &mut auxs).await;
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
         // Initialize trap_cx
         self.trap_context_mut().change_user_context(
@@ -433,9 +419,13 @@ impl Task {
 
         let mut trap_context = *self.trap_context_mut();
         // 拷贝用户地址空间
-        let memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
-            &mut self.memory_set.lock(),
-        )));
+        let memory_set = if flags.contains(CloneFlags::VM) {
+            self.memory_set.clone()
+        } else {
+            Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+                &mut self.memory_set.lock(),
+            )))
+        };
         unsafe { core::arch::asm!("sfence.vma") }
         let taskid = id_alloc();
         info!(
@@ -474,8 +464,6 @@ impl Task {
             memory_set,
             fd_table,
             tcb: Arc::new(SpinMutex::new(TaskControlBlock {
-                user_stack_bottom: parent_tcb.user_stack_bottom,
-                // fd_table: new_fd_table,
                 task_status: TaskStatus::Ready,
                 tasks: Vec::new(),
                 parent: Some(Arc::downgrade(self)),
@@ -489,36 +477,34 @@ impl Task {
                 blocked_sigs: SigMask::empty(),
                 waker: None,
                 signal_context: None,
-                user_stack_bottom: parent_tcb.user_stack_bottom,
                 clear_child_tid,
                 set_child_tid,
             }),
         });
         // 把新生成的进程加入到子进程向量中
-
         child_task
             .tcb
             .lock()
             .tasks
             .push(Arc::downgrade(&child_task.clone()));
+
         parent_tcb.children.push(child_task.clone());
         info!("fork: child cwd {}", parent_tcb.current_path.to_string());
         child_task
     }
 
     pub fn thread_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
-        let parent_tcb = self.lock();
-
         let mut trap_context = *self.trap_context_mut();
 
-        // // 拷贝用户地址空间
-        // let memory_set = if flags.contains(CloneFlags::VM) {
-        //     parent_tcb.memory_set
-        // } else {
-        //     let mm = MemorySet::from_copy_on_write(&mut parent_tcb.memory_set);
-        //     parent_tcb.memory_set.activate();
-        //     mm
-        // };
+        // 拷贝用户地址空间
+        let memory_set = if flags.contains(CloneFlags::VM) {
+            self.memory_set.clone()
+        } else {
+            Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+                &mut self.memory_set.lock(),
+            )))
+        };
+        unsafe { core::arch::asm!("sfence.vma") }
         let taskid = id_alloc();
         info!(
             "[fork]: child thread tid {}, parent process pid {}",
@@ -537,7 +523,7 @@ impl Task {
             task_id: taskid,
             process: Some(Arc::downgrade(self)),
             signals: Arc::new(SpinMutex::new(PendingSigs::new())),
-            memory_set: self.memory_set.clone(),
+            memory_set,
             fd_table: self.fd_table.clone(),
             tcb: self.tcb.clone(),
             inner: SyncUnsafeCell::new(TaskInner {
@@ -546,7 +532,6 @@ impl Task {
                 blocked_sigs: SigMask::empty(),
                 waker: None,
                 signal_context: None,
-                user_stack_bottom: parent_tcb.user_stack_bottom,
                 clear_child_tid,
                 set_child_tid,
             }),
@@ -560,7 +545,7 @@ impl Task {
             .tasks
             .push(Arc::downgrade(&child_clone));
 
-        debug!("fork: child cwd {}", parent_tcb.current_path.to_string());
+        debug!("fork: child cwd {}", self.lock().current_path.to_string());
         child_task
     }
 
@@ -570,7 +555,7 @@ impl Task {
     /// Used for:
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
-    pub fn check_lazy(&self, va: VirtAddr) -> isize {
+    pub async fn check_lazy(&self, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -603,7 +588,7 @@ impl Task {
             memory_set.lazy_alloc_heap(va.floor())
         } else if va >= mmap_start && va < mmap_end {
             info!("[check_lazy] lazy_alloc_mmap");
-            memory_set.lazy_mmap(vpn);
+            memory_set.lazy_mmap(vpn).await;
             0
         } else {
             warn!("[check_lazy] {:x?}", va);
@@ -656,14 +641,13 @@ impl Task {
 
     pub fn munmap(&self, addr: usize, length: usize) -> isize {
         let start_va = VirtAddr(addr);
-
-        // 可能会有 mmap 后没有访问直接 munmap 的情况，需要检查是否访问过 mmap 的区域(即
-        // 是否引发了 lazy_mmap)，防止 unmap 页表中不存在的页表项引发 panic
-        // if tcb.memory_set.is_lazy_mapped(mmap_start_vpn)
-        //     && tcb.memory_set.is_lazy_mapped(mmap_end_vpn)
-        // {
-        //     tcb.memory_set.remove_area(mmap_start_va, mmap_end_va);
-        // }
+        // There may be cases where munmap is called without accessing the mmaped region
+        // directly. It is necessary to check whether the mmaped area has been
+        // accessed (i.e., whether lazy_mmap has been triggered) to prevent
+        // panics caused by unmapping page table entries that do not exist.
+        // This situation occurred during copy-on-write and has been handled
+        // (MmapPage.valid). Refer to the from_copy_on_write function for
+        // details.
         self.memory_set.lock().mmap_manager.remove(start_va, length);
         0
     }

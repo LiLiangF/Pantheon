@@ -46,7 +46,6 @@ where
     handle.detach();
 }
 
-/// Return the number of the tasks executed
 pub fn run() {
     loop {
         if let Some(task) = EXECUTOR.fetch() {

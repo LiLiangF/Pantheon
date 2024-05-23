@@ -4,7 +4,6 @@ use core::arch::global_asm;
 use kpath::AbsolutePath;
 use log::info;
 use nix::{CreateMode, OpenFlags};
-use utlis::async_utlis::block_on;
 use vfs::File;
 
 use crate::fs::fat32::{open, Fat32File};
@@ -12,7 +11,7 @@ use crate::fs::fat32::{open, Fat32File};
 global_asm!(include_str!("initproc.S"));
 
 #[allow(unused)]
-pub fn get_app_data() -> Option<Arc<dyn File>> {
+pub async fn get_app_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn initproc_entry();
         fn initproc_tail();
@@ -30,6 +29,8 @@ pub fn get_app_data() -> Option<Arc<dyn File>> {
         CreateMode::empty(),
     )
     .expect("initproc create failed!");
-    block_on(inode.write(initproc.to_owned().len(), &initproc.to_owned()));
+    inode
+        .write(initproc.to_owned().len(), &initproc.to_owned())
+        .await;
     Some(inode)
 }

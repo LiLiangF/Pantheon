@@ -16,7 +16,6 @@ use nix::{
     AuxEntry, AT_BASE, AT_CLKTCK, AT_EGID, AT_ENTRY, AT_EUID, AT_FLAGS, AT_GID, AT_HWCAP,
     AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE, AT_UID,
 };
-use utlis::async_utlis::block_on;
 use vfs::File;
 
 use super::kvmm::acquire_kvmm;
@@ -164,26 +163,27 @@ impl MemorySet {
     }
 
     /// 在当前地址空间插入一个 `Framed` 方式映射到物理内存的逻辑段
-    pub fn insert_framed_area(
-        &mut self,
-        start_va: VirtAddr,
-        end_va: VirtAddr,
-        permission: MapPermission,
-        area_type: VmAreaType,
-    ) {
-        self.insert(
-            VmArea::new(
-                start_va,
-                end_va,
-                MapType::Framed,
-                area_type,
-                permission,
-                None,
-                0,
-            ),
-            None,
-        );
-    }
+    // pub async fn insert_framed_area(
+    //     &mut self,
+    //     start_va: VirtAddr,
+    //     end_va: VirtAddr,
+    //     permission: MapPermission,
+    //     area_type: VmAreaType,
+    // ) {
+    //     self.insert(
+    //         VmArea::new(
+    //             start_va,
+    //             end_va,
+    //             MapType::Framed,
+    //             area_type,
+    //             permission,
+    //             None,
+    //             0,
+    //         ),
+    //         None,
+    //     )
+    //     .await;
+    // }
 
     // pub fn remove_mmap_area_with_start_vpn(&mut self, start_vpn: VirtPageNum) {
     //     if let Some((idx, mmap_area)) = self
@@ -386,13 +386,13 @@ impl MemorySet {
     /// |                    |
     /// +--------------------+
     /// ```
-    pub fn load_elf(elf_file: Arc<dyn File>) -> LoadedELF {
+    pub async fn load_elf(elf_file: Arc<dyn File>) -> LoadedELF {
         let mut memory_set = Self::new_from_global();
         let mut auxs = Vec::new();
 
         // 第一次读取前64字节确定程序表的位置与大小
         let mut elf_head_data = [1u8; 64];
-        block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
+        elf_file.do_read(0, 64, &mut elf_head_data, true).await;
         let elf_head_data_slice = elf_head_data.as_slice();
         let elf = xmas_elf::ElfFile::new(elf_head_data_slice).unwrap();
 
@@ -404,12 +404,14 @@ impl MemorySet {
 
         // 进行第二次读取，这样的elf对象才能正确解析程序段头的信息
         let mut elf_head_data = vec![0u8; ph_offset + ph_count * ph_entry_size];
-        block_on(elf_file.do_read(
-            0,
-            ph_offset + ph_count * ph_entry_size,
-            &mut elf_head_data,
-            true,
-        ));
+        elf_file
+            .do_read(
+                0,
+                ph_offset + ph_count * ph_entry_size,
+                &mut elf_head_data,
+                true,
+            )
+            .await;
         let elf = xmas_elf::ElfFile::new(elf_head_data.as_slice()).unwrap();
 
         // 记录目前涉及到的最大的虚拟地址
@@ -522,19 +524,6 @@ impl MemorySet {
             None,
             0,
         );
-        // memory_set.insert(
-        //     // change to lazy
-        //     VmArea::new(
-        //         user_stack_bottom.into(),
-        //         user_stack_top.into(),
-        //         MapType::Framed,
-        //         VmAreaType::UserStack,
-        //         MapPermission::R | MapPermission::W | MapPermission::U,
-        //         Some(Arc::clone(&elf_file)),
-        //         VirtAddr(user_stack_bottom).page_offset(),
-        //     ),
-        //     None,
-        // );
         info!(
             "[from_elf] map ustack: {:#x}, {:#x}",
             user_stack_bottom, user_stack_top,
@@ -820,7 +809,7 @@ impl MemorySet {
         unsafe { &mut (*self.page_table.get()) }.remap_cow(vpn, ppn, former_ppn);
     }
 
-    pub fn lazy_mmap(&mut self, vpn: VirtPageNum) {
+    pub async fn lazy_mmap(&mut self, vpn: VirtPageNum) {
         if let Some(frame) = alloc_frame() {
             let ppn = frame.ppn;
             self.mmap_manager.frame_trackers.insert(vpn, frame);
@@ -829,7 +818,7 @@ impl MemorySet {
             let pte_flags: PTEFlags = pte_flags | PTEFlags::U;
             let page_table = unsafe { &mut (*self.page_table.get()) };
             page_table.map(vpn, ppn, pte_flags);
-            mmap_page.lazy_map_page(page_table.token());
+            mmap_page.lazy_map_page(page_table.token()).await;
         } else {
             panic!("No more memory!");
         }

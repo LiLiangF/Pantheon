@@ -123,7 +123,7 @@ impl VmArea {
                     let data = pte.ppn().as_bytes_array();
                     let offset =
                         (vpn.0 - self.vpn_range.get_start().0) * PAGE_SIZE + self.file_offset;
-                    file.lseek(SeekFrom::SeekSet(offset.try_into().unwrap()));
+                    let _ = file.lseek(SeekFrom::SeekSet(offset.try_into().unwrap()));
                     file.write(data.len(), data).await;
                 }
             }
@@ -225,54 +225,4 @@ impl VmArea {
         page_table.map(vpn, ppn, pte_flags);
         ppn
     }
-
-    // // 将 map_area 分裂, 并返回高地址部分
-    // pub fn split_right_pop(&mut self, split_vpn: VirtPageNum, new_perm:
-    // MapPermission) -> VmArea {     let mut new_data_map = BTreeMap::new();
-    //     let mut vpn = split_vpn;
-    //     let vpn_end = self.vpn_range.get_end();
-    //     while vpn < vpn_end {
-    //         let frame = self.frame_map.remove(&vpn).unwrap();
-    //         new_data_map.insert(vpn, frame);
-    //         vpn.step();
-    //     }
-
-    //     let new_area = VmArea {
-    //         vpn_range: VPNRange::new(split_vpn, self.vpn_range.get_end()),
-    //         frame_map: new_data_map,
-    //         map_type: self.map_type,
-    //         permission: new_perm,
-    //         file: self.file.clone(),
-    //         file_offset: self.file_offset
-    //             + (split_vpn.0 - self.vpn_range.get_start().0) * PAGE_SIZE,
-    //     };
-    //     self.vpn_range = VPNRange::new(self.vpn_range.get_start(), split_vpn);
-    //     new_area
-    // }
-
-    // // 将 map_area 分裂, 并返回低地址部分
-    // pub fn split_left_pop(&mut self, split_vpn: VirtPageNum, new_perm:
-    // MapPermission) -> VmArea {     let mut new_data_frames = BTreeMap::new();
-    //     let mut vpn = self.vpn_range.get_start();
-    //     let vpn_end = split_vpn;
-    //     while vpn < vpn_end {
-    //         let frame = self.frame_map.remove(&vpn).unwrap();
-    //         new_data_frames.insert(vpn, frame);
-    //         vpn.step();
-    //     }
-
-    //     let new_area = VmArea {
-    //         vpn_range: VPNRange::new(self.vpn_range.get_start(), split_vpn),
-    //         frame_map: new_data_frames,
-    //         map_type: self.map_type,
-    //         permission: new_perm,
-    //         file: self.file.clone(),
-    //         file_offset: self.file_offset,
-    //     };
-
-    //     self.vpn_range = VPNRange::new(split_vpn, self.vpn_range.get_end());
-    //     self.file_offset =
-    //         self.file_offset + (split_vpn.0 - self.vpn_range.get_start().0) *
-    // PAGE_SIZE;     new_area
-    // }
 }

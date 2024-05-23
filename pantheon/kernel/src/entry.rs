@@ -112,7 +112,7 @@ pub(crate) fn first_init(hart_id: usize) {
     init_bss();
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
-    init_other_hart(hartid!());
+    init_other_hart(hart_id);
     rust_main();
 }
 
@@ -127,6 +127,7 @@ pub(crate) extern "C" fn second_init(hart_id: usize) {
 //
 // 对于qemu来说，只需要工具所有的核都是一样的，因此从0号核开始唤醒。
 // 对于visionfive2来说，0号核只有M态，因此不进行唤醒
+#[allow(unused)]
 pub fn init_other_hart(hart_id: usize) {
     let start_hart = 0; // qemu
     let aux_core_func = (_second_start as usize) & (!VIRT_ADDR_OFFSET);

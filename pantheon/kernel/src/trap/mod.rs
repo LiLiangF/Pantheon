@@ -6,7 +6,7 @@ use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, stvec};
 use trap::ctx::TrapContext;
 
-use crate::ipc::signal::{check_signal, check_signal_for_current_process};
+use crate::ipc::signal::check_signal;
 
 global_asm!(include_str!("./trap.S"));
 

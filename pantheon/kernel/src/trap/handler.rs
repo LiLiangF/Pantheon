@@ -16,7 +16,6 @@ use crate::{
     ipc::signal::current_add_signal,
     syscall::syscall,
     task::{
-        exit::terminate_all_tasks,
         ops::yield_now,
         processor::{take_current_task, take_current_trap_cx},
     },
@@ -89,7 +88,7 @@ pub async fn user_trap_handler() {
                 task.get_taskid()
             );
 
-            let lazy: isize = task.check_lazy(va);
+            let lazy: isize = task.check_lazy(va).await;
             debug!("lazy : {:x}", lazy);
             if lazy != 0 {
                 current_add_signal(Signal::SIGSEGV);

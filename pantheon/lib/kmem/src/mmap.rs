@@ -108,20 +108,20 @@ impl MmapPage {
             offset,
         }
     }
-    pub fn lazy_map_page(&mut self, token: usize) {
+    pub async fn lazy_map_page(&mut self, token: usize) {
         if self.flags.contains(MmapFlags::MAP_ANONYMOUS) {
             self.read_from_zero(token);
         } else {
-            self.read_from_file(token);
+            self.read_from_file(token).await;
         }
         self.valid = true;
     }
-    fn read_from_file(&mut self, token: usize) {
+    async fn read_from_file(&mut self, token: usize) {
         #[cfg(feature = "time-tracer")]
         time_trace!("mmap_read_from_file");
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();
-        f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
+        let _ = f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
         if !f.readable() {
             return;
         }
@@ -129,9 +129,9 @@ impl MmapPage {
         let len = PAGE_SIZE.min(file_size - self.offset);
         let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
-            f.read(b.len(), b);
+            f.read(b.len(), b).await;
         }
-        f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
+        let _ = f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;
     }
     fn read_from_zero(&mut self, token: usize) {

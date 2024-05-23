@@ -64,62 +64,6 @@ impl SignalQueue {
             sig_handlers: SigHandlerManager::new(),
         }
     }
-    // pub fn check_signal(&mut self) -> Option<(SigInfo, SigAction, SigMask)> {
-    //     if self.pending_sigs.sigs_queue.is_empty() {
-    //         println!("sigs_queue empty");
-    //         return None;
-    //     }
-    //     let total_len = self.pending_sigs.sigs_queue.len();
-    //     let mut cnt = 0;
-    //     while cnt < total_len {
-    //         let signo = self.pending_sigs.pop().unwrap();
-    //         cnt += 1;
-    //         if signo.si_signo != 9
-    //             && signo.si_signo != 19
-    //             && self.blocked_sigs.if_contains(signo.si_signo as u32)
-    //         {
-    //             info!("[check_signal] sig {} has been blocked", signo.si_signo);
-    //             if self.pending_sigs.check_same(signo) {
-    //                 self.pending_sigs.sigs_queue.push_back(signo);
-    //             }
-    //             continue;
-    //         }
-    //         log::info!(
-    //             "[check_signal] find a unblocked signal {:x}",
-    //             signo.si_signo
-    //         );
-    //         let sig_action = self.sig_handlers.get(signo.si_signo as usize);
-    //         let action_type = sig_action.unwrap().clone().sa_type;
-    //         match action_type {
-    //             ActionType::Ignore => {}
-    //             ActionType::Kill => {
-    //                 terminate_all_tasks();
-    //                 continue;
-    //             }
-    //             ActionType::Resume => {
-    //                 resume_task();
-    //                 continue;
-    //             }
-    //             ActionType::Suspend => {
-    //                 stop_task();
-    //                 continue;
-    //             }
-    //             ActionType::User { entry } => {
-    //                 let old_blocked_sigs = self.blocked_sigs;
-    //                 self.blocked_sigs.add(signo.si_signo as u32);
-    //                 self.blocked_sigs |= sig_action.unwrap().clone().sa_mask;
-
-    //                 return Some((
-    //                     signo,
-    //                     self.sig_handlers.sigactions[signo.si_signo as usize],
-    //                     old_blocked_sigs,
-    //                 ));
-    //             }
-    //         }
-    //     }
-
-    //     None
-    // }
 }
 
 impl PendingSigs {
@@ -205,7 +149,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                 info!("handle signal {:?}", signo);
 
                 info!("find a sig {:?}", signo.si_signo);
-                save_context_for_sig_handler(old_blocked_sigs);
+                save_context_for_sig_handler();
 
                 take_current_trap_cx().sepc = sig_handler.sigactions[signo.si_signo as usize]
                     .sa_handler as *const usize
@@ -224,59 +168,9 @@ pub fn current_add_signal(signal: Signal) {
     task.signals.lock().send_signal(signal);
 }
 
-pub fn check_signal_for_current_process() -> bool {
-    info!("check_signal begin");
-    // if let Some((signo, sig_action, old_blocked_sigs)) = check_signal() {
-    //     info!(
-    //         "[check_signal_for_current_thread] handle signal {:x}",
-    //         signo.si_signo
-    //     );
-    //     // Note that serveral sig handlers may be executed at the same time
-    // by     // different threads since we don't hold the process inner
-    // lock     // handle_signal(signo, sig_action, old_blocked_sigs)
-    // } else {
-    //     false
-    // }
-    false
-}
-
-fn save_context_for_sig_handler(blocked_sigs: &mut SigMask) {
-    // let signal_context = SignalContext {
-    //     blocked_sigs,
-    //     user_context:
-    // UserContext::from_trap_context(take_current_task().trap_context()), };
+fn save_context_for_sig_handler() {
     let signal_context = UserContext::from_trap_context(take_current_task().trap_context());
     take_current_task().set_signal_context(signal_context);
-}
-
-pub fn handle_signal(
-    signo: SigInfo,
-    sig_action: SigAction,
-    old_blocked_sigs: &mut SigMask,
-) -> bool {
-    info!("handle signal {:?}", signo);
-    // let task = take_current_task();
-
-    info!("find a sig {:?}", signo.si_signo);
-    save_context_for_sig_handler(old_blocked_sigs);
-
-    // if signo == SIGSEGV {
-    //     log::warn!("[handle_signal] user set handler for SIGSEGV");
-    // }
-
-    take_current_trap_cx().sepc = sig_action.sa_handler as *const usize as usize;
-    // a0
-    take_current_trap_cx().x[10] = signo.si_signo as usize;
-    // a2 -> user context
-    // take_current_trap_cx().x[12] = task.sig_trampoline.user_addr();
-    // ra
-    // take_current_trap_cx().x[1] = sigreturn_trampoline as usize;
-    // info!(
-    //     "[handle_signal] restorer: {:#x}",
-    //     // sig_action.sig_action.sa_restorer
-    //     sigreturn_trampoline as usize,
-    // );
-    true
 }
 
 pub fn resume_task() {

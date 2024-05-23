@@ -33,6 +33,7 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use fat32::info;
 use klog::logging;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
@@ -63,6 +64,7 @@ pub fn rust_main() {
         processor::init(hartid!());
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
+        info!("111");
 
         fs::init();
         trap::init();

@@ -1,9 +1,10 @@
 use core::arch::asm;
 
+use arch::interrupt::enable_visit_user_memory;
 use config::{KSTACK_SIZ, NCPU, STACK_SIZE_BITS, VIRT_ADDR_OFFSET};
 use klog::{logging, sbi::hart_start};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
-use utlis::riscv::enable_visit_user_memory;
+use log::info;
 
 use crate::{kmm::init_bss, rust_main};
 
@@ -119,7 +120,7 @@ pub(crate) fn first_init(hart_id: usize) {
 #[no_mangle]
 pub(crate) extern "C" fn second_init(hart_id: usize) {
     enable_visit_user_memory();
-    println!("second_init finish");
+    info!("second_init finish");
     rust_main();
 }
 
@@ -137,7 +138,7 @@ pub fn init_other_hart(hart_id: usize) {
 
             let res = hart_start(i, aux_core_func, 0);
             if res.error == 0 {
-                println!("[init_other_hart] hart {:x} start successfully", i);
+                info!("[init_other_hart] hart {:x} start successfully", i);
                 break;
             }
         }

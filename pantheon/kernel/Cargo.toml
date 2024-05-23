@@ -15,6 +15,7 @@ hart   = {path = "../lib/hart"}
 kalloc = {path = "../lib/kalloc"}
 utlis  = {path = "../lib/utlis"}
 nix    = {path = "../lib/nix"}
+arch    = {path = "../lib/arch"}
 trap   = {path = "../lib/trap"}
 vfs   = {path = "../lib/vfs"}
 task   = {path = "../lib/task"}

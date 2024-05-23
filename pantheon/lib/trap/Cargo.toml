@@ -9,7 +9,7 @@ version = "0.1.0"
 [dependencies]
 
 # Local crates
-
+arch = {path = "../arch"}
 # External crates
 log = "0"
 spin = "0"

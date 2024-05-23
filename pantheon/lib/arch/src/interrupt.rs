@@ -1,17 +1,5 @@
 use log::debug;
 use riscv::{asm::sfence_vma_all, register::satp};
-use time_tracer::set_next_trigger;
-
-// /// 获取当前的 hart id
-// pub fn hart_id() -> usize {
-//     let mut id: usize;
-//     unsafe {
-//         asm!(
-//         "mv {},tp", out(reg)id,
-//         );
-//     }
-//     id
-// }
 
 /// 检查全局中断是否开启
 pub fn is_interrupt_enable() -> bool {
@@ -60,11 +48,6 @@ pub fn enable_stimer_interrupt() {
     }
 }
 
-/// 读取时钟
-pub fn read_timer() -> usize {
-    riscv::register::time::read()
-}
-
 /// 激活页表模式
 pub fn activate_paging_mode(root_ppn: usize) {
     unsafe {
@@ -81,15 +64,9 @@ pub fn enable_visit_user_memory() {
     }
 }
 
-/// 检查时钟中断是否被屏蔽
-pub fn check_timer_interrupt_pending() {
-    let sip = riscv::register::sip::read();
-    if sip.stimer() {
-        debug!("timer interrupt pending");
-        set_next_trigger();
-    }
-    let sie = riscv::register::sie::read();
-    if !sie.stimer() {
-        panic!("[check_timer_interrupt_pending] timer interrupt not enable");
+/// Permit Supervisor User Memory access
+pub fn disable_visit_user_memory() {
+    unsafe {
+        riscv::register::sstatus::clear_sum();
     }
 }

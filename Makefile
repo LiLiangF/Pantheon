@@ -14,7 +14,6 @@ KERNEL_BIN := $(KERNEL_ELF).bin
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
-.PHONY: all build run debug clean
 
 build: 
 	mkdir -p .cargo
@@ -40,7 +39,7 @@ sbi-qemu:
 run: all 
 	qemu-system-riscv64 $(QFLAGS)
 
-debug-server: build
+debug: build
 	qemu-system-riscv64 $(QFLAGS) -s -S
 
 debug-client:
@@ -53,3 +52,5 @@ clean:
 
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
+
+.PHONY: all build run debug clean debug-client sbi-qemu

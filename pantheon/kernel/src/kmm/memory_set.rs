@@ -210,66 +210,6 @@ impl MemorySet {
         }
     }
 
-    // pub fn remove_area(&mut self, start_va: VirtAddr, end_va: VirtAddr) {
-    //     let mut op = |areas: &mut Vec<VmArea>| {
-    //         let mut len = areas.len();
-    //         let mut idx = 0;
-    //         let start_vpn = start_va.floor();
-    //         let end_vpn = end_va.ceil();
-    //         let mut finish = false;
-
-    //         while idx < len {
-    //             let area = &mut areas[idx];
-    //             let area_start_vpn = area.start_vpn();
-    //             let area_end_vpn = area.end_vpn();
-    //             let mut area_remove;
-    //             if start_vpn > area_start_vpn && area_end_vpn > end_vpn {
-    //                 // area_start_vpn < start_vpn < end_vpn < area_end_vpn
-    //                 let front = area.split_left_pop(start_vpn, area.permission);
-    //                 let end = area.split_right_pop(end_vpn, area.permission);
-    //                 area_remove = areas.remove(idx);
-    //                 areas.push(front);
-    //                 areas.push(end);
-    //                 finish = true;
-    //             } else if area_start_vpn >= start_vpn
-    //                 && area_start_vpn < end_vpn
-    //                 && area_end_vpn >= end_vpn
-    //             {
-    //                 // start_vpn <= area_start_vpn < end_vpn <= area_end_vpn
-    //                 area_remove = area.split_left_pop(end_vpn, area.permission);
-    //                 idx += 1;
-    //             } else if area_start_vpn <= start_vpn
-    //                 && area_end_vpn > start_vpn
-    //                 && area_end_vpn <= end_vpn
-    //             {
-    //                 // area_start_vpn <= start_vpn < area_end_vpn <= end_vpn
-    //                 area_remove = area.split_right_pop(start_vpn,
-    // area.permission);                 idx += 1;
-    //             } else if area_start_vpn >= start_vpn && area_end_vpn <= end_vpn
-    // {                 // start_vpn <= area_start_vpn < area_end_vpn <=
-    // end_vpn                 area_remove = areas.remove(idx);
-    //                 len -= 1;
-    //             } else {
-    //                 idx += 1;
-    //                 continue;
-    //             }
-
-    //             area_remove
-    //                 .write_back(unsafe { &mut (*self.page_table.get()) })
-    //                 .unwrap();
-    //             area_remove.erase_pagetable(unsafe { &mut
-    // (*self.page_table.get()) });
-
-    //             if finish {
-    //                 return;
-    //             }
-    //         }
-    //     };
-
-    //     op(&mut self.vm_areas);
-    //     op(&mut self.mmap_areas);
-    // }
-
     /// 在当前地址空间插入一个新的连续逻辑段
     ///
     /// - 物理页号是随机分配的
@@ -298,33 +238,7 @@ impl MemorySet {
         self.mmap_areas.push(map_area);
     }
 
-    /// 映射跳板的虚拟页号和物理物理页号
-    // pub fn map_trampoline(&mut self) {
-    //     extern "C" {
-    //         fn strampoline();
-    //     }
-    //     self.page_table.map(
-    //         VirtAddr::from(TRAMPOLINE).into(),
-    //         PhysAddr::from(strampoline as usize).into(),
-    //         PTEFlags::R | PTEFlags::X,
-    //     );
-    // }
-
-    // fn map_trap_context(&mut self) {
-    //     self.insert(
-    //         VmArea::new(
-    //             TRAP_CONTEXT.into(),
-    //             TRAMPOLINE.into(),
-    //             MapType::Framed,
-    //             MapPermission::R | MapPermission::W,
-    //             None,
-    //             0,
-    //         ),
-    //         None,
-    //     );
-    // }
-
-    /// 中 ELF 文件中构建出一个 [`MemorySet`]
+    ///  ELF 文件中构建出一个 [`MemorySet`]
     ///
     /// *因为我们是加载 ELF 文件，所以我们只关心执行视图(Execution View)*
     ///
@@ -556,62 +470,6 @@ impl MemorySet {
         }
     }
 
-    /// Clone a same `MemorySet`
-    #[allow(unused)]
-    pub fn from_existed_user_lazily(user_space: &mut Self) -> Self {
-        let mut memory_set = Self::new_from_global();
-        // SAFETY: the process inner has been locked when invoking this function
-        let new_pagetable = unsafe { &mut (*memory_set.page_table.get()) };
-        let user_pagetable = unsafe { &mut (*user_space.page_table.get()) };
-        for area in user_space.mmap_areas.iter_mut() {
-            // clear write bit && add cow bit
-            if area.permission.contains(MapPermission::W)
-                || area.permission.contains(MapPermission::COW)
-            {
-                area.permission |= MapPermission::COW;
-                area.permission.remove(MapPermission::W);
-            }
-        }
-        // copy data sections/trap_context/user_stack
-        for area in user_space.mmap_areas.iter() {
-            let mut new_area: VmArea = VmArea::from_another(area);
-            // memory_set.push(new_area, None);
-            // copy data from another space
-            debug!(
-                "[from_existed_user_lazily] area range [{:#x}, {:#x}), map perm {:?}",
-                new_area.start_vpn().0,
-                new_area.end_vpn().0,
-                new_area.permission,
-            );
-            for vpn in area.vpn_range {
-                // SAFETY: we've locked the process inner before calling this function
-                if let Some(ph_frame) = unsafe { area.frame_map.get(&vpn) } {
-                    // If there is related physcial frame, then we let the child and father share
-                    // it.
-                    let pte = user_pagetable.find_pte(vpn).unwrap();
-                    if pte.flags().contains(PTEFlags::W) || pte.flags().contains(PTEFlags::COW) {
-                        let mut new_flags: PTEFlags = pte.flags() | PTEFlags::COW;
-                        new_flags.remove(PTEFlags::W);
-                        pte.set_flags(new_flags);
-                        assert!(pte.flags().contains(PTEFlags::COW));
-                        assert!(!pte.flags().contains(PTEFlags::W));
-                    }
-                    user_pagetable.set_flags(vpn, pte.flags());
-                    let dst_ppn = new_area.map_one_lazily(new_pagetable, vpn, ph_frame);
-                    frame_add_ref(dst_ppn);
-                } else {
-                    debug!("no ppn for vpn {:#x}", vpn.0);
-                }
-            }
-            memory_set.mmap_areas.push(new_area);
-        }
-        user_space.activate();
-        new_pagetable.activate();
-        memory_set
-    }
-    // fn push_lazily(&mut self, vm_area: VmArea, _: Option<&[u8]>) {
-    //     self.mmap_areas.push(vm_area);
-    // }
     /// Copy an address space using the Copy-On-Write (COW) technique.
     pub fn from_copy_on_write(user_space: &mut MemorySet) -> MemorySet {
         let mut new_memory_set = Self::new_from_global(); // use 1 page (page_table root)

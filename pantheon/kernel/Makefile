@@ -29,7 +29,7 @@ ifneq ($(FEATURES), )
     CARGO_ARGS += --features "$(FEATURES)"
 endif
 
-.PHONY: build
+
 
 $(KERNEL_BIN):kernel
 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
@@ -57,3 +57,5 @@ build: initproc  $(KERNEL_BIN)
 
 initproc:
 	@cd ../lib/libd && cargo build --release
+	
+.PHONY: kernel build initproc

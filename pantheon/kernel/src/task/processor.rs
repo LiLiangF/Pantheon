@@ -1,9 +1,7 @@
 use alloc::{boxed::Box, sync::Arc};
-use core::{
-    arch::asm,
-    cell::{SyncUnsafeCell, UnsafeCell},
-};
+use core::{arch::asm, cell::UnsafeCell};
 
+use arch::regs::get_sp;
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
 use log::{debug, info};
@@ -114,11 +112,8 @@ pub static mut CPU_MANAGER: [SafeRefCell<Processor>; NCPU] = [DEFAULT_CPU; NCPU]
 pub fn init(hart_id: usize) {
     debug!("start to init hart {}...", hart_id);
     let hart = get_current_processor();
-    let sp: usize;
     hart.id = hart_id;
-    unsafe {
-        asm!("mv {}, sp", out(reg) sp);
-    }
+    let sp = get_sp();
     println!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
     hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
     unsafe {
@@ -150,18 +145,3 @@ pub fn current_user_token() -> usize {
     drop(memory_set);
     token
 }
-
-// pub struct SumGuard {}
-
-// impl SumGuard {
-//     pub fn new() -> Self {
-//         take_local_env().sum_inc();
-//         Self {}
-//     }
-// }
-
-// impl Drop for SumGuard {
-//     fn drop(&mut self) {
-//         take_local_env().sum_dec();
-//     }
-// }

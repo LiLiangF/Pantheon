@@ -115,7 +115,6 @@ pub trait File: Send + Sync {
             }
             let file_size = self.file_size();
             if file_size < offset + len as usize {
-                drop(file_size);
                 self.inode().unwrap().set_file_size(offset + len as usize);
             }
             len as isize

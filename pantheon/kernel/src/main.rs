@@ -36,7 +36,6 @@ use core::{
 use klog::logging;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
-use utlis::riscv::{enable_stimer_interrupt, enable_visit_user_memory};
 
 use crate::task::{
     processor::{self},
@@ -78,7 +77,6 @@ pub fn rust_main() {
         start_hart();
         println!("[kernel] -------- hart {} start --------", hartid!());
     }
-    enable_stimer_interrupt();
     set_next_trigger();
     loop {
         executor::run();

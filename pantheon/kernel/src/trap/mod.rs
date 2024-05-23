@@ -2,6 +2,7 @@ pub mod handler;
 
 use core::arch::global_asm;
 
+use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_enable};
 use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, stvec};
 use trap::ctx::TrapContext;
@@ -18,10 +19,9 @@ extern "C" {
 /// trap 初始化
 pub fn init() {
     info!("interrupt init");
-    // external_interrupt_enable();
+    external_interrupt_enable();
     set_kernel_trap_entry();
-    // enable_stimer_interrupt();
-    // interrupt_enable();
+    enable_stimer_interrupt();
 }
 
 /// 设置内核态下的 trap 入口

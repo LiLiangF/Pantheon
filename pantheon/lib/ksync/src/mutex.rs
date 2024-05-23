@@ -1,10 +1,10 @@
 use core::cell::{RefCell, RefMut};
 
+use arch::interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 use config::NCPU;
 use hart::hartid;
 use kernel_sync::{ticket::TicketMutexGuard, LockAction};
 use log::info;
-use utlis::riscv::{interrupt_disable, interrupt_enable, is_interrupt_enable};
 
 pub type SpinMutex<T> = kernel_sync::spin::SpinMutex<T, KernelLockAction>;
 pub type TicketMutex<T> = kernel_sync::ticket::TicketMutex<T, KernelLockAction>;

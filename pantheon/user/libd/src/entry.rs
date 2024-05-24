@@ -1,22 +1,26 @@
 #![allow(unused)]
-use crate::syscall::exit;
-use alloc::vec;
-use alloc::vec::Vec;
-use buddy_system_allocator::LockedHeap;
+use alloc::{vec, vec::Vec};
+use core::arch::asm;
 
-pub(crate) const USER_HEAP_SIZE: usize = 0x32000;
-pub(crate) static mut HEAP_SPACE: [u8; USER_HEAP_SIZE] = [0; USER_HEAP_SIZE];
+use crate::{heap, syscall::exit};
 
-#[global_allocator]
-pub(crate) static HEAP: LockedHeap<32> = LockedHeap::empty();
-
+#[linkage = "weak"]
 #[no_mangle]
 #[link_section = ".text.entry"]
-pub extern "C" fn _start(argc: usize, argv: usize) -> ! {
+pub unsafe extern "C" fn _start() -> ! {
+    let mut argc: usize;
+    let mut argv: usize;
     unsafe {
-        HEAP.lock()
-            .init(HEAP_SPACE.as_ptr() as usize, USER_HEAP_SIZE);
+        asm! {
+            "ld a0, 0(sp)",
+            "ld a1, 8(sp)",
+            out("a0") argc,
+            out("a1") argv,
+        }
     }
+    if let Err(_) = heap::init() {
+        panic!("heap init failed");
+    };
     let mut v: Vec<&'static str> = Vec::new();
     for i in 0..argc {
         let str_start =
@@ -31,18 +35,11 @@ pub extern "C" fn _start(argc: usize, argv: usize) -> ! {
             .unwrap(),
         );
     }
-    let exit_code = main(argc, v.as_slice());
-    exit(exit_code);
+    exit(main(argc, v.as_slice()));
 }
 
 #[linkage = "weak"]
 #[no_mangle]
 fn main(_: usize, _: &[&str]) -> isize {
     panic!("Cannot find main!");
-}
-
-
-#[alloc_error_handler]
-pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
-    panic!("Heap allocation error, layout: {:?}", layout);
 }

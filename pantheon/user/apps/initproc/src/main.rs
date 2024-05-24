@@ -6,7 +6,7 @@ use alloc::string::ToString;
 
 use libd::{
     print,
-    syscall::{exec, fork, wait},
+    syscall::{execve, fork, wait},
 };
 
 const TESTS: [&str; 33] = [
@@ -52,7 +52,7 @@ fn main() -> i32 {
             let pid = fork();
             if pid == 0 {
                 let test = test.to_string();
-                if exec(
+                if execve(
                     &test,
                     &[test.as_ptr(), core::ptr::null::<u8>()],
                     &[core::ptr::null::<u8>()],

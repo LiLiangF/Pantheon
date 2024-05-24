@@ -56,6 +56,6 @@ build: initproc  $(KERNEL_BIN)
 	@echo "FINISHED"
 
 initproc:
-	@cd ../lib/libd && cargo build --release
+	@cd ../user/apps && make build
 	
 .PHONY: kernel build initproc

@@ -3,7 +3,7 @@ use core::fmt;
 use crate_interface::call_interface;
 use log::{self, Level, LevelFilter, Log, Metadata, Record};
 
-use crate::{console::print, println};
+use crate::console::print;
 
 struct SimpleLogger;
 

@@ -7,6 +7,7 @@ extern crate alloc;
 
 #[macro_use]
 pub mod console;
+pub mod entry;
 mod heap;
 mod panic;
 pub mod syscall;

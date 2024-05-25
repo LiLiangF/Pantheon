@@ -3,6 +3,7 @@ compile := cargo build --release
 
 BUILD_CRATES := \
 	initproc \
+	shell \
 
 
 build:

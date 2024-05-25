@@ -18,6 +18,10 @@ pub fn write(fd: usize, buf: &[u8]) -> isize {
     sys_write(fd, buf.as_ptr(), buf.len())
 }
 
+pub fn read(fd: usize, buf: &mut [u8]) -> isize {
+    sys_read(fd, buf.as_mut_ptr(), buf.len())
+}
+
 pub fn exit(exit_code: isize) -> ! {
     sys_exit(exit_code);
     loop {}
@@ -33,4 +37,12 @@ pub fn yield_() -> isize {
 
 pub fn wait(pid: isize, exit_code: &mut usize) -> isize {
     sys_waitpid(pid, exit_code as *mut _)
+}
+
+pub fn chdir(path: &str) -> isize {
+    sys_chdir(path.as_ptr())
+}
+
+pub fn getcwd(path: &mut [u8]) -> isize {
+    sys_getcwd(path.as_mut_ptr(), path.len())
 }

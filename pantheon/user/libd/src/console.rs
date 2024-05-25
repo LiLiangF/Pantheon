@@ -1,7 +1,9 @@
 #![allow(unused)]
 
-use crate::syscall::write;
+use alloc::string::String;
 use core::fmt::{self, Write};
+
+use crate::syscall::{read, write};
 
 const STDIN: usize = 0;
 const STDOUT: usize = 1;
@@ -31,4 +33,45 @@ macro_rules! println {
     ($fmt: literal $(, $($arg: tt)+)?) => {
         $crate::console::print(format_args!(concat!($fmt, "\n") $(, $($arg)+)?));
     }
+}
+
+pub fn get_char() -> u8 {
+    let mut c = [0u8, 1];
+
+    loop {
+        read(STDIN, &mut c);
+        if c[0] == 127 {
+            continue;
+        }
+        if c[0] < 32 {
+            continue;
+        }
+        break;
+    }
+    c[0]
+}
+
+pub fn read_line() -> String {
+    let mut c = [0u8, 1];
+    let mut res = String::new();
+    loop {
+        read(STDIN, &mut c);
+        if c[0] == b'\n' || c[0] == b'\r' {
+            break;
+        }
+        if c[0] == 127 {
+            if res.len() > 0 {
+                print!("\x08 \x08");
+                res.pop();
+            }
+            continue;
+        }
+        if c[0] < 32 {
+            continue;
+        }
+        print!("{}", c[0] as char);
+        res.push(c[0] as char);
+    }
+    println!("");
+    res
 }

@@ -74,3 +74,6 @@ syscall!(sys_sched_yield, SYS_SCHED_YIELD);
 syscall!(sys_waitpid, SYS_WAIT4, isize, *mut usize);
 syscall!(sys_exit, SYS_EXIT, isize);
 syscall!(sys_write, SYS_WRITE, usize, *const u8, usize);
+syscall!(sys_read, SYS_READ, usize, *mut u8, usize);
+syscall!(sys_chdir, SYS_CHDIR, *const u8);
+syscall!(sys_getcwd, SYS_GETCWD, *mut u8, usize);

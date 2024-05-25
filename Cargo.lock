@@ -250,6 +250,7 @@ name = "libd"
 version = "0.1.0"
 dependencies = [
  "buddy_system_allocator",
+ "thiserror-core",
 ]
 
 [[package]]
@@ -395,6 +396,7 @@ name = "shell"
 version = "0.1.0"
 dependencies = [
  "libd",
+ "spin 0.5.2",
 ]
 
 [[package]]

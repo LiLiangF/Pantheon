@@ -15,7 +15,12 @@ use spin::Mutex;
 extern crate alloc;
 
 const BANNER: &str = r#"
-    PANTHEON OS SHELL
+ ____             _   _                            _          _ _ 
+|  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
+| |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
+|  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
+|_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
+__________________________________________________________________
  "#;
 
 const HELP: &str = r#"
@@ -50,13 +55,15 @@ impl Executor {
         if self.cmd.is_empty() {
             return;
         }
+        // todo : ls
+        // 更多操作实现
         match self.cmd.as_str() {
             "echo" => println!("{}", self.parameter.args.join(" ")),
             "help" => println!("{}", HELP),
             "cd" => {
-                println!("cd to {}", self.parameter.args[0]);
+                // todo : 实现cd ..
                 let res = chdir(&self.parameter.args[0]);
-                if res == -1 {
+                if res != 0 {
                     println!("chdir failed");
                 } else {
                     let mut buf = [0u8; 50];

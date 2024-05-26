@@ -110,7 +110,7 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
         }
     }
     let path = translated_str(path);
-    let new_path = inner.current_path.clone().join_string(path);
+    let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty());
     if app_inode.clone().unwrap().file_size() < 64 {
         return_errno!(Errno::ENOEXEC);

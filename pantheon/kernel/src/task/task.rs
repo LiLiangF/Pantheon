@@ -39,7 +39,6 @@ pub enum TaskStatus {
 }
 
 pub struct Task {
-    /// 标识符
     pub task_id: TaskId,
 
     pub process: Option<Weak<Task>>,
@@ -52,7 +51,7 @@ pub struct Task {
 
     pub tcb: Arc<SpinMutex<TaskControlBlock>>,
 
-    pub inner: SyncUnsafeCell<TaskInner>,
+    pub inner: SyncUnsafeCell<ThreadControlBlock>,
 }
 
 pub struct TaskControlBlock {
@@ -69,7 +68,7 @@ pub struct TaskControlBlock {
     pub current_path: AbsolutePath,
 }
 
-pub struct TaskInner {
+pub struct ThreadControlBlock {
     pub trap_context: TrapContext,
 
     pub waker: Option<Waker>,
@@ -192,11 +191,6 @@ impl TaskControlBlock {
     pub fn is_zombie(&self) -> bool {
         self.status() == TaskStatus::Zombie
     }
-    ///
-    // pub fn set_zombie(&mut self) {
-    //     self.task_status = TaskStatus::Zombie;
-    // }
-    ///
 
     pub fn get_work_path(&self) -> AbsolutePath {
         self.current_path.clone()
@@ -255,7 +249,7 @@ impl Task {
                 tasks: Vec::new(),
                 current_path: AbsolutePath::from_str("/"), // cwd
             })),
-            inner: SyncUnsafeCell::new(TaskInner {
+            inner: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context: {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
@@ -273,7 +267,7 @@ impl Task {
         TASK_MANAGER.add(&task);
         spawn_utask(task);
     }
-
+    // todo:
     pub async fn init_ustack(
         &self,
         user_sp: usize,
@@ -338,7 +332,6 @@ impl Task {
         debug!("auxv len {}", auxs.len());
         let len = auxs.len() * core::mem::size_of::<AuxEntry>();
         user_sp -= len;
-        // UserCheck::new().check_writable_slice(user_sp as *mut u8, len)?;
         let auxv_base = user_sp;
         for i in 0..auxs.len() {
             unsafe {
@@ -471,7 +464,7 @@ impl Task {
                 exit_code: 0,
                 current_path: parent_tcb.current_path.clone(),
             })),
-            inner: SyncUnsafeCell::new(TaskInner {
+            inner: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
                 sig_handlers: SigHandlerManager::new(),
                 blocked_sigs: SigMask::empty(),
@@ -526,7 +519,7 @@ impl Task {
             memory_set,
             fd_table: self.fd_table.clone(),
             tcb: self.tcb.clone(),
-            inner: SyncUnsafeCell::new(TaskInner {
+            inner: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
                 sig_handlers: SigHandlerManager::new(),
                 blocked_sigs: SigMask::empty(),

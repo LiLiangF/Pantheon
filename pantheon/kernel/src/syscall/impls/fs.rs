@@ -232,7 +232,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录
-        let open_path = inner.get_work_path().join_string(path);
+        let open_path = inner.get_work_path().cd(path);
         if let Some(inode) = open(open_path.clone(), flags, mode) {
             let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
             if fd >= FD_LIMIT {
@@ -520,7 +520,7 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     // TODO
     _ = flags;
     let path = translated_str(path);
-    let open_path = inner.get_work_path().join_string(path);
+    let open_path = inner.get_work_path().cd(path);
 
     if fd == AT_FDCWD {
         if let Some(file) = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty()) {
@@ -562,7 +562,7 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
     let path = translated_str(path);
 
     if dirfd == AT_FDCWD {
-        let open_path = inner.get_work_path().join_string(path);
+        let open_path = inner.get_work_path().cd(path);
         let _ = open(
             open_path.clone(),
             OpenFlags::O_DIRECTROY | OpenFlags::O_CREATE,

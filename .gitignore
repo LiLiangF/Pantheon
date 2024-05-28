@@ -6,3 +6,4 @@ target/
 .vscode/
 scripts/
 *.img
+debug/

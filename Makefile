@@ -51,6 +51,6 @@ clean:
 	@rm -f sbi-qemu
 	cargo clean
 
-all: run
+all: sbi-qemu build
 
 .PHONY: all build run debug clean debug-client sbi-qemu

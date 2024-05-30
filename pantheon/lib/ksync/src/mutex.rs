@@ -81,7 +81,6 @@ pub(crate) fn pop_off() {
     // NOTICE: intr_on() may lead to an immediate inerrupt, so we *MUST* drop(cpu)
     // in advance.
     if should_enable {
-        info!("interrupt enable");
         interrupt_enable();
     }
 }

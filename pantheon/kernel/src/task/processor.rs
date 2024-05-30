@@ -1,7 +1,10 @@
 use alloc::{boxed::Box, sync::Arc};
 use core::{arch::asm, cell::UnsafeCell};
 
-use arch::regs::get_sp;
+use arch::{
+    interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable},
+    regs::get_sp,
+};
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
 use log::{debug, info};
@@ -62,6 +65,9 @@ impl Processor {
     }
 
     pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         // interrupt_disable();
         // EnvContext::env_change(env, &self.env);
         // todo 不刷新页表如果这个任务属于同一个user
@@ -79,20 +85,22 @@ impl Processor {
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
-        // interrupt_disable();
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         // EnvContext::env_change(env, &self.env);
         refresh_tlb();
         core::mem::swap(self.env_mut(), env);
         self.pop_task();
-        // interrupt_enable();
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        // interrupt_disable();
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         info!("switch_ktask");
         // EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
-        // interrupt_enable();
     }
 }
 

@@ -12,7 +12,7 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, warn};
 use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
-use task::pid::{id_alloc, TaskId};
+use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
 use vfs::File;
 
@@ -227,7 +227,7 @@ impl Task {
             auxs: _,
         } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
-        let taskid = id_alloc();
+        let taskid = tid_alloc();
         let task = Arc::new(Self {
             task_id: taskid,
             process: None,
@@ -420,7 +420,7 @@ impl Task {
             )))
         };
         unsafe { core::arch::asm!("sfence.vma") }
-        let taskid = id_alloc();
+        let taskid = tid_alloc();
         info!(
             "[fork]: process fork pid {}, parent process pid {}",
             taskid.0, self.task_id.0
@@ -498,7 +498,7 @@ impl Task {
             )))
         };
         unsafe { core::arch::asm!("sfence.vma") }
-        let taskid = id_alloc();
+        let taskid = tid_alloc();
         info!(
             "[fork]: child thread tid {}, parent process pid {}",
             taskid.0, self.task_id.0

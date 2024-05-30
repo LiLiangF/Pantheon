@@ -12,6 +12,9 @@ export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
 KERNEL_BIN := $(KERNEL_ELF).bin
 
+IMG_FILE = fat32.img
+BACKUP_FS=$(ROOTFS).bak
+
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
 
@@ -37,8 +40,11 @@ sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
 run: sbi-qemu build
+	@cd part/img && cp $(IMG_FILE) $(BACKUP_FS)
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
+	rm -f $(ROOTFS)
+	mv $(BACKUP_FS) $(ROOTFS)
 
 debug: build
 	qemu-system-riscv64 $(QFLAGS) -s -S

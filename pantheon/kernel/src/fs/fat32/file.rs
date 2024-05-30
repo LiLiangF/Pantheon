@@ -295,7 +295,6 @@ impl File for Fat32File {
         }
     }
     fn fstat(&self, kstat: &mut Kstat) {
-        info!("11");
         let file = self.file();
         let vfile = file.clone();
         let mut st_mode = 0;

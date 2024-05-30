@@ -161,9 +161,9 @@ impl Inode for FAT32Inode {
                 slice_offset += write_size;
                 total_write_size += write_size;
             }
-            // if total_write_size > 0 && self.file_size() < offset {
-            //     self.set_file_size(offset);
-            // }
+            if total_write_size > 0 && self.file_size() < offset {
+                self.set_file_size(offset);
+            }
             total_write_size as isize
         })
     }

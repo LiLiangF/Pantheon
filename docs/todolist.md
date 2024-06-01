@@ -5,3 +5,6 @@
 - [x] fat32
 - [ ] multicore
 - [ ] shell
+- [ ] GUI
+- [ ] network
+- [ ] signal

@@ -3,7 +3,7 @@
 
 #### 项目简介
 
-Pantheon 是基于 RISCV-64 硬件平台实现的一个支持多核CPU的宏内核操作系统。
+Pantheon是一个基于 RISCV-64 硬件平台实现的采用无栈协程架构、支持多核CPU的宏内核操作系统。
 
 #### 完成情况
 初赛阶段满分:
@@ -91,11 +91,17 @@ make clean
 
 #### 项目文档
 
-**初赛文档**
-
-**项目进展**
+[初赛文档](/Pantheon初赛文档%20.pdf)
 
 [TODO](docs/todolist.md)
+
+#### 参考
+
+[BTD OS](https://gitlab.eduxiji.net/bite_the_disk/oskernel2023_bitethedisk)
+
+[LostWakeup](https://gitlab.eduxiji.net/202310336101112/LostWakeup)
+
+[rCore](https://rcore-os.cn/rCore-Tutorial-Book-v3/)
 
 
 

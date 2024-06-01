@@ -53,6 +53,7 @@ pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
         CreateMode::empty(),
     )
     .expect("initproc create failed!");
+
     inode
         .write(initproc.to_owned().len(), &initproc.to_owned())
         .await;

@@ -330,8 +330,6 @@ impl File for Fat32File {
             ctime as i64,
         );
         info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
-
-        info!("11");
     }
     fn name(&self) -> String {
         self.file_meta.inode.name()

@@ -58,5 +58,6 @@ clean:
 	cargo clean
 
 all: sbi-qemu build
+	@cp $(KERNEL_BIN) kernel-qemu
 
 .PHONY: all build run debug clean debug-client sbi-qemu

@@ -16,9 +16,9 @@ use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,
-    task: Option<Arc<Task>>, // 当前处理器上的 idle 控制流的任务上下文
+    task: Option<Arc<Task>>,
     env: EnvContext,
-    kstack_bottom: usize, // Every processor has its own kernel stack
+    kstack_bottom: usize,
 }
 
 impl Default for Processor {

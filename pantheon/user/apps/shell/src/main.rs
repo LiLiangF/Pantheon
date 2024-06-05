@@ -1,6 +1,8 @@
 #![no_std]
 #![no_main]
 
+pub mod other;
+
 use alloc::{
     string::{String, ToString},
     vec::Vec,
@@ -8,26 +10,24 @@ use alloc::{
 
 use libd::{
     print, println, read_line,
-    syscall::{chdir, execve, exit, fork, getcwd, wait, yield_},
+    syscall::{
+        chdir, execve, exit, fork, getcwd, getdents, open,
+        utlis::{Dirent64, DirentType, OpenFlags},
+        wait, yield_,
+    },
 };
+use other::ls_prase;
 use spin::Mutex;
 
 extern crate alloc;
 
-const BANNER: &str = r#"
- ____             _   _                            _          _ _ 
-|  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
-| |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
-|  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
-|_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
-__________________________________________________________________
- "#;
-
-const HELP: &str = r#"
-    help - Display this message
-    echo - Echo the arguments
-    exit - Exit the shell
-    "#;
+// const BANNER: &str = r#"
+//  ____             _   _                            _          _ _
+// |  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
+// | |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
+// |  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
+// |_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
+//  "#;
 
 pub static CURRENT_DIR: Mutex<Option<String>> = Mutex::new(None);
 
@@ -55,7 +55,6 @@ impl Executor {
         if self.cmd.is_empty() {
             return;
         }
-        // todo : ls
         // 更多操作实现
         match self.cmd.as_str() {
             "echo" => println!("{}", self.parameter.args.join(" ")),
@@ -105,6 +104,17 @@ impl Executor {
                     let mut exit_code: usize = 0;
                     let x = wait(pid as isize, &mut exit_code);
                     println!("[sys_wait] waittid: {}, exit_code: {}", x, exit_code);
+                }
+            }
+            "ls" => {
+                let argv = self.parameter.args;
+                // println!("argv{:?}", argv);
+                if argv.len() == 0 {
+                    ls_prase("./\0");
+                } else {
+                    let mut path = argv[0].clone();
+                    path.push('\0');
+                    ls_prase(path.as_str());
                 }
             }
             _ => {
@@ -157,7 +167,7 @@ impl Parameter {
         let mut parsed = Self::new();
         let mut current = "".to_string();
         let mut in_quote = false;
-        let mut escape = false;
+        // let mut escape = false;
         for c in s.chars() {
             match c {
                 ' ' if !in_quote => {
@@ -188,10 +198,13 @@ impl Parameter {
 
 #[no_mangle]
 fn main() -> ! {
-    println!("{}", BANNER);
+    // println!("{}", BANNER);
     *CURRENT_DIR.lock() = Some("/".to_string()); // 根目录
     loop {
-        print!("{} >>", CURRENT_DIR.lock().as_ref().unwrap().as_str());
+        print!(
+            "Pantheon {} >",
+            CURRENT_DIR.lock().as_ref().unwrap().as_str()
+        );
         let str = read_line();
         let executor = Executor::new(&str);
         executor.run();
@@ -209,9 +222,15 @@ const BASH_ENV: &[*const u8] = &[
     "USER=root\0".as_ptr(),
     "SHLVL=0\0".as_ptr(),
     "OLDPWD=/root\0".as_ptr(),
-    "PS1=\x1b[1m\x1b[32mAlien\x1b[0m:\x1b[1m\x1b[34m\\w\x1b[0m\\$ \0".as_ptr(),
+    "PS1=\x1b[1m\x1b[32mPantheon\x1b[0m:\x1b[1m\x1b[34m\\w\x1b[0m\\$ \0".as_ptr(),
     "_=/bin/bash\0".as_ptr(),
     "PATH=/:/bin\0".as_ptr(),
     "LD_LIBRARY_PATH=/\0".as_ptr(),
     core::ptr::null(),
 ];
+
+const HELP: &str = r#"
+    help - Display this message
+    echo - Echo the arguments
+    exit - Exit the shell
+    "#;

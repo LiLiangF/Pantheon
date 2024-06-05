@@ -6,6 +6,8 @@ app_num:
 	.quad initproc_entry
 	.quad shell_entry
 	.quad shell_tail
+	.quad ls_entry
+	.quad ls_tail
 
 .section .data
 .globl initproc_entry
@@ -22,3 +24,11 @@ initproc_tail:
 shell_entry:
 	.incbin "target/riscv64gc-unknown-none-elf/release/shell"
 shell_tail:
+
+.section .data
+.globl ls_entry
+.globl ls_tail
+.align 3
+ls_entry:
+	.incbin "target/riscv64gc-unknown-none-elf/release/shell"
+ls_tail:

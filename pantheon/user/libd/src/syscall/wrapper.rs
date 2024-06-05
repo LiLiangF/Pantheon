@@ -1,6 +1,9 @@
 //! 提供给用户的系统调用封装
 
-use super::syscall::*;
+use super::{
+    syscall::*,
+    utlis::{FileMode, OpenFlags},
+};
 
 pub fn fork() -> isize {
     sys_fork()
@@ -45,4 +48,18 @@ pub fn chdir(path: &str) -> isize {
 
 pub fn getcwd(path: &mut [u8]) -> isize {
     sys_getcwd(path.as_mut_ptr(), path.len())
+}
+
+pub const AT_FDCWD: isize = -100isize;
+pub fn open(name: &str, flag: OpenFlags) -> isize {
+    sys_openat(
+        AT_FDCWD,
+        name.as_ptr(),
+        flag.bits() as usize,
+        FileMode::FMODE_RDWR.bits() as usize,
+    )
+}
+
+pub fn getdents(fd: usize, buf: &mut [u8]) -> isize {
+    sys_getdents(fd, buf.as_mut_ptr(), buf.len())
 }

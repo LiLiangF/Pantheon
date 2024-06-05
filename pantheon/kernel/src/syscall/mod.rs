@@ -2,6 +2,8 @@ pub mod id;
 pub mod impls;
 // 系统调用号
 
+use impls::sys_set_tid_address;
+
 use self::{
     id::SyscallId,
     impls::{
@@ -93,6 +95,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         ),
         SyscallId::SYS_MUNMAP => sys_munmap(args[0], args[1]),
         SyscallId::SYS_WAIT4 => sys_wait4(args[0] as isize, args[1] as usize, args[2] as i32).await,
+        SyscallId::SYS_SET_TID_ADDRESS => sys_set_tid_address(args[0] as *mut usize),
     };
 
     match ret {

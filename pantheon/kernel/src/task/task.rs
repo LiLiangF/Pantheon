@@ -142,6 +142,10 @@ impl Task {
         unsafe { &mut (*self.inner.get()).sig_handlers }
     }
 
+    pub fn clear_child_tid(&self, tidptr: usize) {
+        unsafe { (*self.inner.get()).clear_child_tid = tidptr };
+    }
+
     pub fn waker(&self, waker: Waker) {
         unsafe { (*self.inner.get()).waker = Some(waker) };
     }
@@ -562,7 +566,6 @@ impl Task {
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
             let former_ppn = pte.unwrap().ppn();
-            info!("[check_lazy] cow alloc");
             return memory_set.cow_alloc(vpn, former_ppn);
         } else {
             if let Some(pte1) = pte {

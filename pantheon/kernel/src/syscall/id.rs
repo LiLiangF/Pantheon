@@ -66,6 +66,7 @@ gen_syscallid! {
      SYS_WRITE = 64,
      SYS_FSTAT = 80,
      SYS_EXIT = 93,
+     SYS_SET_TID_ADDRESS = 96,
      SYS_NANOSLEEP = 101,
      SYS_SCHED_YIELD = 124,
      SYS_TIMES = 153,

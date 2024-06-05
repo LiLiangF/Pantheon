@@ -87,6 +87,26 @@ impl Executor {
                 println!("\nSHUTDOWN!");
                 exit(0);
             }
+            "init" => {
+                let pid = fork();
+                if pid == 0 {
+                    execve(
+                        "busybox\0",
+                        &[
+                            "busybox\0".as_ptr(),
+                            "sh\0".as_ptr(),
+                            core::ptr::null::<u8>(),
+                        ],
+                        BASH_ENV,
+                    );
+                    exit(0);
+                } else {
+                    yield_();
+                    let mut exit_code: usize = 0;
+                    let x = wait(pid as isize, &mut exit_code);
+                    println!("[sys_wait] waittid: {}, exit_code: {}", x, exit_code);
+                }
+            }
             _ => {
                 let mut cmd = self.cmd;
                 cmd.push('\0');

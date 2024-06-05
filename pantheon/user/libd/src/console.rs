@@ -1,6 +1,7 @@
 #![allow(unused)]
 
 use alloc::string::String;
+extern crate core;
 use core::fmt::{self, Write};
 
 use crate::syscall::{read, write};

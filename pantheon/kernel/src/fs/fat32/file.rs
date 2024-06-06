@@ -285,8 +285,13 @@ impl File for Fat32File {
         }
         let file = self.file();
         let offset = self.offset();
-        if let Some((name, offset, first_cluster, _attr)) = file.dir_info(offset) {
-            dirent.init(name.as_str(), offset as isize, first_cluster as usize);
+        if let Some((name, offset, first_cluster, attr)) = file.dir_info(offset) {
+            dirent.init(
+                name.as_str(),
+                offset as isize,
+                first_cluster as usize,
+                attr as u8,
+            );
             let _ = self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
             // return size of Dirent as read size
             core::mem::size_of::<Dirent>() as isize

@@ -5,14 +5,13 @@ extern crate alloc;
 use alloc::string::ToString;
 
 use libd::{
-    print,
-    syscall::{execve, fork, wait},
+    print, println,
+    syscall::{execve, fork, wait, yield_},
 };
 
 #[no_mangle]
 fn main() -> i32 {
-    let pid = fork();
-    if pid == 0 {
+    if fork() == 0 {
         execve(
             "busybox\0",
             &[
@@ -25,11 +24,15 @@ fn main() -> i32 {
     } else {
         loop {
             let mut exit_code: usize = 0;
-            let _pid = wait(-1, &mut exit_code);
-            // println!(
-            //     "[initproc] Released a zombie process, pid={}, exit_code={}",
-            //     pid, exit_code,
-            // );
+            let tid = wait(-1, &mut exit_code);
+            if tid == -1 {
+                yield_();
+                continue;
+            }
+            println!(
+                "[Initproc] Released a task, tid={}, exit_code={}",
+                tid, exit_code,
+            );
         }
     }
     0

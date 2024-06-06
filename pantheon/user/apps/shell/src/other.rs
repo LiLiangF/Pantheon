@@ -22,6 +22,7 @@ pub fn ls_prase(path: &str) {
         loop {
             let dirent = unsafe { &*(ptr as *const Dirent64) };
             if (dirent.get_name() != "." && dirent.get_name() != "..") {
+                // println!("{} {}", trans(dirent.type_), dirent.get_name());
                 println!("{}", dirent.get_name());
             }
             count += dirent.len();

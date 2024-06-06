@@ -104,10 +104,11 @@ impl Dirent {
             d_name: [0; NAME_LIMIT],
         }
     }
-    pub fn init(&mut self, name: &str, offset: isize, first_clu: usize) {
+    pub fn init(&mut self, name: &str, offset: isize, first_clu: usize, attr: u8) {
         self.d_ino = first_clu;
         self.d_off = offset;
         self.fill_name(name);
+        self.d_type = attr;
     }
     fn fill_name(&mut self, name: &str) {
         let len = name.len().min(NAME_LIMIT);

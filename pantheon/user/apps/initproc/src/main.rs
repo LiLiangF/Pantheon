@@ -19,7 +19,7 @@ fn main() -> i32 {
                 "sh\0".as_ptr(),
                 core::ptr::null::<u8>(),
             ],
-            BASH_ENV,
+            &["PATH=/\0".as_ptr(), core::ptr::null::<u8>()],
         );
     } else {
         loop {

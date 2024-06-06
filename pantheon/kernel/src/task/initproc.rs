@@ -20,7 +20,6 @@ pub async fn get_app_data() -> Option<Arc<dyn File>> {
     let tail = initproc_tail as usize;
     let siz = tail - entry;
     info!("{:x}  {:x}", entry, tail);
-
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/initproc");
     let inode = open(

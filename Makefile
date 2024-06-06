@@ -35,12 +35,12 @@ ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
 
-sdcard:
-	@cd testsuits/ \
-	&& docker run --rm -it -v $$(pwd):/code --privileged --entrypoint make alphamj/os-contest:v7.7 -C /code sdcard \
-	&& mv sdcard.img $(SDCARD_BAK) \
-	&& cp $(SDCARD_BAK) $(ROOTFS)
-	@echo 'sdcard.img, sdcard.img.bak have been created successfully! You are ready to go :-)'
+# sdcard:
+# 	@cd testsuits/ \
+# 	&& docker run --rm -it -v $$(pwd):/code --privileged --entrypoint make alphamj/os-contest:v7.7 -C /code sdcard \
+# 	&& mv sdcard.img $(SDCARD_BAK) \
+# 	&& cp $(SDCARD_BAK) $(ROOTFS)
+# 	@echo 'sdcard.img, sdcard.img.bak have been created successfully! You are ready to go :-)'
 
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 
@@ -51,8 +51,7 @@ sbi-qemu:
 run: sbi-qemu build backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
-	rm -f $(ROOTFS)
-	mv $(SDCARD_BAK) $(ROOTFS)
+	rm -f $(SDCARD_BAK)
 
 debug: build
 	qemu-system-riscv64 $(QFLAGS) -s -S

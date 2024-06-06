@@ -7,4 +7,4 @@ target/
 scripts/
 # *.img
 debug/
-testsuits/
+# testsuits/

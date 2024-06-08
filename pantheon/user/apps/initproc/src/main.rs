@@ -19,7 +19,12 @@ fn main() -> i32 {
                 "sh\0".as_ptr(),
                 core::ptr::null::<u8>(),
             ],
-            &["PATH=/\0".as_ptr(), core::ptr::null::<u8>()],
+            &[
+                "PATH=/\0".as_ptr(),
+                "LD_LIBRARY_PATH=/\0".as_ptr(),
+                "TERM=screen\0".as_ptr(),
+                core::ptr::null::<u8>(),
+            ],
         );
     } else {
         loop {
@@ -29,10 +34,10 @@ fn main() -> i32 {
                 yield_();
                 continue;
             }
-            println!(
-                "[Initproc] Released a task, tid={}, exit_code={}",
-                tid, exit_code,
-            );
+            // println!(
+            //     "[Initproc] Released a task, tid={}, exit_code={}",
+            //     tid, exit_code,
+            // );
         }
     }
     0

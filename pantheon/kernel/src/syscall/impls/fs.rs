@@ -234,16 +234,21 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录
         let open_path = inner.get_work_path().cd(path);
-        if let Some(inode) = open(open_path.clone(), flags, mode) {
-            let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-            if fd >= FD_LIMIT {
-                return_errno!(Errno::EMFILE);
-            }
-            fd_table[fd] = Some(inode);
-            Ok(fd as isize)
-        } else {
-            return_errno!(Errno::ENOENT, "try to open {:?}", path);
+        let inode = open(open_path.clone(), flags, mode).unwrap();
+        let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        if fd >= FD_LIMIT {
+            return_errno!(Errno::EMFILE);
         }
+        fd_table[fd] = Some(inode);
+        Ok(fd as isize)
+        // if let Some(inode) = open(open_path.clone(), flags, mode) {
+        //     let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        //     if fd >= FD_LIMIT {
+        //         return_errno!(Errno::EMFILE);
+        //     }
+        //     fd_table[fd] = Some(inode);
+        //     Ok(fd as isize)
+        // }
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法

@@ -1,12 +1,19 @@
 //! 进程相关系统调用
 
-use alloc::{string::String, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec::Vec,
+};
 
 use bitflags::bitflags;
 use klog::sbi::shutdown;
+use kmem::address::VirtAddr;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::errno::{Errno, Result};
+use utlis::{
+    async_utlis::block_on,
+    errno::{Errno, Result},
+};
 
 use crate::{
     fs::fat32::open,
@@ -42,10 +49,10 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
 }
 
 // #define SYS_execve 221
-pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
+pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     let path = path as *const u8;
     let mut argv = argv as *const usize;
-    let mut envp = envp as *const u8;
+    let mut envp = envp as *const usize;
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
@@ -59,7 +66,7 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
                 break;
             }
             args_vec.push(translated_str(unsafe { (*argv) as *const u8 }));
-            debug!("exec get an arg {}", args_vec[args_vec.len() - 1]);
+            info!("exec get an arg {}", args_vec[args_vec.len() - 1]);
             unsafe {
                 argv = argv.add(1);
             }
@@ -72,12 +79,14 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
                 break;
             }
             envs_vec.push(translated_str(unsafe { (*envp) as *const u8 }));
-            debug!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
+            info!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
             unsafe {
                 envp = envp.add(1);
             }
         }
     }
+    envs_vec.push("PATH=/".to_string());
+    envs_vec.push("LD_LIBRARY_PATH=/".to_string());
     let path = translated_str(path);
     let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty());
@@ -135,6 +144,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
+                shutdown(); //
                 return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
             let idx = proc.check_child(pid);
@@ -227,8 +237,16 @@ pub async fn sys_sched_yield() -> Result {
 }
 
 // #define set_tid_address 96
-pub fn sys_set_tid_address(tidptr: *mut usize) -> Result {
+pub fn sys_set_tid_address(tidptr: usize) -> Result {
     let task = take_current_task();
-    task.clear_child_tid(tidptr as usize);
+    // task.check_lazy(tidptr.into()).await;
+    info!("[sys_set_tid_address] 0x{:x}", tidptr);
+    task.set_tid_address(tidptr);
     Ok(task.get_taskid() as isize)
+}
+
+// getuid 174
+pub fn sys_getuid() -> Result {
+    info!("[sys_getuid]: 0");
+    Ok(0)
 }

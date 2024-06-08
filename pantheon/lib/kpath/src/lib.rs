@@ -1,6 +1,5 @@
 #![no_std]
 #![allow(warnings)]
-#![feature(build_hasher_simple_hash_one)]
 extern crate alloc;
 
 use alloc::{collections::VecDeque, format, string::String, vec::Vec};

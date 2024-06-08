@@ -40,6 +40,7 @@ pub fn kernel_trap_handler() {
 /// 用户态 trap 发生时的处理函数
 #[no_mangle]
 pub async fn user_trap_handler() {
+    info!("[user_trap_handler]");
     set_kernel_trap_entry();
     let scause = scause::read();
     let stval = stval::read();
@@ -65,7 +66,7 @@ pub async fn user_trap_handler() {
             .await;
 
             // cx is changed during sys_exec, so we have to call it again
-            cx.x[10] = result as usize;
+            cx.set_a0(result as usize);
         }
 
         Trap::Exception(Exception::StoreFault)
@@ -74,7 +75,6 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::LoadPageFault) => {
             info!(
                 "user_trap_handler: memory fault, task: at {:?}, {:?}, scause {:?} stval {:x}",
-                // take_current_task().get_taskid(),
                 VirtAddr::from(stval as usize),
                 VirtAddr::from(stval as usize).floor(),
                 scause.cause(),
@@ -89,7 +89,6 @@ pub async fn user_trap_handler() {
             );
 
             let lazy: isize = task.check_lazy(va).await;
-            debug!("lazy : {:x}", lazy);
             if lazy != 0 {
                 current_add_signal(Signal::SIGSEGV);
             }

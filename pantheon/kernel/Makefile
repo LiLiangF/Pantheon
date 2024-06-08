@@ -21,8 +21,14 @@ FEATURES :=
 
 MULTICORE := 
 
+DEV := 1
+
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
+endif
+
+ifneq ($(DEV), )
+	FEATURES += dev
 endif
 
 ifneq ($(FEATURES), )

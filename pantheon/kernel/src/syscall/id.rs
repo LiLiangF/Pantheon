@@ -74,6 +74,7 @@ gen_syscallid! {
      SYS_GETTIMEOFDAY = 169,
      SYS_GETPID = 172,
      SYS_GETPPID = 173,
+     SYS_GETUID = 174,
      SYS_BRK = 214,
      SYS_MUNMAP = 215,
      SYS_CLONE = 220,

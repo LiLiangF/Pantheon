@@ -76,10 +76,10 @@ impl Processor {
         //         (*task.lock().memory_set.page_table.get()).activate();
         //     }
         // }
-        self.push_task(Arc::clone(task));
         unsafe {
             (*task.memory_set.lock().page_table.get()).activate();
         }
+        self.push_task(Arc::clone(task));
         // core::mem::swap(self.env_mut(), env);
         // interrupt_enable();
     }

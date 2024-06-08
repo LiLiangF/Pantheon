@@ -2,7 +2,9 @@
 use alloc::{boxed::Box, collections::BTreeMap, sync::Arc, vec::Vec};
 use core::{cell::SyncUnsafeCell, ops::Deref};
 
-use config::{CLOCK_FREQ, MMAP_BASE, PAGE_SIZE, SHM_BASE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{
+    CLOCK_FREQ, DL_INTERP_OFFSET, MMAP_BASE, PAGE_SIZE, SHM_BASE, USER_HEAP_SIZE, USER_STACK_SIZE,
+};
 use kmem::{
     address::{PhysPageNum, VirtAddr, VirtPageNum},
     frame_allocator::{alloc_frame, enquire_refcount, frame_add_ref, FrameTracker},
@@ -11,15 +13,17 @@ use kmem::{
     permission::{MapPermission, MapType},
     vm_area::{VmArea, VmAreaType},
 };
+use kpath::AbsolutePath;
 use log::{debug, info};
 use nix::{
-    AuxEntry, AT_BASE, AT_CLKTCK, AT_EGID, AT_ENTRY, AT_EUID, AT_FLAGS, AT_GID, AT_HWCAP,
-    AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE, AT_UID,
+    AuxEntry, CreateMode, OpenFlags, AT_BASE, AT_CLKTCK, AT_EGID, AT_ENTRY, AT_EUID, AT_FLAGS,
+    AT_GID, AT_HWCAP, AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE, AT_UID,
 };
 use vfs::File;
+use xmas_elf::{sections::SectionData, ElfFile};
 
 use super::kvmm::acquire_kvmm;
-use crate::ipc::shared_memory::SharedMemoryTracker;
+use crate::{fs::fat32::open, ipc::shared_memory::SharedMemoryTracker};
 
 /// 虚拟地址空间抽象
 ///
@@ -162,41 +166,6 @@ impl MemorySet {
         unsafe { (*self.page_table.get()).token() }
     }
 
-    /// 在当前地址空间插入一个 `Framed` 方式映射到物理内存的逻辑段
-    // pub async fn insert_framed_area(
-    //     &mut self,
-    //     start_va: VirtAddr,
-    //     end_va: VirtAddr,
-    //     permission: MapPermission,
-    //     area_type: VmAreaType,
-    // ) {
-    //     self.insert(
-    //         VmArea::new(
-    //             start_va,
-    //             end_va,
-    //             MapType::Framed,
-    //             area_type,
-    //             permission,
-    //             None,
-    //             0,
-    //         ),
-    //         None,
-    //     )
-    //     .await;
-    // }
-
-    // pub fn remove_mmap_area_with_start_vpn(&mut self, start_vpn: VirtPageNum) {
-    //     if let Some((idx, mmap_area)) = self
-    //         .mmap_areas
-    //         .iter_mut()
-    //         .enumerate()
-    //         .find(|(_, area)| area.vpn_range.get_start() == start_vpn)
-    //     {
-    //         mmap_area.erase_pagetable(self.page_table.get_mut());
-    //         self.mmap_areas.remove(idx);
-    //     }
-    // }
-
     /// 通过起始虚拟页号删除对应的逻辑段（包括连续逻辑段和离散逻辑段）
     pub fn remove_area_with_start_vpn(&mut self, start_vpn: VirtPageNum) {
         if let Some((idx, vm_area)) = self
@@ -303,7 +272,7 @@ impl MemorySet {
     pub async fn load_elf(elf_file: Arc<dyn File>) -> LoadedELF {
         let mut memory_set = Self::new_from_global();
         let mut auxs = Vec::new();
-
+        let mut dynamic_link = false;
         // 第一次读取前64字节确定程序表的位置与大小
         let mut elf_head_data = [1u8; 64];
         elf_file.do_read(0, 64, &mut elf_head_data, true).await;
@@ -329,7 +298,6 @@ impl MemorySet {
         let elf = xmas_elf::ElfFile::new(elf_head_data.as_slice()).unwrap();
 
         // 记录目前涉及到的最大的虚拟地址
-        let mut brk_start_va = VirtAddr(0);
         let mut max_end_vpn = VirtPageNum(0);
         let mut head_va = 0;
 
@@ -377,7 +345,6 @@ impl MemorySet {
                         ph.mem_size()
                     );
                     max_end_vpn = map_area.vpn_range.get_end();
-                    brk_start_va = end_va;
                     memory_set.insert(
                         map_area,
                         Some((
@@ -387,7 +354,11 @@ impl MemorySet {
                         )),
                     );
                 }
-                _ => continue,
+                xmas_elf::program::Type::Interp => {
+                    info!("elf Interp");
+                    dynamic_link = true;
+                }
+                _ => {}
             }
         }
 
@@ -409,7 +380,13 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_PHENT, elf.header.pt2.ph_entry_size() as usize)); // ELF64 header 64bytes
         auxs.push(AuxEntry(AT_PHNUM, ph_count as usize));
         // Interp
-        auxs.push(AuxEntry(AT_BASE, 0));
+        if dynamic_link {
+            let interp_entry_point = memory_set.load_dl_interp(&elf).await;
+            auxs.push(AuxEntry(AT_BASE, DL_INTERP_OFFSET));
+            entry_point = interp_entry_point.unwrap();
+        } else {
+            auxs.push(AuxEntry(AT_BASE, 0));
+        }
         auxs.push(AuxEntry(AT_FLAGS, 0 as usize));
         auxs.push(AuxEntry(AT_ENTRY, elf.header.pt2.entry_point() as usize));
         auxs.push(AuxEntry(AT_UID, 0 as usize));
@@ -443,8 +420,7 @@ impl MemorySet {
             user_stack_bottom, user_stack_top,
         );
 
-        // 分配用户堆，懒加载
-        let user_heap_bottom: usize = usize::from(user_stack_top) + PAGE_SIZE;
+        let user_heap_bottom: usize = user_stack_top + PAGE_SIZE;
         let user_heap_top: usize = user_heap_bottom + USER_HEAP_SIZE;
         memory_set.heap_areas = VmArea::new(
             user_heap_bottom.into(),
@@ -468,6 +444,64 @@ impl MemorySet {
             elf_entry: entry_point,
             auxs,
         }
+    }
+
+    async fn load_dl_interp<'a>(&mut self, elf: &ElfFile<'a>) -> Option<usize> {
+        let path = AbsolutePath::from_str("/libc.so");
+        let interpreter_file = open(path, OpenFlags::O_RDONLY, CreateMode::empty())
+            .expect("can't find interpreter file");
+        let mut interpreter_head_data = [1u8; 64];
+        interpreter_file
+            .do_read(0, 64, &mut interpreter_head_data, true)
+            .await;
+        let interp_elf = xmas_elf::ElfFile::new(interpreter_head_data.as_slice()).unwrap();
+
+        let ph_entry_size = interp_elf.header.pt2.ph_entry_size() as usize;
+        let ph_offset = interp_elf.header.pt2.ph_offset() as usize;
+        let ph_count = interp_elf.header.pt2.ph_count() as usize;
+
+        let mut interpreter_head_data = vec![0u8; ph_offset + ph_count * ph_entry_size];
+        interpreter_file
+            .do_read(
+                0,
+                ph_offset + ph_count * ph_entry_size,
+                &mut interpreter_head_data,
+                true,
+            )
+            .await;
+        let interp_elf = xmas_elf::ElfFile::new(interpreter_head_data.as_slice()).unwrap();
+
+        // get the number of program header
+        let ph_count = interp_elf.header.pt2.ph_count();
+        for i in 0..ph_count {
+            let ph = interp_elf.program_header(i).unwrap();
+            if ph.get_type().unwrap() == xmas_elf::program::Type::Load {
+                let start_va: VirtAddr = (ph.virtual_addr() as usize + DL_INTERP_OFFSET).into();
+                let end_va: VirtAddr =
+                    (ph.virtual_addr() as usize + ph.mem_size() as usize + DL_INTERP_OFFSET).into();
+                // println!("DYNAMIC LOAD start_va:{:x?},end_va:{:x?}", start_va, end_va);
+                let map_perm =
+                    MapPermission::U | MapPermission::R | MapPermission::W | MapPermission::X;
+                let map_area = VmArea::new(
+                    start_va,
+                    end_va,
+                    MapType::Framed,
+                    VmAreaType::Elf,
+                    map_perm,
+                    Some(interpreter_file.clone()),
+                    0,
+                );
+                self.insert(
+                    map_area,
+                    Some((
+                        ph.offset() as usize,
+                        ph.file_size() as usize,
+                        start_va.page_offset(),
+                    )),
+                );
+            }
+        }
+        Some(interp_elf.header.pt2.entry_point() as usize + DL_INTERP_OFFSET)
     }
 
     /// Copy an address space using the Copy-On-Write (COW) technique.

@@ -142,7 +142,7 @@ impl Task {
         unsafe { &mut (*self.inner.get()).sig_handlers }
     }
 
-    pub fn clear_child_tid(&self, tidptr: usize) {
+    pub fn set_tid_address(&self, tidptr: usize) {
         unsafe { (*self.inner.get()).clear_child_tid = tidptr };
     }
 
@@ -285,12 +285,11 @@ impl Task {
         let mut argv = vec![0; args.len()];
         // envp is a vector of each env's addr
         let mut envp = vec![0; envs.len()];
-
         // Copy each env to the newly allocated stack
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            // self.check_lazy(user_sp.into());
+            self.check_lazy(user_sp.into()).await;
             let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
@@ -298,9 +297,7 @@ impl Task {
                 *((p as usize + envs[i].len()) as *mut u8) = 0;
             }
         }
-
         user_sp -= user_sp % core::mem::size_of::<usize>();
-        // self.check_lazy(user_sp.into());
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
@@ -395,7 +392,6 @@ impl Task {
         let (argc, argv_base, envp_base, auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs).await;
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
-        // Initialize trap_cx
         self.trap_context_mut().change_user_context(
             entry_point,
             user_sp,
@@ -415,15 +411,16 @@ impl Task {
         let mut parent_tcb = self.lock();
 
         let mut trap_context = *self.trap_context_mut();
+        let memory_set;
         // 拷贝用户地址空间
-        let memory_set = if flags.contains(CloneFlags::VM) {
-            self.memory_set.clone()
+        if flags.contains(CloneFlags::VM) {
+            memory_set = self.memory_set.clone();
         } else {
-            Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+            memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
-            )))
-        };
-        unsafe { core::arch::asm!("sfence.vma") }
+            )));
+            unsafe { core::arch::asm!("sfence.vma") }
+        }
         let taskid = tid_alloc();
         info!(
             "[fork]: process fork pid {}, parent process pid {}",
@@ -508,7 +505,7 @@ impl Task {
             taskid.0, self.task_id.0
         );
         if let Some(stack) = stack {
-            trap_context.set_a0(stack);
+            trap_context.set_sp(stack);
         }
 
         let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {

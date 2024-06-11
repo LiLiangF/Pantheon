@@ -28,6 +28,10 @@ pub mod syscall;
 mod task;
 mod trap;
 
+pub mod drivers;
+pub mod devices;
+pub mod platform;
+
 use core::{
     hint::spin_loop,
     sync::atomic::{AtomicBool, Ordering},

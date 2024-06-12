@@ -25,6 +25,12 @@ executor = {path = "../lib/executor"}
 time_tracer = {path = "../lib/time_tracer" }
 virtio = {path = "../drivers/virtio" }
 
+
+# knet_server = {path = "../lib/knet_server" }
+# knet_package = {path = "../lib/knet_package" }
+# knet = {path = "../lib/knet" }
+
+
 # External crates
 log  = "0"
 spin = "0"

@@ -64,6 +64,7 @@ pub trait File: Send + Sync {
     ) -> FileRet {
         Box::pin(async move {
             assert_eq!(self.readable(), true);
+            //println!("do_read");
             let len = self
                 .file_meta()
                 .unwrap()

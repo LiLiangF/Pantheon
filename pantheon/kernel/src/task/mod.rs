@@ -11,8 +11,8 @@ pub mod schedule;
 pub mod task;
 
 /// 将初始进程 `initproc` 加入任务管理器
-pub fn add_initproc() {
+pub async fn add_initproc() {
     info!("begin add initproc");
     let data = get_app_data().unwrap();
-    Task::new(data);
+    Task::new(data).await;
 }

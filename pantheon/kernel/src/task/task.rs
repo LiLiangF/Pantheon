@@ -216,14 +216,14 @@ impl Task {
 
     /// 通过 elf 数据新建一个任务控制块，
     /// 目前仅用于内核中手动创建唯一一个初始进程 initproc
-    pub fn new(initproc: Arc<dyn File>) {
+    pub async fn new(initproc: Arc<dyn File>) {
         // 解析传入的 ELF 格式数据构造应用的地址空间 memory_set 并获得其他信息
         let LoadedELF {
             memory_set,
             elf_entry: entry_point,
             user_stack_top: user_sp,
             auxs: _,
-        } = MemorySet::load_elf(initproc.clone());
+        } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
         let taskid = id_alloc();
         let task = Arc::new(Self {
@@ -394,14 +394,15 @@ impl Task {
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
-    pub fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+    pub async fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+        info!("entering exec syscall");
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
             user_stack_top: user_sp,
             elf_entry: entry_point,
             mut auxs,
-        } = MemorySet::load_elf(elf_file);
+        } = MemorySet::load_elf(elf_file).await;
         terminate_all_tasks_except_process();
         memory_set.activate();
         let mut ms = self.memory_set.lock();

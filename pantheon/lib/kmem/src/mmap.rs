@@ -2,7 +2,7 @@ use alloc::{collections::BTreeMap, sync::Arc};
 
 use config::PAGE_SIZE;
 use nix::{MmapFlags, MmapProts};
-use utlis::user_buffer::UserBuffer;
+use utlis::{async_utlis::block_on, user_buffer::UserBuffer};
 use vfs::{file::SeekFrom, File};
 
 use super::address::VirtAddr;
@@ -129,7 +129,7 @@ impl MmapPage {
         let len = PAGE_SIZE.min(file_size - self.offset);
         let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
-            f.read(b.len(), b);
+            block_on(f.read(b.len(), b));
         }
         f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;

@@ -6,7 +6,7 @@ use bitflags::bitflags;
 use klog::sbi::shutdown;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::errno::{Errno, Result};
+use utlis::{async_utlis::block_on, errno::{Errno, Result}};
 
 use crate::{
     fs::fat32::open,
@@ -73,7 +73,10 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
 /// const char *path, char *const argv[], char *const envp[];
 /// int ret = syscall(SYS_execve, path, argv, envp);
 /// ```
-pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) -> Result {
+pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize ) -> Result {
+    let path=path as *const u8;
+    let mut argv=argv as *const usize;
+    let mut envp=envp as *const u8;
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
@@ -113,7 +116,10 @@ pub fn sys_exec(path: *const u8, mut argv: *const usize, mut envp: *const u8) ->
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
-    task.exec(app_inode.unwrap(), args_vec, envs_vec);
+
+    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
+
+    
     Ok(0 as isize)
 }
 

@@ -123,7 +123,7 @@ pub async fn user_trap_handler() {
 
         // 时间片到了
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
-            debug!(
+            info!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc
             );

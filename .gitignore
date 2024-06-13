@@ -6,6 +6,6 @@ target/
 .vscode/
 scripts/
 *.img
-knet/
+knet1/
 knet_package/
 knet_server/

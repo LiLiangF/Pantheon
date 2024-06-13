@@ -801,7 +801,7 @@ impl MemorySet {
     }
 
     /// Refresh TLB with `sfence.vma`
-    pub fn activate(&self) {
+    pub fn change_pagetable(&self) {
         unsafe {
             let page_table = &mut (*self.page_table.get());
             page_table.activate();
@@ -859,18 +859,6 @@ impl MemorySet {
         let vpn: VirtPageNum = start_va.into();
         self.shm_areas.retain(|x| x.start_vpn() != vpn);
         shm_get_nattch(key)
-    }
-
-    #[allow(unused)]
-    /// Find the immutable ref of map area by the given vpn
-    pub fn find_vm_area_by_vpn(&self, vpn: VirtPageNum) -> Option<&VmArea> {
-        // Range query to find the map area that this vpn belongs to
-        for area in self.mmap_areas.iter() {
-            if vpn == area.start_vpn() {
-                return Some(area);
-            }
-        }
-        None
     }
 }
 

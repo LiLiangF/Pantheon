@@ -75,7 +75,6 @@ pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
     assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
     let page_table = PageTable::from_token(token);
     let va = ptr as usize;
-    // info!("111");
     page_table
         .translate_va(VirtAddr::from(va))
         .unwrap()

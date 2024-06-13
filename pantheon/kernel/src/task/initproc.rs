@@ -58,3 +58,28 @@ pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
         .await;
     Some(inode)
 }
+
+pub async fn get_step1_data() -> Option<Arc<dyn File>> {
+    extern "C" {
+        fn step1_entry();
+        fn step1_tail();
+    }
+    let entry = step1_entry as usize;
+    let tail = step1_tail as usize;
+    let siz = tail - entry;
+    info!("{:x}  {:x}", entry, tail);
+
+    let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
+    let path = AbsolutePath::from_str("/step1");
+    let inode = open(
+        path,
+        OpenFlags::O_CREATE | OpenFlags::O_WRONLY,
+        CreateMode::empty(),
+    )
+    .expect("initproc create failed!");
+
+    inode
+        .write(initproc.to_owned().len(), &initproc.to_owned())
+        .await;
+    Some(inode)
+}

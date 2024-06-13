@@ -140,6 +140,42 @@ pub async fn sys_nanosleep(buf: usize) -> Result {
     }
 }
 
+// getitimer 102
+pub fn sys_getitimer(which: i32, curr_value: *mut itimerval) -> Result {
+    let cv_usize = curr_value as usize;
+    if cv_usize == 0 {
+        return_errno!(Errno::EFAULT);
+    }
+    if let Ok(itimer_type) = IntervalTimerType::try_from(which) {
+        let task = take_current_task();
+        match itimer_type {
+            IntervalTimerType::Real => {
+                let pcb = task.lock();
+                let cv = translated_mut(task.token(), curr_value);
+                *cv = if let Some(itimerval) = &pcb.interval_timer {
+                    itimerval.timer_value
+                } else {
+                    itimerval::empty()
+                };
+            }
+            // TODO: 用到再写
+            IntervalTimerType::Virtual => {
+                unimplemented!("ITIMER_VIRTUAL")
+            }
+            IntervalTimerType::Profile => {
+                unimplemented!("ITIMER_PROF")
+            }
+        }
+    } else {
+        return_errno!(
+            Errno::EINVAL,
+            "which {} is not one of ITIMER_REAL, ITIMER_VIRTUAL, or ITIMER_PROF",
+            which
+        );
+    }
+    Ok(0)
+}
+
 // setitimer 103
 pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut itimerval) -> Result {
     let nvp_usize = new_value as usize;

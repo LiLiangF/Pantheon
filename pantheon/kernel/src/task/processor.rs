@@ -78,7 +78,7 @@ impl Processor {
         self.push_task(Arc::clone(task));
         // core::mem::swap(self.env_mut(), env);
 
-        task.memory_set.lock().activate();
+        task.memory_set.lock().change_pagetable();
         info!("[push_utask] push user task");
     }
 

@@ -24,4 +24,12 @@ shell_entry:
 	.incbin "target/riscv64gc-unknown-none-elf/release/shell"
 shell_tail:
 
+.section .data
+.globl step1_entry
+.globl step1_tail
+.align 3
+step1_entry:
+	.incbin "target/riscv64gc-unknown-none-elf/release/step1"
+step1_tail:
+
 

@@ -1,0 +1,15 @@
+[package]
+edition = "2021"
+name = "arch"
+version = "0.1.0"
+
+[features]
+default = []
+
+
+[dependencies]
+# Local crates
+time_tracer = {path = "../time_tracer" }
+# External crates
+riscv = "0.11"
+log = "0.4"

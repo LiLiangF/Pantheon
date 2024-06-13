@@ -1,6 +1,5 @@
 #![no_std]
 #![allow(warnings)]
-#![feature(build_hasher_simple_hash_one)]
 extern crate alloc;
 
 use alloc::{collections::VecDeque, format, string::String, vec::Vec};
@@ -141,17 +140,6 @@ impl AbsolutePath {
             }
         }
         true
-    }
-    pub fn join_string(&self, path: String) -> Self {
-        if path.starts_with('/') {
-            return AbsolutePath::from_string(path.clone());
-        }
-        let mut res = self.clone();
-        let path = AbsolutePath::from_string(path.clone());
-        for p in path.components.into_iter() {
-            res.push_back(p);
-        }
-        res
     }
 
     /// 根据传入的 path 拼接成新的 absolute_path 并返回, 不改变原有的

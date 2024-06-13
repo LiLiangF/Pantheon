@@ -14,7 +14,7 @@ pub const KERNEL_START_VIRT: usize = VIRT_ADDR_START + KERNEL_OFFSET;
 pub const USER_HEAP_SIZE: usize = 4096 * 48;
 pub const KERNEL_HEAP_SIZE: usize = 4096 * 8192; // 32M
 
-pub const USER_STACK_SIZE: usize = 4096 * 8;
+pub const USER_STACK_SIZE: usize = 1024 * 1024 * 8;
 pub const KERNEL_STACK_SIZE: usize = 4096 * 32;
 pub const KSTACK_SIZ: usize = 0x10000;
 
@@ -26,11 +26,14 @@ pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x1000)];
 /// 页内偏移：12bit
 pub const IN_PAGE_OFFSET: usize = 0xc;
 
-pub const MMAP_BASE: usize = 0x100000;
-pub const MMAP_END: usize = 0x180000; // mmap 区大小为 128 MiB
+pub const MMAP_BASE: usize = 0x300000;
+pub const MMAP_END: usize = 0x380000; // mmap 区大小为 128 MiB
 
-pub const SHM_BASE: usize = 0x200000;
+pub const SHM_BASE: usize = 0x400000;
 
 pub const LAYOUTSIZE: usize = 1024 * 8;
 
 pub const STACK_SIZE_BITS: usize = 16;
+
+/// Dynamic linked interpreter address range in user space
+pub const DL_INTERP_OFFSET: usize = 0x20_0000_0000;

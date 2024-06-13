@@ -2,6 +2,8 @@ pub mod id;
 pub mod impls;
 // 系统调用号
 
+use impls::{sys_getuid, sys_set_tid_address};
+
 use self::{
     id::SyscallId,
     impls::{
@@ -23,11 +25,15 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
     let ret = match syscall_id {
         SyscallId::SYS_CLONE => sys_do_fork(args[0], args[1], args[2], args[3], args[4]),
 
-        SyscallId::SYS_EXECVE => sys_exec(
-            args[0] ,
-            args[1] ,
-            args[2] ,
-        ).await,
+        SyscallId::SYS_EXECVE => {
+            sys_exec(
+                // args[0] as *const u8,
+                // args[1] as *const usize,
+                // args[2] as *const u8,
+                args[0], args[1], args[2],
+            )
+            .await
+        }
 
         SyscallId::SYS_LINKAT => sys_linkat(
             args[0] as isize,
@@ -89,6 +95,8 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         ),
         SyscallId::SYS_MUNMAP => sys_munmap(args[0], args[1]),
         SyscallId::SYS_WAIT4 => sys_wait4(args[0] as isize, args[1] as usize, args[2] as i32).await,
+        SyscallId::SYS_SET_TID_ADDRESS => sys_set_tid_address(args[0] as usize),
+        SyscallId::SYS_GETUID => sys_getuid(),
     };
 
     match ret {

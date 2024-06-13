@@ -1,6 +1,7 @@
 use alloc::{slice, string::String};
 use core::mem::size_of;
 
+use arch::interrupt::enable_visit_user_memory;
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
 use kmem::{address::VirtAddr, frame_allocator_init, page_table::PageTable};

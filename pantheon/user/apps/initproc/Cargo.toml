@@ -1,0 +1,11 @@
+[package]
+name = "initproc"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+#Local crates
+libd = {path = "../../libd"}
+
+#External crates

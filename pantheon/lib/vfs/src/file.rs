@@ -1,16 +1,15 @@
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
 use core::{
     fmt::{self, Debug, Formatter},
-    future::Future,
-    pin::Pin,
     sync::atomic::{AtomicUsize, Ordering},
 };
 
+use fat32::info;
 use klog::println;
 use kpath::AbsolutePath;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use spin::{Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utlis::{async_utlis::block_on, errno::Errno};
 
 use super::inode::Inode;
 use crate::FileRet;
@@ -109,7 +108,6 @@ pub trait File: Send + Sync {
                 .clone()
                 .write_at(offset, len, buf)
                 .await;
-
             if update_offset {
                 self.file_meta().unwrap().offset.fetch_add(
                     len.try_into().unwrap(),
@@ -118,7 +116,6 @@ pub trait File: Send + Sync {
             }
             let file_size = self.file_size();
             if file_size < offset + len as usize {
-                drop(file_size);
                 self.inode().unwrap().set_file_size(offset + len as usize);
             }
             len as isize
@@ -130,14 +127,14 @@ pub trait File: Send + Sync {
     // }
 
     fn readable(&self) -> bool {
-        if self.flags().contains(OpenFlags::O_RDONLY) {
+        if self.flags().contains(OpenFlags::O_RDONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true
         } else {
             false
         }
     }
     fn writeable(&self) -> bool {
-        if self.flags().contains(OpenFlags::O_WRONLY) {
+        if self.flags().contains(OpenFlags::O_WRONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true
         } else {
             false

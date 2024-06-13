@@ -7,6 +7,7 @@ use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
 #[cfg(not(feature = "no-page-cache"))]
 use kpath::AbsolutePath;
+use log::info;
 use spin::{Lazy, Mutex, MutexGuard};
 use utlis::errno::Errno;
 use vfs::{

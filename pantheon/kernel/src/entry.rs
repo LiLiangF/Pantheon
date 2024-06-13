@@ -1,9 +1,10 @@
 use core::arch::asm;
 
+use arch::interrupt::enable_visit_user_memory;
 use config::{KSTACK_SIZ, NCPU, STACK_SIZE_BITS, VIRT_ADDR_OFFSET};
 use klog::{logging, sbi::hart_start};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
-use utlis::riscv::enable_visit_user_memory;
+use log::info;
 
 use crate::{kmm::init_bss, rust_main};
 
@@ -110,17 +111,16 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 #[no_mangle]
 pub(crate) fn first_init(hart_id: usize) {
     init_bss();
-    logging::init();
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
-    init_other_hart(hartid!());
+    init_other_hart(hart_id);
     rust_main();
 }
 
 #[no_mangle]
 pub(crate) extern "C" fn second_init(hart_id: usize) {
     enable_visit_user_memory();
-    println!("second_init finish");
+    info!("second_init finish");
     rust_main();
 }
 
@@ -128,6 +128,7 @@ pub(crate) extern "C" fn second_init(hart_id: usize) {
 //
 // 对于qemu来说，只需要工具所有的核都是一样的，因此从0号核开始唤醒。
 // 对于visionfive2来说，0号核只有M态，因此不进行唤醒
+#[allow(unused)]
 pub fn init_other_hart(hart_id: usize) {
     let start_hart = 0; // qemu
     let aux_core_func = (_second_start as usize) & (!VIRT_ADDR_OFFSET);
@@ -137,7 +138,7 @@ pub fn init_other_hart(hart_id: usize) {
 
             let res = hart_start(i, aux_core_func, 0);
             if res.error == 0 {
-                println!("[init_other_hart] hart {:x} start successfully", i);
+                info!("[init_other_hart] hart {:x} start successfully", i);
                 break;
             }
         }

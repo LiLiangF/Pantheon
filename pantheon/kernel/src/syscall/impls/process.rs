@@ -1,12 +1,19 @@
 //! 进程相关系统调用
 
-use alloc::{string::String, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec::Vec,
+};
 
 use bitflags::bitflags;
 use klog::sbi::shutdown;
+use kmem::address::VirtAddr;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::{async_utlis::block_on, errno::{Errno, Result}};
+use utlis::{
+    async_utlis::block_on,
+    errno::{Errno, Result},
+};
 
 use crate::{
     fs::fat32::open,
@@ -20,23 +27,7 @@ use crate::{
     },
 };
 
-/// #define SYS_clone 220
-///
-/// 功能：创建一个子进程；
-///
-/// 输入：
-///
-/// - flags: 创建的标志，如SIGCHLD；
-/// - stack: 指定新进程的栈，可为0；
-/// - ptid: 父线程ID；
-/// - tls: TLS线程本地存储描述符；
-/// - ctid: 子线程ID；
-///
-/// 返回值：成功则返回子进程的线程ID，失败返回-1；
-///
-/// ```c
-/// pid_t ret = syscall(SYS_clone, flags, stack, ptid, tls, ctid)
-/// ```
+// #define SYS_clone 220
 pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
@@ -57,6 +48,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
     Ok(task_id as isize)
 }
 
+<<<<<<< HEAD
 /// #define SYS_execve 221
 ///
 /// 功能：执行一个指定的程序；
@@ -77,6 +69,13 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize ) -> Result 
     let path=path as *const u8;
     let mut argv=argv as *const usize;
     let mut envp=envp as *const u8;
+=======
+// #define SYS_execve 221
+pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
+    let path = path as *const u8;
+    let mut argv = argv as *const usize;
+    let mut envp = envp as *const usize;
+>>>>>>> master
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
@@ -90,7 +89,7 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize ) -> Result 
                 break;
             }
             args_vec.push(translated_str(unsafe { (*argv) as *const u8 }));
-            debug!("exec get an arg {}", args_vec[args_vec.len() - 1]);
+            info!("exec get an arg {}", args_vec[args_vec.len() - 1]);
             unsafe {
                 argv = argv.add(1);
             }
@@ -103,23 +102,29 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize ) -> Result 
                 break;
             }
             envs_vec.push(translated_str(unsafe { (*envp) as *const u8 }));
-            debug!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
+            info!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
             unsafe {
                 envp = envp.add(1);
             }
         }
     }
+    envs_vec.push("PATH=/".to_string());
+    envs_vec.push("LD_LIBRARY_PATH=/".to_string());
     let path = translated_str(path);
-    let new_path = inner.current_path.clone().join_string(path);
+    let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty());
     if app_inode.clone().unwrap().file_size() < 64 {
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
+<<<<<<< HEAD
 
     task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
 
     
+=======
+    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
+>>>>>>> master
     Ok(0 as isize)
 }
 
@@ -147,23 +152,7 @@ impl WaitFuture {
     }
 }
 
-/// #define SYS_wait4 260
-///
-/// 功能：等待进程改变状态;
-///
-/// 输入：
-///
-/// - pid: 指定进程ID，可为-1等待任何子进程；
-/// - status: 接收状态的指针；
-/// - options: 选项：WNOHANG，WUNTRACED，WCONTINUED；
-///
-/// 返回值：成功则返回进程ID；如果指定了WNOHANG，且进程还未改变状态，直接返回0；
-/// 失败则返回-1；
-///
-/// ```c
-/// pid_t pid, int *status, int options;
-/// pid_t ret = syscall(SYS_wait4, pid, status, options);
-/// ```
+// #define SYS_wait4 260
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Result {
     info!("[sys_wait] begin");
     let process = take_current_task();
@@ -185,6 +174,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
+                shutdown(); //
                 return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
             let idx = proc.check_child(pid);
@@ -210,7 +200,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         })? {
             if exit_status_addr != 0 {
                 let task = take_current_task();
-                task.check_lazy(exit_status_addr.into());
+                task.check_lazy(exit_status_addr.into()).await;
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr
@@ -232,18 +222,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
     }
 }
 
-/// #define SYS_exit 93
-///
-/// 功能：触发进程终止，无返回值；
-///
-/// 输入：终止状态值；
-///
-/// 返回值：无返回值；
-///
-/// ```c
-/// int ec;
-/// syscall(SYS_exit, ec);
-/// ```
+// #define SYS_exit 93
 pub fn sys_exit(exit_code: i8) -> Result {
     info!(
         "[sys_exit]: exit code {}, sepc {:#x}",
@@ -277,22 +256,27 @@ pub fn sys_getppid() -> Result {
     Ok(parent_process.unwrap().upgrade().unwrap().get_taskid() as isize)
 }
 
-/// #define SYS_getpid 172
-///
-/// 功能：获取进程ID；
-///
-/// 输入：系统调用ID；
-///
-/// 返回值：成功返回进程ID；
-///
-/// ```c
-/// pid_t ret = syscall(SYS_getpid);
-/// ```
+// #define SYS_getpid 172
 pub fn sys_getpid() -> Result {
     Ok(take_current_task().get_taskid() as isize)
 }
 
 pub async fn sys_sched_yield() -> Result {
     yield_now().await;
+    Ok(0)
+}
+
+// #define set_tid_address 96
+pub fn sys_set_tid_address(tidptr: usize) -> Result {
+    let task = take_current_task();
+    // task.check_lazy(tidptr.into()).await;
+    info!("[sys_set_tid_address] 0x{:x}", tidptr);
+    task.set_tid_address(tidptr);
+    Ok(task.get_taskid() as isize)
+}
+
+// getuid 174
+pub fn sys_getuid() -> Result {
+    info!("[sys_getuid]: 0");
     Ok(0)
 }

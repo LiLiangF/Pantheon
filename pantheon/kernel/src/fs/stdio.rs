@@ -4,6 +4,8 @@ use klog::sbi::console_getchar;
 use utlis::{errno::Errno, user_buffer::UserBuffer};
 use vfs::{file::FileMeta, File, FileRet};
 
+use crate::task::ops::yield_now;
+
 pub struct Stdin;
 
 impl File for Stdin {
@@ -19,7 +21,6 @@ impl File for Stdin {
 
     fn read<'a>(&'a self, len: usize, user_buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
-            assert_eq!(user_buf.len(), 1);
             // busy loop
             let mut c = console_getchar() as i8;
             loop {

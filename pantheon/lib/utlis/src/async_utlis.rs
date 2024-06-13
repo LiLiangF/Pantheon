@@ -30,7 +30,11 @@ impl Wake for BlockWaker {
     fn wake(self: Arc<Self>) {
         trace!("block waker wakes");
     }
+    fn wake_by_ref(self: &Arc<Self>) {
+        trace!("block waker wakes");
+    }
 }
+
 /// Run a future to completion on the current thread.
 /// Note that since this function is used in kernel mode,
 /// we won't switch thread when the inner future pending.
@@ -44,9 +48,12 @@ pub fn block_on<T>(fut: impl Future<Output = T>) -> T {
 
     // Run the future to completion.
     loop {
-        match fut.as_mut().poll(&mut cx) {
-            Poll::Ready(res) => return res,
-            Poll::Pending => continue,
+        // match fut.as_mut().poll(&mut cx) {
+        //     Poll::Ready(res) => return res,
+        //     Poll::Pending => continue,
+        // }
+        if let Poll::Ready(res) = fut.as_mut().poll(&mut cx) {
+            return res;
         }
     }
 }

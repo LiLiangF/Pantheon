@@ -1,3 +1,4 @@
+use initproc::get_app_shell_data;
 use log::info;
 
 use self::task::{Task, TaskControlBlock};
@@ -13,6 +14,6 @@ pub mod task;
 /// 将初始进程 `initproc` 加入任务管理器
 pub async fn add_initproc() {
     info!("begin add initproc");
-    let data = get_app_data().unwrap();
+    let data = get_app_data().await.unwrap();
     Task::new(data).await;
 }

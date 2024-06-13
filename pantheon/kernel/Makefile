@@ -21,15 +21,21 @@ FEATURES :=
 
 MULTICORE := 
 
+DEV := 1
+
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
+endif
+
+ifneq ($(DEV), )
+	FEATURES += dev
 endif
 
 ifneq ($(FEATURES), )
     CARGO_ARGS += --features "$(FEATURES)"
 endif
 
-.PHONY: build
+
 
 $(KERNEL_BIN):kernel
 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
@@ -40,20 +46,10 @@ kernel:
 	cp -rf cargo-config/* .cargo
 	cargo build $(CARGO_ARGS)
 
-# cp $(KERNEL_RAW)  $(KERNEL_SYM)
-# rust-strip --strip-debug --strip-symbol="" \
-# 	$(KERNEL_RAW) -o $(ROOT)/kernel-qemu
-# rust-objdump $(ROOT)/kernel-qemu -CxR > $(KERNEL_META)
-# rust-objdump $(ROOT)/kernel-qemu -Cd > $(KERNEL_ASM)
-
-# env:
-# 	 (rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add $(TARGET)
-# 	 cargo install cargo-binutils
-# 	 rustup component add rust-src
-# 	 rustup component add llvm-tools-preview
-
 build: initproc  $(KERNEL_BIN)
 	@echo "FINISHED"
 
 initproc:
-	@cd ../lib/libd && cargo build --release
+	@cd ../user/apps && make build
+	
+.PHONY: kernel build initproc

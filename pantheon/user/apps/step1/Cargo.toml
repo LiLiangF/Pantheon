@@ -1,0 +1,11 @@
+[package]
+name = "step1"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+#Local crates
+libd = {path = "../../libd"}
+
+#External crates

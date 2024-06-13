@@ -31,6 +31,7 @@
 
 use core::arch::asm;
 
+use arch::regs::get_tp;
 use log::info;
 use riscv::register::sstatus::{self, Sstatus, SPP};
 
@@ -84,10 +85,7 @@ impl TrapContext {
     pub fn app_init_context(entry: usize, sp: usize) -> Self {
         let sstatus = sstatus::read();
         unsafe { sstatus::set_spp(SPP::User) };
-        let tp: usize;
-        unsafe {
-            asm!("mv {}, tp", out(reg) tp);
-        }
+        let tp = get_tp();
         info!("app init context tp {:x}", tp);
         let mut cx = Self {
             x: [0; 32],

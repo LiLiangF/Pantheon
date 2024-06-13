@@ -23,6 +23,7 @@ impl Executor {
     pub fn send(&self, runnable: Runnable) {
         self.queue.lock().push_back(runnable);
     }
+<<<<<<< HEAD
     // pub fn send_preempt(&self, runnable: Runnable) {
     //     self.queue.lock().push_front(runnable);
     // }
@@ -31,6 +32,8 @@ impl Executor {
     pub fn send_front(&self, runnable: Runnable) {
         self.queue.lock().push_front(runnable); // 将任务插入到队列的开头
     }
+=======
+>>>>>>> master
 
     pub fn fetch(&self) -> Option<Runnable> {
         self.queue.lock().pop_front()
@@ -68,7 +71,6 @@ where
     handle.detach();
 }
 
-/// Return the number of the tasks executed
 pub fn run() {
     loop {
         if let Some(task) = EXECUTOR.fetch() {

@@ -1,6 +1,7 @@
 use alloc::{collections::BTreeMap, sync::Arc};
 
 use config::PAGE_SIZE;
+use log::info;
 use nix::{MmapFlags, MmapProts};
 use utlis::{async_utlis::block_on, user_buffer::UserBuffer};
 use vfs::{file::SeekFrom, File};
@@ -50,8 +51,9 @@ impl MmapManager {
         let end = VirtAddr(start_va.0 + len);
         // use lazy map
         let mut offset = offset;
+        info!("mmap push");
         for vpn in VPNRange::from_va(start_va, end) {
-            // println!("[DEBUG] mmap map vpn:{:x?}",vpn);
+            info!("[DEBUG] mmap map vpn:{:x?}", vpn);
             let mmap_page = MmapPage::new(vpn, prot, flags, false, file.clone(), offset);
             self.mmap_map.insert(vpn, mmap_page);
             offset += PAGE_SIZE;
@@ -64,6 +66,7 @@ impl MmapManager {
     }
     pub fn remove(&mut self, start_va: VirtAddr, len: usize) {
         let end_va = VirtAddr(start_va.0 + len);
+        info!("mmap remove");
         for vpn in VPNRange::from_va(start_va, end_va) {
             self.mmap_map.remove(&vpn);
             self.frame_trackers.remove(&vpn);
@@ -108,20 +111,20 @@ impl MmapPage {
             offset,
         }
     }
-    pub fn lazy_map_page(&mut self, token: usize) {
+    pub async fn lazy_map_page(&mut self, token: usize) {
         if self.flags.contains(MmapFlags::MAP_ANONYMOUS) {
             self.read_from_zero(token);
         } else {
-            self.read_from_file(token);
+            self.read_from_file(token).await;
         }
         self.valid = true;
     }
-    fn read_from_file(&mut self, token: usize) {
+    async fn read_from_file(&mut self, token: usize) {
         #[cfg(feature = "time-tracer")]
         time_trace!("mmap_read_from_file");
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();
-        f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
+        let _ = f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
         if !f.readable() {
             return;
         }
@@ -129,9 +132,13 @@ impl MmapPage {
         let len = PAGE_SIZE.min(file_size - self.offset);
         let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
+<<<<<<< HEAD
             block_on(f.read(b.len(), b));
+=======
+            f.read(b.len(), b).await;
+>>>>>>> master
         }
-        f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
+        let _ = f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;
     }
     fn read_from_zero(&mut self, token: usize) {

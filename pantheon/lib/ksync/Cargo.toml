@@ -9,7 +9,7 @@ test = []
 [dependencies]
 
 # Local crates
-utlis = {path = "../utlis"}
+arch = {path = "../arch"}
 hart  = {path = "../hart"}
 config  = {path = "../config"}
 

@@ -7,6 +7,7 @@ use kmem::translated_bytes_buffer;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
+    async_utlis::block_on,
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
@@ -223,7 +224,7 @@ pub fn sys_chdir(path: *const u8) -> Result {
 /// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
     let task = take_current_task();
-    let mut inner = task.lock();
+    let inner = task.lock();
     let mut fd_table = task.fd_table.lock();
     let path = translated_str(filename);
 
@@ -232,17 +233,22 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录
-        let open_path = inner.get_work_path().join_string(path);
-        if let Some(inode) = open(open_path.clone(), flags, mode) {
-            let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-            if fd >= FD_LIMIT {
-                return_errno!(Errno::EMFILE);
-            }
-            fd_table[fd] = Some(inode);
-            Ok(fd as isize)
-        } else {
-            return_errno!(Errno::ENOENT, "try to open {:?}", path);
+        let open_path = inner.get_work_path().cd(path);
+        let inode = open(open_path.clone(), flags, mode).unwrap();
+        let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        if fd >= FD_LIMIT {
+            return_errno!(Errno::EMFILE);
         }
+        fd_table[fd] = Some(inode);
+        Ok(fd as isize)
+        // if let Some(inode) = open(open_path.clone(), flags, mode) {
+        //     let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        //     if fd >= FD_LIMIT {
+        //         return_errno!(Errno::EMFILE);
+        //     }
+        //     fd_table[fd] = Some(inode);
+        //     Ok(fd as isize)
+        // }
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
@@ -408,7 +414,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         }
         let file: Arc<dyn File> = file.clone();
 
-        drop(task);
         drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里
@@ -521,7 +526,7 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     // TODO
     _ = flags;
     let path = translated_str(path);
-    let open_path = inner.get_work_path().join_string(path);
+    let open_path = inner.get_work_path().cd(path);
 
     if fd == AT_FDCWD {
         if let Some(file) = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty()) {
@@ -563,7 +568,7 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
     let path = translated_str(path);
 
     if dirfd == AT_FDCWD {
-        let open_path = inner.get_work_path().join_string(path);
+        let open_path = inner.get_work_path().cd(path);
         let _ = open(
             open_path.clone(),
             OpenFlags::O_DIRECTROY | OpenFlags::O_CREATE,

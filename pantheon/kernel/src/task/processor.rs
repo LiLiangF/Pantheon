@@ -1,9 +1,10 @@
 use alloc::{boxed::Box, sync::Arc};
-use core::{
-    arch::asm,
-    cell::{SyncUnsafeCell, UnsafeCell},
-};
+use core::{arch::asm, cell::UnsafeCell};
 
+use arch::{
+    interrupt::{interrupt_disable, interrupt_enable, is_interrupt_enable},
+    regs::get_sp,
+};
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
 use log::{debug, info};
@@ -15,9 +16,9 @@ use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,
-    task: Option<Arc<Task>>, // 当前处理器上的 idle 控制流的任务上下文
+    task: Option<Arc<Task>>,
     env: EnvContext,
-    kstack_bottom: usize, // Every processor has its own kernel stack
+    kstack_bottom: usize,
 }
 
 impl Default for Processor {
@@ -64,6 +65,9 @@ impl Processor {
     }
 
     pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         // interrupt_disable();
         // EnvContext::env_change(env, &self.env);
         // todo 不刷新页表如果这个任务属于同一个user
@@ -72,29 +76,31 @@ impl Processor {
         //         (*task.lock().memory_set.page_table.get()).activate();
         //     }
         // }
-        self.push_task(Arc::clone(task));
         unsafe {
             (*task.memory_set.lock().page_table.get()).activate();
         }
+        self.push_task(Arc::clone(task));
         // core::mem::swap(self.env_mut(), env);
         // interrupt_enable();
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
-        // interrupt_disable();
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         // EnvContext::env_change(env, &self.env);
         refresh_tlb();
         core::mem::swap(self.env_mut(), env);
         self.pop_task();
-        // interrupt_enable();
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        // interrupt_disable();
+        if is_interrupt_enable() {
+            interrupt_disable();
+        }
         info!("switch_ktask");
         // EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
-        // interrupt_enable();
     }
 }
 
@@ -114,11 +120,8 @@ pub static mut CPU_MANAGER: [SafeRefCell<Processor>; NCPU] = [DEFAULT_CPU; NCPU]
 pub fn init(hart_id: usize) {
     debug!("start to init hart {}...", hart_id);
     let hart = get_current_processor();
-    let sp: usize;
     hart.id = hart_id;
-    unsafe {
-        asm!("mv {}, sp", out(reg) sp);
-    }
+    let sp = get_sp();
     println!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
     hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
     unsafe {
@@ -150,18 +153,3 @@ pub fn current_user_token() -> usize {
     drop(memory_set);
     token
 }
-
-// pub struct SumGuard {}
-
-// impl SumGuard {
-//     pub fn new() -> Self {
-//         take_local_env().sum_inc();
-//         Self {}
-//     }
-// }
-
-// impl Drop for SumGuard {
-//     fn drop(&mut self) {
-//         take_local_env().sum_dec();
-//     }
-// }

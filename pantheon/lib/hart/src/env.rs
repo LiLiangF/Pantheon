@@ -1,5 +1,5 @@
+use arch::interrupt::{disable_visit_user_memory, enable_visit_user_memory};
 use riscv::register::sstatus;
-use utlis::riscv::{enable_visit_user_memory, interrupt_disable};
 
 pub struct EnvContext {
     sum: usize,
@@ -18,9 +18,7 @@ impl EnvContext {
 
     pub fn sum_dec(&mut self) {
         if self.sum == 1 {
-            unsafe {
-                sstatus::clear_sum();
-            }
+            disable_visit_user_memory()
         }
         self.sum -= 1
     }
@@ -31,7 +29,7 @@ impl EnvContext {
                 if new.sum > 0 {
                     enable_visit_user_memory();
                 } else {
-                    sstatus::clear_sum();
+                    disable_visit_user_memory()
                 }
             }
         }

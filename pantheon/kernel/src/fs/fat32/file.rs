@@ -285,8 +285,13 @@ impl File for Fat32File {
         }
         let file = self.file();
         let offset = self.offset();
-        if let Some((name, offset, first_cluster, _attr)) = file.dir_info(offset) {
-            dirent.init(name.as_str(), offset as isize, first_cluster as usize);
+        if let Some((name, offset, first_cluster, attr)) = file.dir_info(offset) {
+            dirent.init(
+                name.as_str(),
+                offset as isize,
+                first_cluster as usize,
+                attr as u8,
+            );
             let _ = self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
             // return size of Dirent as read size
             core::mem::size_of::<Dirent>() as isize
@@ -295,7 +300,6 @@ impl File for Fat32File {
         }
     }
     fn fstat(&self, kstat: &mut Kstat) {
-        info!("11");
         let file = self.file();
         let vfile = file.clone();
         let mut st_mode = 0;
@@ -331,8 +335,6 @@ impl File for Fat32File {
             ctime as i64,
         );
         info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
-
-        info!("11");
     }
     fn name(&self) -> String {
         self.file_meta.inode.name()
@@ -346,7 +348,7 @@ impl File for Fat32File {
         let file = self.file();
         #[cfg(not(feature = "no-page-cache"))]
         {
-            self.file_meta.inode.set_file_size(new_length);
+            let _ = self.file_meta.inode.set_file_size(new_length);
         }
         file.modify_size(new_length);
     }

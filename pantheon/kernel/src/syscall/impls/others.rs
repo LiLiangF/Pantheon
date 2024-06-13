@@ -1,9 +1,19 @@
 use kmem::translated_bytes_buffer;
-use nix::{tms, TimeVal, Utsname};
+use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
 use time_tracer::{get_time_ms, get_timeval};
-use utlis::{errno::Result, user_buffer::UserBuffer};
+use utlis::{
+    errno::{Errno, Result},
+    user_buffer::UserBuffer,
+};
 
-use crate::task::{ops::yield_now, processor::current_user_token};
+use crate::{
+    kmm::{translated_mut, translated_ref},
+    return_errno,
+    task::{
+        ops::yield_now,
+        processor::{current_user_token, take_current_task},
+    },
+};
 
 /// #define SYS_times 153
 ///
@@ -128,4 +138,50 @@ pub async fn sys_nanosleep(buf: usize) -> Result {
         }
         yield_now().await
     }
+}
+
+// setitimer 103
+pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut itimerval) -> Result {
+    let nvp_usize = new_value as usize;
+    let ovp_usize = old_value as usize;
+    if nvp_usize == 0 {
+        return_errno!(Errno::EFAULT);
+    }
+    if let Ok(itimer_type) = IntervalTimerType::try_from(which) {
+        let task = take_current_task();
+        if ovp_usize != 0 {
+            let tcb = task.lock();
+            if let Some(itimer) = &tcb.interval_timer {
+                let ov = translated_mut(task.token(), old_value);
+                *ov = itimer.timer_value;
+            }
+        }
+        match itimer_type {
+            IntervalTimerType::Real => {
+                // 是否删除当前 itmer/新设置的 itmer 是否只触发一次
+                let nv = translated_ref(task.token(), new_value);
+                let zero = TimeVal::zero();
+                let mut inner = task.lock();
+                if nv.it_interval == zero && nv.it_value == zero {
+                    inner.interval_timer = None;
+                    return Ok(0);
+                }
+                inner.interval_timer = Some(IntervalTimer::new(*nv, get_timeval()));
+            }
+            // TODO: 用到再写
+            IntervalTimerType::Virtual => {
+                unimplemented!("ITIMER_VIRTUAL")
+            }
+            IntervalTimerType::Profile => {
+                unimplemented!("ITIMER_PROF")
+            }
+        }
+    } else {
+        return_errno!(
+            Errno::EINVAL,
+            "which {} is not one of ITIMER_REAL, ITIMER_VIRTUAL, or ITIMER_PROF",
+            which
+        );
+    }
+    Ok(0)
 }

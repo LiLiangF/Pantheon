@@ -3,6 +3,7 @@
 use alloc::{sync::Arc, vec::Vec};
 use core::mem::size_of;
 
+use config::FD_LIMIT;
 use kmem::translated_bytes_buffer;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
@@ -23,7 +24,7 @@ use crate::{
     return_errno,
     task::{
         processor::{current_user_token, take_current_task},
-        task::{Task, FD_LIMIT},
+        task::Task,
     },
 };
 

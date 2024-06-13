@@ -35,12 +35,10 @@ ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
 
-# sdcard:
-# 	@cd testsuits/ \
-# 	&& docker run --rm -it -v $$(pwd):/code --privileged --entrypoint make alphamj/os-contest:v7.7 -C /code sdcard \
-# 	&& mv sdcard.img $(SDCARD_BAK) \
-# 	&& cp $(SDCARD_BAK) $(ROOTFS)
-# 	@echo 'sdcard.img, sdcard.img.bak have been created successfully! You are ready to go :-)'
+# File targets
+$(KERNEL_ASM): $(KERNEL_ELF)
+	@$(OBJDUMP) $(DISASM_ARGS) $(KERNEL_ELF) > $(KERNEL_ASM)
+	@echo "Updated: $(KERNEL_ASM)"
 
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 

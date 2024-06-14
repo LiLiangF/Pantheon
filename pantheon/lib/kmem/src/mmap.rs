@@ -10,7 +10,7 @@ use super::address::VirtAddr;
 use crate::{
     address::{VPNRange, VirtPageNum},
     frame_allocator::FrameTracker,
-    translated_bytes_buffer,
+    translated_bytes_buffer2,
 };
 
 /// Mmap Block Manager
@@ -130,7 +130,7 @@ impl MmapPage {
         }
         let file_size = f.file_size();
         let len = PAGE_SIZE.min(file_size - self.offset);
-        let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
+        let buf = translated_bytes_buffer2(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
             f.read(b.len(), b).await;
         }
@@ -138,7 +138,7 @@ impl MmapPage {
         return;
     }
     fn read_from_zero(&mut self, token: usize) {
-        UserBuffer::wrap(translated_bytes_buffer(
+        UserBuffer::wrap(translated_bytes_buffer2(
             token,
             VirtAddr::from(self.vpn).0 as *const u8,
             PAGE_SIZE,
@@ -154,7 +154,7 @@ impl MmapPage {
             return;
         }
         let buf =
-            translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, PAGE_SIZE);
+            translated_bytes_buffer2(token, VirtAddr::from(self.vpn).0 as *const u8, PAGE_SIZE);
         for b in buf.into_iter() {
             f.write(b.len(), b);
         }

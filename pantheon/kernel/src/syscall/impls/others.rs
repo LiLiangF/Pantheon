@@ -1,4 +1,3 @@
-use kmem::translated_bytes_buffer;
 use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
 use time_tracer::{get_time_ms, get_timeval};
 use utlis::{
@@ -7,7 +6,7 @@ use utlis::{
 };
 
 use crate::{
-    kmm::{translated_mut, translated_ref},
+    kmm::{translated_bytes_buffer, translated_mut, translated_ref},
     return_errno,
     task::{
         ops::yield_now,

@@ -170,24 +170,24 @@ impl MemorySet {
     }
 
     /// 通过起始虚拟页号删除对应的逻辑段（包括连续逻辑段和离散逻辑段）
-    pub fn remove_area_with_start_vpn(&mut self, start_vpn: VirtPageNum) {
-        if let Some((idx, vm_area)) = self
-            .mmap_areas
-            .iter_mut()
-            .enumerate()
-            .find(|(_, area)| area.vpn_range.get_start() == start_vpn)
-        {
-            vm_area.erase_pagetable(unsafe { &mut (*self.page_table.get()) });
-            self.mmap_areas.remove(idx);
-        }
-    }
+    // pub fn remove_area_with_start_vpn(&mut self, start_vpn: VirtPageNum) {
+    //     if let Some((idx, vm_area)) = self
+    //         .mmap_areas
+    //         .iter_mut()
+    //         .enumerate()
+    //         .find(|(_, area)| area.vpn_range.get_start() == start_vpn)
+    //     {
+    //         vm_area.erase_pagetable(unsafe { &mut (*self.page_table.get()) });
+    //         self.mmap_areas.remove(idx);
+    //     }
+    // }
 
-    /// 在当前地址空间插入一个新的连续逻辑段
-    ///
-    /// - 物理页号是随机分配的
-    /// - 如果是以 Framed 方式映射到物理内存,
-    /// 还可以可选性地在那些被映射到的物理页帧上写入一些初始化数据
-    /// - data:(osinode,offset,len,page_offset)
+    //  在当前地址空间插入一个新的连续逻辑段
+    //
+    //  - 物理页号是随机分配的
+    //  - 如果是以 Framed 方式映射到物理内存,
+    //  还可以可选性地在那些被映射到的物理页帧上写入一些初始化数据
+    //  - data:(osinode,offset,len,page_offset)
     pub fn insert(&mut self, mut map_area: VmArea, data: Option<(usize, usize, usize)>) {
         map_area.inflate_pagetable(unsafe { &mut (*self.page_table.get()) });
         if let Some(data) = data {
@@ -404,7 +404,7 @@ impl MemorySet {
         let max_end_va: VirtAddr = max_end_vpn.into();
         let mut user_stack_bottom: usize = max_end_va.into();
         user_stack_bottom += PAGE_SIZE;
-        let user_stack_top = user_stack_bottom + USER_STACK_SIZE;
+        let user_stack_top = user_stack_bottom + USER_STACK_SIZE - PAGE_SIZE;
 
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
@@ -726,6 +726,7 @@ impl MemorySet {
     }
 
     pub fn lazy_alloc_stack(&mut self, vpn: VirtPageNum) -> isize {
+        info!("vpn :: {:x}", vpn.0);
         self.user_stack_areas
             .lazy_map_vpn(vpn, unsafe { &mut (*self.page_table.get()) });
 
@@ -756,25 +757,25 @@ impl MemorySet {
     /// - 留空：
     ///     - vpn_table
     ///     - data_frames
-    pub fn insert_mmap_area(
-        &mut self,
-        start_va: VirtAddr,
-        end_va: VirtAddr,
-        permission: MapPermission,
-        area_type: VmAreaType,
-    ) {
-        let new_mmap_area = VmArea::new(
-            start_va,
-            end_va,
-            MapType::Framed,
-            area_type,
-            permission,
-            None,
-            0,
-        );
+    // pub fn insert_mmap_area(
+    //     &mut self,
+    //     start_va: VirtAddr,
+    //     end_va: VirtAddr,
+    //     permission: MapPermission,
+    //     area_type: VmAreaType,
+    // ) {
+    //     let new_mmap_area = VmArea::new(
+    //         start_va,
+    //         end_va,
+    //         MapType::Framed,
+    //         area_type,
+    //         permission,
+    //         None,
+    //         0,
+    //     );
 
-        self.mmap_areas.push(new_mmap_area);
-    }
+    //     self.mmap_areas.push(new_mmap_area);
+    // }
 
     pub fn check_va_range(&self, start_va: VirtAddr, len: usize) -> bool {
         let end_va = VirtAddr::from(start_va.0 + len);

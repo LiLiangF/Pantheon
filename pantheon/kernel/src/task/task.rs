@@ -13,7 +13,7 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
-    AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RLimit, RobustList, SigMask,
+    info, AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RLimit, RobustList, SigMask,
     AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
@@ -348,7 +348,7 @@ impl Task {
         // user_sp -= user_sp % 16;
 
         // auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
-        // auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
+        auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
 
         // Construct auxv
         debug!("auxv len {}", auxs.len());
@@ -691,6 +691,7 @@ impl Task {
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
         // fork
         let vpn: VirtPageNum = va.floor();
+        info!("[check_lazy] vpn: {:?}", vpn.0);
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
             let former_ppn = pte.unwrap().ppn();
@@ -705,7 +706,7 @@ impl Task {
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            info!("[check_lazy] lazy_alloc_stack");
+            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
             info!("[check_lazy] lazy_alloc_heap");

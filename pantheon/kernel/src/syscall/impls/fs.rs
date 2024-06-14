@@ -4,7 +4,6 @@ use alloc::{sync::Arc, vec::Vec};
 use core::mem::size_of;
 
 use config::FD_LIMIT;
-use kmem::translated_bytes_buffer;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
@@ -20,7 +19,7 @@ use crate::{
         mount::MNT_TABLE,
         pipe::make_pipe,
     },
-    kmm::translated_str,
+    kmm::{translated_bytes_buffer, translated_str},
     return_errno,
     task::{
         processor::{current_user_token, take_current_task},
@@ -233,7 +232,6 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     let flags = OpenFlags::from_bits(flags).map_or(OpenFlags::empty(), |f| f);
     println!("fd before AT_FDCWD:{}", fd);
     if fd == AT_FDCWD {
-        println!("12122121");
         // 相对路径, 在当前工作目录
         let open_path = inner.get_work_path().cd(path);
         if let Some(inode) = open(open_path.clone(), flags, mode) {
@@ -250,14 +248,12 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
-        println!("11111111");
         if dirfd >= fd_table.len() && dirfd > FD_LIMIT {
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
         }
         if let Some(file) = &fd_table[dirfd] {
             let open_path = file.path().cd(path.clone());
             if let Some(tar_f) = open(open_path.clone(), flags, mode) {
-                println!("1111111");
                 let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
                 if fd >= FD_LIMIT {
                     return_errno!(Errno::EMFILE);
@@ -266,13 +262,11 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
                 debug!("[DEBUG] sys_openat return new fd:{}", fd);
                 Ok(fd as isize)
             } else {
-                println!("11111");
                 warn!("[WARNING] sys_openat: can't open file:{}, return -1", path);
                 return_errno!(Errno::ENOENT, "try to open {:?}", path);
                 // Ok(-1 as isize)
             }
         } else {
-            println!("111111");
             // dirfd 对应条目为 None
             warn!("[WARNING] sys_read: fd {} is none, return -1", dirfd);
             // return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);

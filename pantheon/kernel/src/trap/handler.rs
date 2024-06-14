@@ -52,7 +52,7 @@ pub async fn user_trap_handler() {
     );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
-            debug!("Trap UserEnvCall");
+            info!("Trap UserEnvCall");
             let cx = take_current_trap_cx();
             cx.sepc += 4;
             debug!("Trap UserEnvCall syscall_id:{:?}", cx.a7());

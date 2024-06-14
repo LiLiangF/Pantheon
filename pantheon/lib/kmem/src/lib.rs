@@ -23,7 +23,11 @@ pub use self::frame_allocator::init as frame_allocator_init;
 /// - `token`: 某个应用地址空间的 token
 /// - `ptr`: 应用地址空间中的一段缓冲区的起始地址
 /// - `len`: 应用地址空间中的一段缓冲区的长度
-pub fn translated_bytes_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<&'static mut [u8]> {
+pub fn translated_bytes_buffer2(
+    token: usize,
+    ptr: *const u8,
+    len: usize,
+) -> Vec<&'static mut [u8]> {
     let page_table = PageTable::from_token(token);
 
     let mut start = VirtAddr::from(ptr as usize);

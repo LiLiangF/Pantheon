@@ -1,11 +1,20 @@
 //! 内存管理系统调用
 
 use config::PAGE_SIZE;
+use kmem::{
+    address::{VPNRange, VirtAddr},
+    page_table::{PTEFlags, PageTable},
+    permission::MapPermission,
+};
 use log::info;
-use nix::{MmapFlags, MmapProts};
+use nix::{MmapFlags, MmapProts, IPC_PRIVATE, IPC_RMID};
 use utlis::errno::{Errno, Result};
 
-use crate::task::processor::take_current_task;
+use crate::{
+    ipc::shared_memory::{create_shm, remove_shm},
+    return_errno,
+    task::processor::{current_user_token, take_current_task},
+};
 
 // #define SYS_brk 214
 pub fn sys_brk(brk: usize) -> Result {
@@ -56,4 +65,91 @@ pub fn sys_mmap(
     let result_addr = task.mmap(addr, length, prot, flags, fd, offset);
 
     Ok(result_addr as isize)
+}
+
+// shmget 194
+pub fn sys_shmget(key: usize, size: usize, shmflg: usize) -> Result {
+    let size = (size + PAGE_SIZE - 1) / PAGE_SIZE * PAGE_SIZE;
+    assert!(size % PAGE_SIZE == 0);
+    let mut new_key = key;
+    if key == IPC_PRIVATE {
+        new_key = create_shm(key, size, shmflg);
+    } else {
+        unimplemented!();
+    }
+    Ok(new_key as isize)
+}
+
+// shmctl 195
+pub fn sys_shmctl(key: usize, cmd: usize, buf: *const u8) -> Result {
+    if cmd == IPC_RMID {
+        remove_shm(key);
+    } else {
+        unimplemented!();
+    }
+    Ok(0)
+}
+
+// shmat 196
+pub fn sys_shmat(key: usize, address: usize, shmflg: usize) -> Result {
+    let task = take_current_task();
+    let mut memory_set = task.memory_set.lock();
+    let address = if address == 0 {
+        memory_set.shm_top
+    } else {
+        address
+    };
+    memory_set.attach_shm(key, address.into());
+    drop(memory_set);
+    Ok(address as isize)
+}
+
+// shmdt 197
+pub fn sys_shmdt(address: usize) -> Result {
+    let task = take_current_task();
+    let mut memory_set = task.memory_set.lock();
+    let nattch = memory_set.detach_shm(address.into());
+    drop(memory_set);
+    // detach_shm called when drop SharedMemoryTracker
+
+    Ok(nattch as isize)
+}
+
+// mprotect 226
+pub fn sys_mprotect(addr: usize, length: usize, prot: usize) -> Result {
+    let token = current_user_token();
+    let page_table = PageTable::from_token(token);
+
+    let map_flags = (((prot & 0b111) << 1) + (1 << 4)) as u16;
+    let map_perm = MapPermission::from_bits(map_flags).unwrap();
+    let pte_flags = PTEFlags::from_bits(map_perm.bits()).unwrap() | PTEFlags::V;
+
+    let start_va = VirtAddr::from(addr);
+    let end_va = VirtAddr::from(addr + length);
+    let vpn_range = VPNRange::from_va(start_va, end_va);
+
+    for vpn in vpn_range {
+        if let Some(pte) = page_table.find_pte(vpn) {
+            pte.set_flags(pte_flags);
+        } else {
+            let task = take_current_task();
+            let mut memory_set = task.memory_set.lock();
+            let mmap_start = memory_set.mmap_manager.mmap_start;
+            let mmap_top = memory_set.mmap_manager.mmap_top;
+            let mmap_perm = MmapProts::from_bits(prot).unwrap();
+            let va: VirtAddr = vpn.into();
+            if va >= mmap_start && va < mmap_top {
+                memory_set
+                    .mmap_manager
+                    .mmap_map
+                    .get_mut(&vpn)
+                    .unwrap()
+                    .set_prot(mmap_perm);
+                continue;
+            }
+            let va: VirtAddr = vpn.into();
+            return_errno!(Errno::EINVAL, "invalid address: {:?}", va);
+        }
+    }
+    Ok(0)
 }

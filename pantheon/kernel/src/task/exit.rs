@@ -14,7 +14,7 @@ use crate::task::{
 /// Note that the caller cannot hold the process inner's lock
 // pub fn exit_and_terminate_all_tasks(exit_code: i8) {
 //     debug!("exit and terminate all tasks, exit code {}", exit_code);
-//     let tasks = take_current_task().tcb_map(|proc| {
+//     let tasks = take_current_task().pcb_map(|proc| {
 //         let mut tasks: Vec<Arc<Task>> = Vec::new();
 //         proc.exit_code = exit_code;
 //         proc.task_status = TaskStatus::Zombie;
@@ -31,7 +31,7 @@ use crate::task::{
 /// Terminate all tasks of the current process except main task(i.e. idx =
 /// 0). Note that the caller cannot hold the process inner's lock
 pub fn terminate_all_tasks() {
-    let tasks = take_current_task().tcb_map(|proc| {
+    let tasks = take_current_task().pcb_map(|proc| {
         let mut tasks: Vec<Arc<Task>> = Vec::new();
         for task in proc.tasks.iter_mut() {
             tasks.push(task.upgrade().unwrap());
@@ -44,7 +44,7 @@ pub fn terminate_all_tasks() {
 }
 
 pub fn terminate_all_tasks_except_process() {
-    let tasks = take_current_task().tcb_map(|proc| {
+    let tasks = take_current_task().pcb_map(|proc| {
         let mut tasks: Vec<Arc<Task>> = Vec::new();
         for (i, task) in proc.tasks.iter_mut().enumerate() {
             if i == 0 {
@@ -82,7 +82,7 @@ pub fn handle_exit(task: &Arc<Task>) {
 }
 
 // pub fn terminate_given_task(tid: usize, exit_code: i8) {
-//     if let Some(task) = take_current_task().tcb_map(|proc| {
+//     if let Some(task) = take_current_task().pcb_map(|proc| {
 //         proc.exit_code = exit_code;
 //         for (_, task) in proc.tasks.iter_mut().enumerate() {
 //             if let Some(t) = task.upgrade() {

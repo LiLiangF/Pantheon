@@ -6,6 +6,7 @@ extern crate spin;
 // extern crate lazy_static;
 
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use core::time::Duration;
 
 use config::{CLOCK_FREQ, MSEC_PER_SEC, TIME_SLICE, USEC_PER_SEC};
 use klog::sbi::set_timer;
@@ -48,6 +49,10 @@ pub fn get_timeval() -> TimeVal {
 /// Setup the next time interrupt time.
 pub fn set_next_trigger() {
     set_timer((get_time() + CLOCK_FREQ / TIME_SLICE) as u64);
+}
+
+pub fn get_time_duration() -> Duration {
+    Duration::from_micros(get_time_us() as u64)
 }
 
 // pub fn check_interval_timer() {

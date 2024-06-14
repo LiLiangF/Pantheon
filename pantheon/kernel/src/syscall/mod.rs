@@ -1,11 +1,14 @@
-pub mod id;
 pub mod impls;
+pub mod syscallid;
 // 系统调用号
 
-use impls::{sys_getuid, sys_set_tid_address};
+use impls::{
+    sys_get_robust_list, sys_getuid, sys_mprotect, sys_set_tid_address, sys_setitimer, sys_shmat,
+    sys_shmctl, sys_shmdt, sys_shmget,
+};
+use nix::itimerval;
 
 use self::{
-    id::SyscallId,
     impls::{
         sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit,
         sys_fstat, sys_getcwd, sys_getdents64, sys_getpid, sys_getppid, sys_gettimeofday,
@@ -13,6 +16,7 @@ use self::{
         sys_pipe2, sys_read, sys_sched_yield, sys_times, sys_umount2, sys_uname, sys_unlinkat,
         sys_wait4, sys_write,
     },
+    syscallid::SyscallId,
 };
 
 /// Syscall dispatcher.
@@ -25,15 +29,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
     let ret = match syscall_id {
         SyscallId::SYS_CLONE => sys_do_fork(args[0], args[1], args[2], args[3], args[4]),
 
-        SyscallId::SYS_EXECVE => {
-            sys_exec(
-                // args[0] as *const u8,
-                // args[1] as *const usize,
-                // args[2] as *const u8,
-                args[0], args[1], args[2],
-            )
-            .await
-        }
+        SyscallId::SYS_EXECVE => sys_exec(args[0], args[1], args[2]).await,
 
         SyscallId::SYS_LINKAT => sys_linkat(
             args[0] as isize,
@@ -97,6 +93,19 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_WAIT4 => sys_wait4(args[0] as isize, args[1] as usize, args[2] as i32).await,
         SyscallId::SYS_SET_TID_ADDRESS => sys_set_tid_address(args[0] as usize),
         SyscallId::SYS_GETUID => sys_getuid(),
+        SyscallId::SYS_GET_ROBUST_LIST => {
+            sys_get_robust_list(args[0], args[1] as *mut usize, args[2] as *mut usize)
+        }
+        SyscallId::SYS_SETITIMER => sys_setitimer(
+            args[0] as i32,
+            args[1] as *const itimerval,
+            args[2] as *mut itimerval,
+        ),
+        SyscallId::SYS_SHMGET => sys_shmget(args[0], args[1], args[2]),
+        SyscallId::SYS_SHMCTL => sys_shmctl(args[0], args[1], args[2] as *const u8),
+        SyscallId::SYS_SHMAT => sys_shmat(args[0], args[1], args[2]),
+        SyscallId::SYS_SHMDT => sys_shmdt(args[0]),
+        SyscallId::SYS_MPROTECT => sys_mprotect(args[0], args[1], args[2]),
     };
 
     match ret {

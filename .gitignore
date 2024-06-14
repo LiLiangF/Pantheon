@@ -12,3 +12,5 @@ knet_server/
 # *.img
 # debug/
 # testsuits/
+Cargo.lock
+kernel-qemu

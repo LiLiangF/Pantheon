@@ -233,29 +233,27 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 
     let mode = CreateMode::from_bits(mode).map_or(CreateMode::empty(), |m| m);
     let flags = OpenFlags::from_bits(flags).map_or(OpenFlags::empty(), |f| f);
-
+    // println!("fd before AT_FDCWD:{}", fd);
     if fd == AT_FDCWD {
+        // println!("12122121");
         // 相对路径, 在当前工作目录
         let open_path = inner.get_work_path().cd(path);
-        let inode = open(open_path.clone(), flags, mode).unwrap();
-        // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-        let fd = fd_table.alloc_fd().unwrap() as usize;
-        if fd >= FD_LIMIT {
-            return_errno!(Errno::EMFILE);
+        if let Some(inode) = open(open_path.clone(), flags, mode) {
+            // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+            let fd = fd_table.alloc_fd().unwrap() as usize;
+            // println!("fd:{}", fd);
+            if fd >= FD_LIMIT {
+                return_errno!(Errno::EMFILE);
+            }
+            fd_table.table[fd] = Some(inode);
+            return Ok(fd as isize);
+        } else {
+            Ok(-1 as isize)
         }
-        fd_table.table[fd] = Some(inode);
-        Ok(fd as isize)
-        // if let Some(inode) = open(open_path.clone(), flags, mode) {
-        //     let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-        //     if fd >= FD_LIMIT {
-        //         return_errno!(Errno::EMFILE);
-        //     }
-        //     fd_table[fd] = Some(inode);
-        //     Ok(fd as isize)
-        // }
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
+        // println!("11111111");
         if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
         }
@@ -271,13 +269,17 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
                 debug!("[DEBUG] sys_openat return new fd:{}", fd);
                 Ok(fd as isize)
             } else {
+                // println!("11111");
                 warn!("[WARNING] sys_openat: can't open file:{}, return -1", path);
                 return_errno!(Errno::ENOENT, "try to open {:?}", path);
+                // Ok(-1 as isize)
             }
         } else {
+            println!("111111");
             // dirfd 对应条目为 None
             warn!("[WARNING] sys_read: fd {} is none, return -1", dirfd);
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
+            // Ok(-1 as isize)
         }
     }
 }

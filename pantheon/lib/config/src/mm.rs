@@ -26,10 +26,10 @@ pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x1000)];
 /// 页内偏移：12bit
 pub const IN_PAGE_OFFSET: usize = 0xc;
 
-pub const MMAP_BASE: usize = 0x300000;
-pub const MMAP_END: usize = 0x380000; // mmap 区大小为 128 MiB
+pub const MMAP_BASE: usize = 0x3000000;
+pub const MMAP_END: usize = 0x3080000; // mmap 区大小为 128 MiB
 
-pub const SHM_BASE: usize = 0x400000;
+pub const SHM_BASE: usize = 0x4000000;
 
 pub const LAYOUTSIZE: usize = 1024 * 8;
 

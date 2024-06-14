@@ -1,6 +1,7 @@
-use std::path::Path;
+// use std::path::Path;
 
-static INITPROC: &str = "../../target/riscv64gc-unknown-none-elf/release/initproc";
+// static INITPROC: &str =
+// "../../target/riscv64gc-unknown-none-elf/release/initproc";
 
 fn main() {
     // if !Path::new(INITPROC).exists() {

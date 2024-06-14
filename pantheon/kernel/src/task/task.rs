@@ -1,4 +1,5 @@
 use alloc::{
+    collections::BTreeMap,
     slice,
     string::String,
     sync::{Arc, Weak},
@@ -6,16 +7,20 @@ use alloc::{
 };
 use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
 
-use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{FD_LIMIT, MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use kmem::address::{VirtAddr, VirtPageNum};
 use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
-use log::{debug, info, warn};
-use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
+use log::{debug, info, trace, warn};
+use nix::{
+    AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RobustList, SigMask, AT_EXECFN,
+    AT_NULL, AT_RANDOM,
+};
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
 use vfs::File;
 
+use super::thread_group::ThreadGroup;
 use crate::{
     fs::{
         fdtable::{FdTable, RLimit},
@@ -27,6 +32,7 @@ use crate::{
         exit::terminate_all_tasks_except_process,
         manager::{TaskManager, TASK_MANAGER},
         schedule::spawn_utask,
+        time::TimeInfo,
     },
 };
 
@@ -48,23 +54,30 @@ pub struct Task {
 
     pub fd_table: Arc<SpinMutex<FdTable>>,
 
-    pub tcb: Arc<SpinMutex<TaskControlBlock>>,
+    pub pcb: Arc<SpinMutex<ProcessControlBlock>>,
 
-    pub inner: SyncUnsafeCell<ThreadControlBlock>,
+    pub tcb: SyncUnsafeCell<ThreadControlBlock>,
 }
 
-pub struct TaskControlBlock {
+pub struct ProcessControlBlock {
     pub task_status: TaskStatus,
 
     pub parent: Option<Weak<Task>>,
 
     pub children: Vec<Arc<Task>>,
 
-    pub exit_code: i8,
-
     pub tasks: Vec<Weak<Task>>,
 
+    pub thread_group: ThreadGroup,
+
     pub current_path: AbsolutePath,
+
+    pub interval_timer: Option<IntervalTimer>,
+
+    pub robust_list: RobustList,
+    pub rlimit_nofile: RLimit,
+
+    pub exit_code: i8,
 }
 
 pub struct ThreadControlBlock {
@@ -81,6 +94,10 @@ pub struct ThreadControlBlock {
     pub clear_child_tid: usize,
 
     pub set_child_tid: usize,
+
+    pub timeinfo: TimeInfo,
+
+    pub thread_exit_code: Option<u32>,
 }
 
 impl Task {
@@ -93,15 +110,15 @@ impl Task {
     }
 
     pub fn is_zombie(&self) -> bool {
-        self.tcb.lock().is_zombie()
+        self.pcb.lock().is_zombie()
     }
 
     pub fn set_zombie(&self) {
-        self.tcb.lock().task_status = TaskStatus::Zombie;
+        self.pcb.lock().task_status = TaskStatus::Zombie;
     }
 
-    pub fn tcb_map<T>(&self, f: impl FnOnce(&mut TaskControlBlock) -> T) -> T {
-        f(&mut self.tcb.lock())
+    pub fn pcb_map<T>(&self, f: impl FnOnce(&mut ProcessControlBlock) -> T) -> T {
+        f(&mut self.pcb.lock())
     }
 
     /// Terminate this task
@@ -110,43 +127,43 @@ impl Task {
     }
 
     pub fn trap_context(&self) -> &TrapContext {
-        unsafe { &(*self.inner.get()).trap_context }
+        unsafe { &(*self.tcb.get()).trap_context }
     }
 
     pub fn trap_context_mut(&self) -> &mut TrapContext {
-        unsafe { &mut (*self.inner.get()).trap_context }
+        unsafe { &mut (*self.tcb.get()).trap_context }
     }
 
     pub fn sig_context(&self) -> &Option<UserContext> {
-        unsafe { &(*self.inner.get()).signal_context }
+        unsafe { &(*self.tcb.get()).signal_context }
     }
 
     pub fn sig_context_mut(&self) -> &mut Option<UserContext> {
-        unsafe { &mut (*self.inner.get()).signal_context }
+        unsafe { &mut (*self.tcb.get()).signal_context }
     }
 
     pub fn sig_mask(&self) -> &SigMask {
-        unsafe { &(*self.inner.get()).blocked_sigs }
+        unsafe { &(*self.tcb.get()).blocked_sigs }
     }
 
     pub fn sig_mask_mut(&self) -> &mut SigMask {
-        unsafe { &mut (*self.inner.get()).blocked_sigs }
+        unsafe { &mut (*self.tcb.get()).blocked_sigs }
     }
 
     pub fn sig_handler(&self) -> &SigHandlerManager {
-        unsafe { &(*self.inner.get()).sig_handlers }
+        unsafe { &(*self.tcb.get()).sig_handlers }
     }
 
     pub fn sig_handler_mut(&self) -> &mut SigHandlerManager {
-        unsafe { &mut (*self.inner.get()).sig_handlers }
+        unsafe { &mut (*self.tcb.get()).sig_handlers }
     }
 
     pub fn set_tid_address(&self, tidptr: usize) {
-        unsafe { (*self.inner.get()).clear_child_tid = tidptr };
+        unsafe { (*self.tcb.get()).clear_child_tid = tidptr };
     }
 
     pub fn waker(&self, waker: Waker) {
-        unsafe { (*self.inner.get()).waker = Some(waker) };
+        unsafe { (*self.tcb.get()).waker = Some(waker) };
     }
 
     /// 查找空闲文件描述符下标
@@ -169,7 +186,7 @@ impl Task {
     /// Set the signal context for the current task
     pub fn set_signal_context(&self, signal_context: UserContext) {
         unsafe {
-            (*self.inner.get()).signal_context = Some(signal_context);
+            (*self.tcb.get()).signal_context = Some(signal_context);
         }
     }
 }
@@ -186,7 +203,7 @@ impl Drop for Task {
     fn drop(&mut self) {}
 }
 
-impl TaskControlBlock {
+impl ProcessControlBlock {
     fn status(&self) -> TaskStatus {
         self.task_status
     }
@@ -206,7 +223,7 @@ impl TaskControlBlock {
             .iter()
             .enumerate()
             .find(|(_, child)| {
-                child.tcb.lock().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
+                child.pcb.lock().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
             })
             .map(|(index, _)| index);
         res
@@ -215,8 +232,8 @@ impl TaskControlBlock {
 
 impl Task {
     ///
-    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<TaskControlBlock, KernelLockAction> {
-        self.tcb.lock()
+    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessControlBlock, KernelLockAction> {
+        self.pcb.lock()
     }
 
     /// 通过 elf 数据新建一个任务控制块，
@@ -237,15 +254,19 @@ impl Task {
             signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
-            tcb: Arc::new(SpinMutex::new(TaskControlBlock {
+            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 parent: None,
                 children: Vec::new(),
+                thread_group: ThreadGroup::new(),
                 exit_code: 0,
                 tasks: Vec::new(),
                 current_path: AbsolutePath::from_str("/"), // cwd
+                interval_timer: None,
+                rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
+                robust_list: RobustList::default(),
             })),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            tcb: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context: {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
@@ -256,6 +277,8 @@ impl Task {
                 signal_context: None,
                 clear_child_tid: 0,
                 set_child_tid: 0,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
         });
         task.lock().tasks.push(Arc::downgrade(&task));
@@ -302,24 +325,24 @@ impl Task {
             }
         }
         user_sp -= user_sp % core::mem::size_of::<usize>();
-        // Copy `platform`
-        let platform = "RISC-V64";
-        user_sp -= platform.len() + 1;
-        user_sp -= user_sp % core::mem::size_of::<usize>();
-        let p = user_sp as *mut u8;
-        unsafe {
-            p.copy_from(platform.as_ptr(), platform.len());
-            *((p as usize + platform.len()) as *mut u8) = 0;
-        }
+        // // Copy `platform`
+        // let platform = "RISC-V64";
+        // user_sp -= platform.len() + 1;
+        // user_sp -= user_sp % core::mem::size_of::<usize>();
+        // let p = user_sp as *mut u8;
+        // unsafe {
+        //     p.copy_from(platform.as_ptr(), platform.len());
+        //     *((p as usize + platform.len()) as *mut u8) = 0;
+        // }
 
-        // Copy 16 random bytes(here is 0)
-        user_sp -= 16;
-        auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
-        // Padding
-        user_sp -= user_sp % 16;
+        // // Copy 16 random bytes(here is 0)
+        // user_sp -= 16;
+        // auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
+        // // Padding
+        // user_sp -= user_sp % 16;
 
-        auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
-        auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
+        // auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
+        // auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
 
         // Construct auxv
         debug!("auxv len {}", auxs.len());
@@ -363,8 +386,110 @@ impl Task {
         unsafe {
             *(user_sp as *mut usize) = args.len();
         }
+        (args.len(), argv_base, envp_base, auxv_base)
+    }
+
+    pub fn init_ustack2(
+        &self,
+        user_sp: usize,
+        args: Vec<String>,
+        envs: Vec<String>,
+        auxs: &mut Vec<AuxEntry>,
+    ) -> (usize, usize, usize, usize) {
+        // 存放环境与参数的字符串本身
+        fn push_str(sp: &mut usize, s: &str) -> usize {
+            let len = s.len();
+            *sp -= len + 1; // +1 for NUL ('\0')
+            unsafe {
+                // core::ptr::copy_nonoverlapping(s.as_ptr(), *sp as *mut u8, len);
+                for (i, c) in s.bytes().enumerate() {
+                    log::trace!(
+                        "push_str: {:x} ({:x}) <- {:?}",
+                        *sp + i,
+                        i,
+                        core::str::from_utf8_unchecked(&[c])
+                    );
+                    *((*sp as *mut u8).add(i)) = c;
+                }
+                *(*sp as *mut u8).add(len) = 0u8;
+            }
+            *sp
+        }
+        let mut sp = user_sp;
+        // 存放环境与参数的字符串本身
+        let envs_ptrv: Vec<usize> = (0..envs.len())
+            .map(|idx| {
+                self.check_lazy2(sp.into());
+                let sp = &mut sp;
+                let len = envs[idx].len();
+                *sp -= len + 1; // +1 for NUL ('\0')
+                unsafe {
+                    // core::ptr::copy_nonoverlapping(s.as_ptr(), *sp as *mut u8, len);
+                    for (i, c) in envs[idx].bytes().enumerate() {
+                        trace!(
+                            "push_str: {:x} ({:x}) <- {:?}",
+                            *sp + i,
+                            i,
+                            core::str::from_utf8_unchecked(&[c])
+                        );
+                        *((*sp as *mut u8).add(i)) = c;
+                    }
+                    *(*sp as *mut u8).add(len) = 0u8;
+                }
+                *sp
+            })
+            .collect();
+        // let env_ptrs: Vec<usize> = envs.iter().rev().map(|s| push_str(&mut sp,
+        // s)).collect();
+        let arg_ptrs: Vec<usize> = args.iter().rev().map(|s| push_str(&mut sp, s)).collect();
+        // 随机对齐 (我们取 0 长度的随机对齐), 平台标识符，随机数与对齐
+        fn align16(sp: &mut usize) {
+            *sp = (*sp - 1) & !0xf;
+        }
+
+        let rand_size = 0;
+        let platform = "RISC-V64";
+        let rand_bytes = "Meow~ O4 here;D"; // 15 + 1 char for 16bytes
+
+        sp -= rand_size;
+        push_str(&mut sp, platform);
+        push_str(&mut sp, rand_bytes);
+        align16(&mut sp);
+
+        // 存放 auxv
+        fn push_aux_elm(sp: &mut usize, elm: &AuxEntry) {
+            *sp -= core::mem::size_of::<AuxEntry>();
+            unsafe {
+                core::ptr::write(*sp as *mut AuxEntry, *elm);
+            }
+        }
+        // 注意推栈是 "倒着" 推的，所以先放 null, 再逆着放别的
+        push_aux_elm(&mut sp, &AuxEntry(AT_NULL, 0));
+        for aux in auxs.into_iter().rev() {
+            push_aux_elm(&mut sp, &aux);
+        }
+
+        // 存放 envp 与 argv 指针
+        fn push_usize(sp: &mut usize, ptr: usize) {
+            *sp -= core::mem::size_of::<usize>();
+            log::debug!("addr: 0x{:x}, content: {:x}", *sp, ptr);
+            unsafe {
+                core::ptr::write(*sp as *mut usize, ptr);
+            }
+        }
+
+        push_usize(&mut sp, 0);
+        envs_ptrv.iter().for_each(|ptr| push_usize(&mut sp, *ptr));
+        let env_ptr_ptr = sp;
+
+        push_usize(&mut sp, 0);
+        arg_ptrs.iter().for_each(|ptr| push_usize(&mut sp, *ptr));
+        let arg_ptr_ptr = sp;
+
+        // 存放 argc
         let argc = args.len();
-        (argc, argv_base, envp_base, auxv_base)
+        push_usize(&mut sp, argc);
+        (argc, arg_ptr_ptr, env_ptr_ptr, 0)
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
@@ -378,7 +503,7 @@ impl Task {
             mut auxs,
         } = MemorySet::load_elf(elf_file).await;
         terminate_all_tasks_except_process();
-        memory_set.activate();
+        memory_set.change_pagetable();
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
@@ -401,7 +526,7 @@ impl Task {
 
     /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
     pub fn process_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
-        let mut parent_tcb = self.lock();
+        let mut parent_pcb = self.lock();
 
         let mut trap_context = *self.trap_context_mut();
         let memory_set;
@@ -454,15 +579,19 @@ impl Task {
             signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: Arc::new(SpinMutex::new(Fd_table)),
-            tcb: Arc::new(SpinMutex::new(TaskControlBlock {
+            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 tasks: Vec::new(),
+                thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
                 exit_code: 0,
-                current_path: parent_tcb.current_path.clone(),
+                current_path: parent_pcb.current_path.clone(),
+                interval_timer: None,
+                rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
+                robust_list: RobustList::default(),
             })),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            tcb: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
                 sig_handlers: SigHandlerManager::new(),
                 blocked_sigs: SigMask::empty(),
@@ -470,17 +599,19 @@ impl Task {
                 signal_context: None,
                 clear_child_tid,
                 set_child_tid,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
         });
         // 把新生成的进程加入到子进程向量中
         child_task
-            .tcb
+            .pcb
             .lock()
             .tasks
             .push(Arc::downgrade(&child_task.clone()));
 
-        parent_tcb.children.push(child_task.clone());
-        info!("fork: child cwd {}", parent_tcb.current_path.to_string());
+        parent_pcb.children.push(child_task.clone());
+        info!("fork: child cwd {}", parent_pcb.current_path.to_string());
         child_task
     }
 
@@ -516,8 +647,8 @@ impl Task {
             signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: self.fd_table.clone(),
-            tcb: self.tcb.clone(),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            pcb: self.pcb.clone(),
+            tcb: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
                 sig_handlers: SigHandlerManager::new(),
                 blocked_sigs: SigMask::empty(),
@@ -525,13 +656,15 @@ impl Task {
                 signal_context: None,
                 clear_child_tid,
                 set_child_tid,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
         });
 
         let child_clone = child_task.clone();
 
         child_task
-            .tcb
+            .pcb
             .lock()
             .tasks
             .push(Arc::downgrade(&child_clone));
@@ -579,6 +712,51 @@ impl Task {
         } else if va >= mmap_start && va < mmap_end {
             info!("[check_lazy] lazy_alloc_mmap");
             memory_set.lazy_mmap(vpn).await;
+            0
+        } else {
+            warn!("[check_lazy] {:x?}", va);
+            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
+            -2
+        }
+    }
+
+    pub fn check_lazy2(&self, va: VirtAddr) -> isize {
+        let mut memory_set = self.memory_set.lock();
+
+        let mmap_start = memory_set.mmap_manager.mmap_start;
+        let mmap_end = memory_set.mmap_manager.mmap_top;
+        let heap_start = VirtAddr::from(memory_set.brk_start);
+        let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        let stack_end = VirtAddr::from(memory_set.user_stack_end);
+        // fork
+        let vpn: VirtPageNum = va.floor();
+        let pte = memory_set.translate(vpn);
+        if pte.is_some() && pte.unwrap().is_cow() {
+            let former_ppn = pte.unwrap().ppn();
+            return memory_set.cow_alloc(vpn, former_ppn);
+        } else {
+            if let Some(pte1) = pte {
+                if pte1.is_valid() {
+                    info!("[check_lazy] pte is valid");
+                    return -4;
+                }
+            }
+        }
+        // lazy map / lazy alloc heap / lazy alloc stack
+        if va >= stack_start && va <= stack_end {
+            info!("[check_lazy] lazy_alloc_stack");
+            memory_set.lazy_alloc_stack(va.floor())
+        } else if va >= heap_start && va <= heap_end {
+            info!("[check_lazy] lazy_alloc_heap");
+            memory_set.lazy_alloc_heap(va.floor())
+        } else if va >= mmap_start && va < mmap_end {
+            warn!("[check_lazy] lazy_alloc_mmap");
             0
         } else {
             warn!("[check_lazy] {:x?}", va);

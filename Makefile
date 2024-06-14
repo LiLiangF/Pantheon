@@ -6,7 +6,7 @@ export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 export DEBUG_DIR   	:= $(ROOT)/debug
 
-export ROOTFS  ?= $(ROOT)/part/img/sdcard.img
+export ROOTFS  ?= $(ROOT)/part/img/fat32.img
 export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 
 KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
@@ -35,12 +35,10 @@ ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
 
-# sdcard:
-# 	@cd testsuits/ \
-# 	&& docker run --rm -it -v $$(pwd):/code --privileged --entrypoint make alphamj/os-contest:v7.7 -C /code sdcard \
-# 	&& mv sdcard.img $(SDCARD_BAK) \
-# 	&& cp $(SDCARD_BAK) $(ROOTFS)
-# 	@echo 'sdcard.img, sdcard.img.bak have been created successfully! You are ready to go :-)'
+# File targets
+$(KERNEL_ASM): $(KERNEL_ELF)
+	@$(OBJDUMP) $(DISASM_ARGS) $(KERNEL_ELF) > $(KERNEL_ASM)
+	@echo "Updated: $(KERNEL_ASM)"
 
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 

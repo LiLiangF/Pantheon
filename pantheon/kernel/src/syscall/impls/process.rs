@@ -142,7 +142,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
     info!("[sys_wait] begin");
     let process = take_current_task();
     loop {
-        if let Some((found_pid, exit_code)) = process.tcb_map(|proc| {
+        if let Some((found_pid, exit_code)) = process.pcb_map(|proc| {
             // find a child process
             if !proc
                 .children
@@ -159,8 +159,8 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
-                shutdown(); //
-                return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
+                shutdown();
+                // return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
             let idx = proc.check_child(pid);
             if let Some(idx) = idx {
@@ -255,7 +255,7 @@ pub async fn sys_sched_yield() -> Result {
 pub fn sys_set_tid_address(tidptr: usize) -> Result {
     let task = take_current_task();
     // task.check_lazy(tidptr.into()).await;
-    info!("[sys_set_tid_address] 0x{:x}", tidptr);
+    info!("[sys_set_tid_address] tid_ptr: {:#x}", tidptr);
     task.set_tid_address(tidptr);
     Ok(task.get_taskid() as isize)
 }
@@ -263,5 +263,25 @@ pub fn sys_set_tid_address(tidptr: usize) -> Result {
 // getuid 174
 pub fn sys_getuid() -> Result {
     info!("[sys_getuid]: 0");
+    Ok(0)
+}
+
+// get_robust_list 100
+pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize) -> Result {
+    warn!("[sys_get_robust_list]");
+    // let task = if pid == 0 {
+    //     current_task().unwrap()
+    // } else {
+    //     match pid2task(pid) {
+    //         Some(tsk) => tsk,
+    //         None => return_errno!(Errno::ESRCH, "no such pid:{:?}", pid),
+    //     }
+    // };
+    // let token = current_user_token();
+    // let inner = task.inner_ref();
+    // let robust_list = &inner.robust_list;
+    // copyout(token, head_ptr, &robust_list.head);
+    // copyout(token, len_ptr, &robust_list.len);
+    // drop(inner);
     Ok(0)
 }

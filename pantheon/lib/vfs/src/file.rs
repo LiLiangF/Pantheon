@@ -122,10 +122,6 @@ pub trait File: Send + Sync {
         })
     }
 
-    // fn read_to_vec(&self, offset: usize, len: usize) -> Vec<u8> {
-    //     panic!("{} not implement read_to_vec", self.name());
-    // }
-
     fn readable(&self) -> bool {
         if self.flags().contains(OpenFlags::O_RDONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true

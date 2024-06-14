@@ -6,7 +6,7 @@ use config::{
     CLOCK_FREQ, DL_INTERP_OFFSET, MMAP_BASE, PAGE_SIZE, SHM_BASE, USER_HEAP_SIZE, USER_STACK_SIZE,
 };
 use kmem::{
-    address::{PhysPageNum, VirtAddr, VirtPageNum},
+    address::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum},
     frame_allocator::{alloc_frame, enquire_refcount, frame_add_ref, FrameTracker},
     mmap::MmapManager,
     page_table::{PTEFlags, PageTable, PageTableEntry},
@@ -23,7 +23,10 @@ use vfs::File;
 use xmas_elf::{sections::SectionData, ElfFile};
 
 use super::kvmm::acquire_kvmm;
-use crate::{fs::fat32::open, ipc::shared_memory::SharedMemoryTracker};
+use crate::{
+    fs::fat32::open,
+    ipc::shared_memory::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
+};
 
 /// 虚拟地址空间抽象
 ///
@@ -363,22 +366,14 @@ impl MemorySet {
                 _ => {}
             }
         }
-
-        let ph_head_addr = head_va + elf.header.pt2.ph_offset() as usize;
-
-        let max_end_va: VirtAddr = max_end_vpn.into();
-        let mut user_stack_bottom: usize = max_end_va.into();
-        user_stack_bottom += PAGE_SIZE;
-        let user_stack_top = user_stack_bottom + USER_STACK_SIZE;
-
         // get auxv vector
-        auxs.push(AuxEntry(0x21, 0 as usize)); // no vdso
-        auxs.push(AuxEntry(0x28, 0 as usize)); // AT_L1I_CACHESIZE:     0
-        auxs.push(AuxEntry(0x29, 0 as usize)); // AT_L1I_CACHEGEOMETRY: 0x0
-        auxs.push(AuxEntry(0x2a, 0 as usize)); // AT_L1D_CACHESIZE:     0
-        auxs.push(AuxEntry(0x2b, 0 as usize)); // AT_L1D_CACHEGEOMETRY: 0x0
-        auxs.push(AuxEntry(0x2c, 0 as usize)); // AT_L2_CACHESIZE:      0
-        auxs.push(AuxEntry(0x2d, 0 as usize)); // AT_L2_CACHEGEOMETRY:  0x0
+        // auxs.push(AuxEntry(0x21, 0 as usize)); // no vdso
+        // auxs.push(AuxEntry(0x28, 0 as usize)); // AT_L1I_CACHESIZE:     0
+        // auxs.push(AuxEntry(0x29, 0 as usize)); // AT_L1I_CACHEGEOMETRY: 0x0
+        // auxs.push(AuxEntry(0x2a, 0 as usize)); // AT_L1D_CACHESIZE:     0
+        // auxs.push(AuxEntry(0x2b, 0 as usize)); // AT_L1D_CACHEGEOMETRY: 0x0
+        // auxs.push(AuxEntry(0x2c, 0 as usize)); // AT_L2_CACHESIZE:      0
+        // auxs.push(AuxEntry(0x2d, 0 as usize)); // AT_L2_CACHEGEOMETRY:  0x0
         auxs.push(AuxEntry(AT_PHENT, elf.header.pt2.ph_entry_size() as usize)); // ELF64 header 64bytes
         auxs.push(AuxEntry(AT_PHNUM, ph_count as usize));
         // Interp
@@ -400,12 +395,19 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_CLKTCK, CLOCK_FREQ as usize));
         auxs.push(AuxEntry(AT_SECURE, 0 as usize));
         // do not add this line, program will run additional check?
-        auxs.push(AuxEntry(
-            AT_RANDOM,
-            user_stack_top - 2 * core::mem::size_of::<usize>(),
-        ));
-        debug!("[from_elf] AT_PHDR  ph_head_addr is {:x} ", ph_head_addr);
+        // auxs.push(AuxEntry(
+        //     AT_RANDOM,
+        //     user_stack_top - 2 * core::mem::size_of::<usize>(),
+        // ));
+
+        let ph_head_addr = head_va + elf.header.pt2.ph_offset() as usize;
+        debug!("[load_elf] AT_PHDR  ph_head_addr is {:x} ", ph_head_addr);
         auxs.push(AuxEntry(AT_PHDR, ph_head_addr as usize));
+        let max_end_va: VirtAddr = max_end_vpn.into();
+        let mut user_stack_bottom: usize = max_end_va.into();
+        user_stack_bottom += PAGE_SIZE;
+        let user_stack_top = user_stack_bottom + USER_STACK_SIZE;
+
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
         memory_set.user_stack_areas = VmArea::new(
@@ -423,7 +425,7 @@ impl MemorySet {
         );
 
         let user_heap_bottom: usize = user_stack_top + PAGE_SIZE;
-        let user_heap_top: usize = user_heap_bottom + USER_HEAP_SIZE;
+        let user_heap_top: usize = user_heap_bottom;
         memory_set.heap_areas = VmArea::new(
             user_heap_bottom.into(),
             user_heap_top.into(),
@@ -801,7 +803,7 @@ impl MemorySet {
     }
 
     /// Refresh TLB with `sfence.vma`
-    pub fn activate(&self) {
+    pub fn change_pagetable(&self) {
         unsafe {
             let page_table = &mut (*self.page_table.get());
             page_table.activate();
@@ -815,16 +817,50 @@ impl MemorySet {
             .is_some()
     }
 
-    #[allow(unused)]
-    /// Find the immutable ref of map area by the given vpn
-    pub fn find_vm_area_by_vpn(&self, vpn: VirtPageNum) -> Option<&VmArea> {
-        // Range query to find the map area that this vpn belongs to
-        for area in self.mmap_areas.iter() {
-            if vpn == area.start_vpn() {
-                return Some(area);
-            }
+    pub fn attach_shm(&mut self, key: usize, start_va: VirtAddr) {
+        let (start_pa, size) = shm_get_address_and_size(key);
+        let flags = PTEFlags::V | PTEFlags::U | PTEFlags::W | PTEFlags::R;
+        let mut offset = 0;
+
+        while offset < size {
+            let va: VirtAddr = (start_va.0 + offset).into();
+            let pa: PhysAddr = (start_pa.0 + offset).into();
+            // println!("attach map va:{:x?} to pa{:x?}",va,pa);
+            unsafe { &mut (*self.page_table.get()) }.map(va.into(), pa.into(), flags);
+            offset += PAGE_SIZE;
         }
-        None
+        self.shm_top = self.shm_top.max(start_va.0 + size);
+        let shm_tracker = SharedMemoryTracker::new(key);
+
+        self.shm_trackers.insert(start_va, shm_tracker);
+        let vma = VmArea::new(
+            start_va,
+            (start_va.0 + size).into(),
+            MapType::Framed,
+            VmAreaType::Shared,
+            MapPermission::R | MapPermission::W,
+            None,
+            0,
+        );
+        self.shm_areas.push(vma);
+    }
+
+    pub fn detach_shm(&mut self, start_va: VirtAddr) -> usize {
+        // println!("detach start_va:{:?}",start_va);
+        let key = self.shm_trackers.get(&start_va).unwrap().key;
+        let (_, size) = shm_get_address_and_size(key);
+        // println!("detach size:{:?}",size);
+        let mut offset = 0;
+        while offset < size {
+            let va: VirtAddr = (start_va.0 + offset).into();
+            // println!("detach va:{:?}",va);
+            unsafe { &mut (*self.page_table.get()) }.unmap(va.into());
+            offset += PAGE_SIZE
+        }
+        self.shm_trackers.remove(&start_va);
+        let vpn: VirtPageNum = start_va.into();
+        self.shm_areas.retain(|x| x.start_vpn() != vpn);
+        shm_get_nattch(key)
     }
 }
 

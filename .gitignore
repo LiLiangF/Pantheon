@@ -6,5 +6,7 @@ target/
 .vscode/
 scripts/
 # *.img
-debug/
+# debug/
 # testsuits/
+Cargo.lock
+kernel-qemu

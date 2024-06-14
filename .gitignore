@@ -10,5 +10,5 @@ knet1/
 knet_package/
 knet_server/
 # *.img
-debug/
+# debug/
 # testsuits/

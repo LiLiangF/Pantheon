@@ -691,7 +691,7 @@ impl Task {
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
         // fork
         let vpn: VirtPageNum = va.floor();
-        info!("[check_lazy] vpn: {:?}", vpn.0);
+        // info!("[check_lazy] vpn: {:?}", vpn.0);
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
             let former_ppn = pte.unwrap().ppn();

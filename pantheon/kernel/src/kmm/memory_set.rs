@@ -408,15 +408,27 @@ impl MemorySet {
 
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
-        memory_set.user_stack_areas = VmArea::new(
-            user_stack_bottom.into(),
-            user_stack_top.into(),
-            MapType::Framed,
-            VmAreaType::UserStack,
-            MapPermission::R | MapPermission::W | MapPermission::U,
+        memory_set.insert(
+            VmArea::new(
+                user_stack_bottom.into(),
+                user_stack_top.into(),
+                MapType::Framed,
+                VmAreaType::UserStack,
+                MapPermission::R | MapPermission::W | MapPermission::U,
+                Some(Arc::clone(&elf_file)),
+                VirtAddr(user_stack_bottom).page_offset(),
+            ),
             None,
-            0,
         );
+        // memory_set.user_stack_areas = VmArea::new(
+        //     user_stack_bottom.into(),
+        //     user_stack_top.into(),
+        //     MapType::Framed,
+        //     VmAreaType::UserStack,
+        //     MapPermission::R | MapPermission::W | MapPermission::U,
+        //     None,
+        //     0,
+        // );
         info!(
             "[from_elf] map ustack: {:#x}, {:#x}",
             user_stack_bottom, user_stack_top,

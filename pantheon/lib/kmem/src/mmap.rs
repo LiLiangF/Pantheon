@@ -132,11 +132,7 @@ impl MmapPage {
         let len = PAGE_SIZE.min(file_size - self.offset);
         let buf = translated_bytes_buffer(token, VirtAddr::from(self.vpn).0 as *const u8, len);
         for b in buf.into_iter() {
-<<<<<<< HEAD
-            block_on(f.read(b.len(), b));
-=======
             f.read(b.len(), b).await;
->>>>>>> master
         }
         let _ = f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;

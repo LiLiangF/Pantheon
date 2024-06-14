@@ -44,6 +44,22 @@ crate_interface = "0.1"
 hashbrown = "0.14"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
-smoltcp = "0.11.0"
+smoltcp = { version = "0.11.0", default-features = false, features = [
+    "alloc",
+    "log",
+    "medium-ethernet",
+    "medium-ip",
+    "proto-ipv4",
+    "proto-ipv6",
+    "proto-dhcpv4",
+    "proto-ipv4-fragmentation",
+    "socket-udp",
+    "socket-tcp",
+    "socket-dhcpv4",
+    "async",
+] }
+
+managed = { version = "0.8.0",default-features = false, features=["map"] }
+
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}

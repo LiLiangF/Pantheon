@@ -43,11 +43,7 @@ pub fn init() {
             "TRACE" | "trace" => LevelFilter::Trace,
             _ => LevelFilter::Off,
         },
-<<<<<<< HEAD
         None => LevelFilter::Info,//
-=======
-        None => LevelFilter::Debug,
->>>>>>> master
     });
 }
 

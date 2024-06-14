@@ -47,7 +47,7 @@ pub fn sys_mmap(
     let prot = MmapProts::from_bits(prot).expect("unsupported mmap prot");
     let flags = MmapFlags::from_bits(flags).expect("unsupported mmap flags");
     if !flags.contains(MmapFlags::MAP_ANONYMOUS)
-        && (fd as usize >= fd_table.len() || fd_table[fd as usize].is_none())
+        && (fd as usize >= fd_table.table.len() || fd_table.table[fd as usize].is_none())
     {
         return Err(Errno::EBADF);
     }

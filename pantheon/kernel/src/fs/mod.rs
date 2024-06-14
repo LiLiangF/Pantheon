@@ -1,5 +1,6 @@
 //! 内核 fs
 pub mod fat32;
+pub mod fdtable;
 pub mod mount;
 pub mod page;
 pub mod page_cache;

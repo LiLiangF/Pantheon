@@ -320,9 +320,9 @@ impl File for Fat32File {
             st_mode = S_IFCHR;
         }
         let time_info = self.file_meta.inode.time_info();
-        let atime = time_info.access_time;
-        let mtime = time_info.modify_time;
-        let ctime = time_info.create_time;
+        let atime = time_info.access_time.into_ticks();
+        let mtime = time_info.modify_time.into_ticks();
+        let ctime = time_info.create_time.into_ticks();
         let ino = self.fid();
         kstat.init(
             st_size as i64,

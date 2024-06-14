@@ -16,6 +16,7 @@ use vfs::File;
 use crate::{
     fs::{
         fat32::{chdir, open},
+        fdtable::{self, FD_LIMIT},
         mount::MNT_TABLE,
         pipe::make_pipe,
     },
@@ -23,7 +24,7 @@ use crate::{
     return_errno,
     task::{
         processor::{current_user_token, take_current_task},
-        task::{Task, FD_LIMIT},
+        task::Task,
     },
 };
 
@@ -93,17 +94,19 @@ pub fn sys_pipe2(pipe: *mut i32, _flag: usize) -> Result {
     let task = take_current_task();
     let mut fd_table = task.fd_table.lock();
     let (pipe_read, pipe_write) = make_pipe();
-    let read_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-    if read_fd >= FD_LIMIT {
+    // let write_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+    let read_fd = fd_table.alloc_fd().unwrap();
+    if read_fd as usize >= FD_LIMIT {
         return_errno!(Errno::EMFILE);
     }
-    fd_table[read_fd] = Some(pipe_read);
+    fd_table.table[read_fd as usize] = Some(pipe_read);
 
-    let write_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+    // let write_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+    let write_fd = fd_table.alloc_fd().unwrap() as usize;
     if write_fd >= FD_LIMIT {
         return_errno!(Errno::EMFILE);
     }
-    fd_table[write_fd] = Some(pipe_write);
+    fd_table.table[write_fd] = Some(pipe_write);
 
     let buf = unsafe { core::slice::from_raw_parts_mut(pipe, 2 * core::mem::size_of::<i32>()) };
     buf[0] = read_fd as i32;
@@ -133,19 +136,19 @@ pub fn sys_dup(fd: usize) -> Result {
     debug!("[sys_dup2] start...");
     let task = take_current_task();
     let mut fd_table = task.fd_table.lock();
-
     // 检查传入 fd 的合法性
-    if fd >= fd_table.len() {
+    if fd >= fd_table.table.len() {
         return_errno!(Errno::EBADF, "oldfd is out of range, oldfd: {}", fd);
     }
-    if fd_table[fd].is_none() {
+    if fd_table.table[fd].is_none() {
         return_errno!(Errno::EBADF, "oldfd is not exist, oldfd {}", fd);
     }
-    let new_fd: usize = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+    // let new_fd: usize = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+    let new_fd = fd_table.alloc_fd().unwrap() as usize;
     if new_fd >= FD_LIMIT {
         return_errno!(Errno::EMFILE, "too many fd, newfd: {}", new_fd);
     }
-    fd_table[new_fd] = Some(Arc::clone(fd_table[fd].as_ref().unwrap()));
+    fd_table.table[new_fd] = Some(Arc::clone(fd_table.table[fd].as_ref().unwrap()));
 
     Ok(new_fd as isize)
 }
@@ -154,7 +157,7 @@ pub fn sys_dup(fd: usize) -> Result {
 pub fn sys_dup3(old_fd: usize, new_fd: usize) -> Result {
     debug!("[sys_dup3] start... oldfd:{}, newfd:{}", old_fd, new_fd);
     let task = take_current_task();
-    let mut fd_table = task.fd_table.lock();
+    let mut fd_table = &mut task.fd_table.lock().table;
 
     if old_fd >= fd_table.len() || fd_table[old_fd].is_none() {
         return_errno!(Errno::EBADF);
@@ -235,11 +238,12 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
         // 相对路径, 在当前工作目录
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), flags, mode).unwrap();
-        let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        let fd = fd_table.alloc_fd().unwrap() as usize;
         if fd >= FD_LIMIT {
             return_errno!(Errno::EMFILE);
         }
-        fd_table[fd] = Some(inode);
+        fd_table.table[fd] = Some(inode);
         Ok(fd as isize)
         // if let Some(inode) = open(open_path.clone(), flags, mode) {
         //     let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
@@ -252,17 +256,18 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
-        if dirfd >= fd_table.len() && dirfd > FD_LIMIT {
+        if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
         }
-        if let Some(file) = &fd_table[dirfd] {
+        if let Some(file) = &fd_table.table[dirfd] {
             let open_path = file.path().cd(path.clone());
             if let Some(tar_f) = open(open_path.clone(), flags, mode) {
-                let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+                // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+                let fd = fd_table.alloc_fd().unwrap() as usize;
                 if fd >= FD_LIMIT {
                     return_errno!(Errno::EMFILE);
                 }
-                fd_table[fd] = Some(tar_f);
+                fd_table.table[fd] = Some(tar_f);
                 debug!("[DEBUG] sys_openat return new fd:{}", fd);
                 Ok(fd as isize)
             } else {
@@ -280,7 +285,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 // #define SYS_close 57
 pub fn sys_close(fd: usize) -> Result {
     let task = take_current_task();
-    let mut fd_table = task.fd_table.lock();
+    let mut fd_table = &mut task.fd_table.lock().table;
     if fd >= fd_table.len() {
         return_errno!(Errno::EBADF, "try to close fd out of range {}", fd);
     }
@@ -333,7 +338,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let mut dirent = Dirent::new();
     let dent_len = size_of::<Dirent>();
     let mut total_len: usize = 0;
-    let fd_table = task.fd_table.lock();
+    let fd_table = &task.fd_table.lock().table;
 
     if fd == AT_FDCWD {
         if let Some(file) = open(work_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty()) {
@@ -395,7 +400,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
 pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
     let task = take_current_task();
     let buf = buf as *const u8;
-    let fd_table = task.fd_table.lock();
+    let fd_table = &task.fd_table.lock().table;
     // 文件描述符不合法
     if fd >= fd_table.len() {
         warn!("[WARNING] sys_read: fd >= fd_table.len, return -1");
@@ -458,7 +463,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
         fd as isize, buf, len
     );
     let task = take_current_task();
-    let fd_table = task.fd_table.lock();
+    let fd_table = &task.fd_table.lock().table;
     let file = fd_table[fd].as_ref().unwrap().clone();
     // 文件不可写
     if !file.writeable() {
@@ -577,10 +582,10 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
         Ok(0)
     } else {
         let dirfd = dirfd as usize;
-        if dirfd >= fd_table.len() && dirfd > FD_LIMIT {
+        if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
             return_errno!(Errno::EBADF, "fd {} is out of range or reach limit", dirfd);
         }
-        if let Some(file) = &fd_table[dirfd] {
+        if let Some(file) = &fd_table.table[dirfd] {
             let open_path = file.path().cd(path);
             let _ = open(
                 open_path.clone(),
@@ -701,18 +706,18 @@ pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
     let mut kstat = Kstat::new();
 
     let dirfd = fd as usize;
-    if dirfd >= fd_table.len() {
+    if dirfd >= fd_table.table.len() {
         return_errno!(
             Errno::EBADF,
             "fd {} is out of range: {}",
             dirfd,
-            fd_table.len()
+            fd_table.table.len()
         );
     }
     if dirfd >= FD_LIMIT {
         return_errno!(Errno::EBADF, "fd {} reached limit", dirfd);
     }
-    if let Some(file) = &fd_table[dirfd] {
+    if let Some(file) = &fd_table.table[dirfd] {
         file.fstat(&mut kstat);
         userbuf.write(kstat.as_bytes());
         Ok(0)

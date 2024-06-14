@@ -48,7 +48,6 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
     Ok(task_id as isize)
 }
 
-<<<<<<< HEAD
 /// #define SYS_execve 221
 ///
 /// 功能：执行一个指定的程序；
@@ -69,13 +68,6 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize ) -> Result 
     let path=path as *const u8;
     let mut argv=argv as *const usize;
     let mut envp=envp as *const u8;
-=======
-// #define SYS_execve 221
-pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
-    let path = path as *const u8;
-    let mut argv = argv as *const usize;
-    let mut envp = envp as *const usize;
->>>>>>> master
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
@@ -117,14 +109,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
-<<<<<<< HEAD
-
     task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
-
-    
-=======
-    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
->>>>>>> master
     Ok(0 as isize)
 }
 

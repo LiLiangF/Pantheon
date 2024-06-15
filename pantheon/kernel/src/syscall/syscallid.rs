@@ -71,6 +71,7 @@ gen_syscallid! {
      SYS_NANOSLEEP = 101,
      SYS_SETITIMER = 103,
      SYS_SCHED_YIELD = 124,
+     SYS_SIGPROCMASK = 135,
      SYS_TIMES = 153,
      SYS_UNAME = 160,
      SYS_GETTIMEOFDAY = 169,

@@ -4,7 +4,7 @@ pub mod syscallid;
 
 use impls::{
     sys_get_robust_list, sys_getuid, sys_mprotect, sys_set_tid_address, sys_setitimer, sys_shmat,
-    sys_shmctl, sys_shmdt, sys_shmget,
+    sys_shmctl, sys_shmdt, sys_shmget, sys_sigprocmask,
 };
 use nix::itimerval;
 
@@ -106,6 +106,12 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_SHMAT => sys_shmat(args[0], args[1], args[2]),
         SyscallId::SYS_SHMDT => sys_shmdt(args[0]),
         SyscallId::SYS_MPROTECT => sys_mprotect(args[0], args[1], args[2]),
+        SyscallId::SYS_SIGPROCMASK => sys_sigprocmask(
+            args[0] as usize,
+            args[1] as *const usize,
+            args[2] as *mut usize,
+            args[3],
+        ),
     };
 
     match ret {

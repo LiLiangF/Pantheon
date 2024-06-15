@@ -10,7 +10,7 @@ pub mod address;
 pub mod frame_allocator;
 // pub mod kvmm;
 // pub mod memory_set;
-pub mod mmap;
+// pub mod mmap;
 pub mod page_table;
 pub mod permission;
 pub mod vm_area;

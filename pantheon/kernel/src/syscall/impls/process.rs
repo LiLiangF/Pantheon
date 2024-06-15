@@ -10,10 +10,8 @@ use klog::sbi::shutdown;
 use kmem::address::VirtAddr;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
-use utlis::{
-    async_utlis::block_on,
-    errno::{Errno, Result},
-};
+use task::ops::yield_now;
+use utlis::errno::{Errno, Result};
 
 use crate::{
     fs::fat32::open,
@@ -21,7 +19,6 @@ use crate::{
     return_errno,
     task::{
         manager::TASK_MANAGER,
-        ops::yield_now,
         processor::{take_current_task, take_current_trap_cx},
         schedule::spawn_utask,
     },
@@ -170,7 +167,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         })? {
             if exit_status_addr != 0 {
                 let task = take_current_task();
-                task.check_lazy(exit_status_addr.into()).await;
+                task.check_lazy(exit_status_addr.into());
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr
@@ -239,7 +236,6 @@ pub async fn sys_sched_yield() -> Result {
 // #define set_tid_address 96
 pub fn sys_set_tid_address(tidptr: usize) -> Result {
     let task = take_current_task();
-    // task.check_lazy(tidptr.into()).await;
     info!("[sys_set_tid_address] tid_ptr: {:#x}", tidptr);
     task.set_tid_address(tidptr);
     Ok(task.get_taskid() as isize)

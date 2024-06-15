@@ -6,10 +6,9 @@ use alloc::{
 
 use nix::Kstat;
 use spin::Mutex;
+use task::ops::yield_now;
 use utlis::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
-
-use crate::task::ops::yield_now;
 
 pub struct Pipe {
     readable: bool,

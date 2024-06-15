@@ -9,16 +9,14 @@ use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
     sepc, stval,
 };
+use task::ops::yield_now;
 use time_tracer::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{
     ipc::signal::current_add_signal,
     syscall::syscall,
-    task::{
-        ops::yield_now,
-        processor::{take_current_task, take_current_trap_cx},
-    },
+    task::processor::{take_current_task, take_current_trap_cx},
 };
 
 /// 内核态 trap 发生时的处理函数
@@ -52,7 +50,7 @@ pub async fn user_trap_handler() {
     );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
-            info!("Trap UserEnvCall");
+            debug!("Trap UserEnvCall");
             let cx = take_current_trap_cx();
             cx.sepc += 4;
             debug!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
@@ -88,7 +86,7 @@ pub async fn user_trap_handler() {
                 task.get_taskid()
             );
 
-            let lazy: isize = task.check_lazy(va).await;
+            let lazy: isize = task.check_lazy_async(va).await;
             if lazy != 0 {
                 current_add_signal(Signal::SIGSEGV);
             }

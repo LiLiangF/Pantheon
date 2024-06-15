@@ -7,7 +7,6 @@ use config::FD_LIMIT;
 use log::{debug, info, warn};
 use nix::{CreateMode, Dirent, Kstat, OpenFlags};
 use utlis::{
-    async_utlis::block_on,
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };

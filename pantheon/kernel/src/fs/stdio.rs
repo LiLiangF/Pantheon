@@ -4,8 +4,6 @@ use klog::sbi::console_getchar;
 use utlis::{errno::Errno, user_buffer::UserBuffer};
 use vfs::{file::FileMeta, File, FileRet};
 
-use crate::task::ops::yield_now;
-
 pub struct Stdin;
 
 impl File for Stdin {

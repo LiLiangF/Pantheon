@@ -8,7 +8,6 @@ use config::{
 use kmem::{
     address::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum},
     frame_allocator::{alloc_frame, enquire_refcount, frame_add_ref, FrameTracker},
-    mmap::MmapManager,
     page_table::{PTEFlags, PageTable, PageTableEntry},
     permission::{MapPermission, MapType},
     vm_area::{VmArea, VmAreaType},
@@ -22,7 +21,7 @@ use nix::{
 use vfs::File;
 use xmas_elf::{sections::SectionData, ElfFile};
 
-use super::kvmm::acquire_kvmm;
+use super::{kvmm::acquire_kvmm, mmap::MmapManager};
 use crate::{
     fs::fat32::open,
     ipc::shared_memory::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
@@ -365,13 +364,6 @@ impl MemorySet {
             }
         }
         // get auxv vector
-        // auxs.push(AuxEntry(0x21, 0 as usize)); // no vdso
-        // auxs.push(AuxEntry(0x28, 0 as usize)); // AT_L1I_CACHESIZE:     0
-        // auxs.push(AuxEntry(0x29, 0 as usize)); // AT_L1I_CACHEGEOMETRY: 0x0
-        // auxs.push(AuxEntry(0x2a, 0 as usize)); // AT_L1D_CACHESIZE:     0
-        // auxs.push(AuxEntry(0x2b, 0 as usize)); // AT_L1D_CACHEGEOMETRY: 0x0
-        // auxs.push(AuxEntry(0x2c, 0 as usize)); // AT_L2_CACHESIZE:      0
-        // auxs.push(AuxEntry(0x2d, 0 as usize)); // AT_L2_CACHEGEOMETRY:  0x0
         auxs.push(AuxEntry(AT_PHENT, elf.header.pt2.ph_entry_size() as usize)); // ELF64 header 64bytes
         auxs.push(AuxEntry(AT_PHNUM, ph_count as usize));
         // Interp
@@ -408,27 +400,16 @@ impl MemorySet {
 
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
-        memory_set.insert(
-            VmArea::new(
-                user_stack_bottom.into(),
-                user_stack_top.into(),
-                MapType::Framed,
-                VmAreaType::UserStack,
-                MapPermission::R | MapPermission::W | MapPermission::U,
-                Some(Arc::clone(&elf_file)),
-                VirtAddr(user_stack_bottom).page_offset(),
-            ),
+
+        memory_set.user_stack_areas = VmArea::new(
+            user_stack_bottom.into(),
+            user_stack_top.into(),
+            MapType::Framed,
+            VmAreaType::UserStack,
+            MapPermission::R | MapPermission::W | MapPermission::U,
             None,
+            0,
         );
-        // memory_set.user_stack_areas = VmArea::new(
-        //     user_stack_bottom.into(),
-        //     user_stack_top.into(),
-        //     MapType::Framed,
-        //     VmAreaType::UserStack,
-        //     MapPermission::R | MapPermission::W | MapPermission::U,
-        //     None,
-        //     0,
-        // );
         info!(
             "[from_elf] map ustack: {:#x}, {:#x}",
             user_stack_bottom, user_stack_top,
@@ -738,7 +719,6 @@ impl MemorySet {
     }
 
     pub fn lazy_alloc_stack(&mut self, vpn: VirtPageNum) -> isize {
-        info!("vpn :: {:x}", vpn.0);
         self.user_stack_areas
             .lazy_map_vpn(vpn, unsafe { &mut (*self.page_table.get()) });
 

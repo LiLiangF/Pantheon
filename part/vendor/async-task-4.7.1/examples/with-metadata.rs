@@ -1,12 +1,14 @@
 //! A single threaded executor that uses shortest-job-first scheduling.
 
-use std::cell::RefCell;
-use std::collections::BinaryHeap;
-use std::pin::Pin;
-use std::task::{Context, Poll};
-use std::thread;
-use std::time::{Duration, Instant};
-use std::{cell::Cell, future::Future};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BinaryHeap,
+    future::Future,
+    pin::Pin,
+    task::{Context, Poll},
+    thread,
+    time::{Duration, Instant},
+};
 
 use async_task::{Builder, Runnable, Task};
 use pin_project_lite::pin_project;

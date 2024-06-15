@@ -293,13 +293,13 @@ impl Task {
         spawn_utask(task);
     }
     // todo:
-    pub async fn init_ustack(
+    pub fn init_ustack(
         &self,
         user_sp: usize,
         args: Vec<String>,
         envs: Vec<String>,
         auxs: &mut Vec<AuxEntry>,
-    ) -> (usize, usize, usize, usize) {
+    ) -> (usize, usize, usize, usize, usize) {
         let mut user_sp = user_sp;
 
         // argv is a vector of each arg's addr
@@ -310,7 +310,7 @@ impl Task {
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            self.check_lazy(user_sp.into()).await;
+            self.check_lazy(user_sp.into());
             let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
@@ -322,7 +322,6 @@ impl Task {
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
-            self.check_lazy(user_sp.into()).await;
             let p = user_sp as *mut u8;
             unsafe {
                 argv[i] = user_sp;
@@ -331,23 +330,23 @@ impl Task {
             }
         }
         user_sp -= user_sp % core::mem::size_of::<usize>();
-        // // Copy `platform`
-        // let platform = "RISC-V64";
-        // user_sp -= platform.len() + 1;
-        // user_sp -= user_sp % core::mem::size_of::<usize>();
-        // let p = user_sp as *mut u8;
-        // unsafe {
-        //     p.copy_from(platform.as_ptr(), platform.len());
-        //     *((p as usize + platform.len()) as *mut u8) = 0;
-        // }
+        // Copy `platform`
+        let platform = "RISC-V64";
+        user_sp -= platform.len() + 1;
+        user_sp -= user_sp % core::mem::size_of::<usize>();
+        let p = user_sp as *mut u8;
+        unsafe {
+            p.copy_from(platform.as_ptr(), platform.len());
+            *((p as usize + platform.len()) as *mut u8) = 0;
+        }
 
-        // // Copy 16 random bytes(here is 0)
-        // user_sp -= 16;
-        // auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
-        // // Padding
-        // user_sp -= user_sp % 16;
+        // Copy 16 random bytes(here is 0)
+        user_sp -= 16;
+        auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
+        // Padding
+        user_sp -= user_sp % 16;
 
-        // auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
+        auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
         auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
 
         // Construct auxv
@@ -392,110 +391,7 @@ impl Task {
         unsafe {
             *(user_sp as *mut usize) = args.len();
         }
-        (args.len(), argv_base, envp_base, auxv_base)
-    }
-
-    pub fn init_ustack2(
-        &self,
-        user_sp: usize,
-        args: Vec<String>,
-        envs: Vec<String>,
-        auxs: &mut Vec<AuxEntry>,
-    ) -> (usize, usize, usize, usize) {
-        // 存放环境与参数的字符串本身
-        fn push_str(sp: &mut usize, s: &str) -> usize {
-            let len = s.len();
-            *sp -= len + 1; // +1 for NUL ('\0')
-            unsafe {
-                // core::ptr::copy_nonoverlapping(s.as_ptr(), *sp as *mut u8, len);
-                for (i, c) in s.bytes().enumerate() {
-                    log::trace!(
-                        "push_str: {:x} ({:x}) <- {:?}",
-                        *sp + i,
-                        i,
-                        core::str::from_utf8_unchecked(&[c])
-                    );
-                    *((*sp as *mut u8).add(i)) = c;
-                }
-                *(*sp as *mut u8).add(len) = 0u8;
-            }
-            *sp
-        }
-        let mut sp = user_sp;
-        // 存放环境与参数的字符串本身
-        let envs_ptrv: Vec<usize> = (0..envs.len())
-            .map(|idx| {
-                self.check_lazy2(sp.into());
-                let sp = &mut sp;
-                let len = envs[idx].len();
-                *sp -= len + 1; // +1 for NUL ('\0')
-                unsafe {
-                    // core::ptr::copy_nonoverlapping(s.as_ptr(), *sp as *mut u8, len);
-                    for (i, c) in envs[idx].bytes().enumerate() {
-                        trace!(
-                            "push_str: {:x} ({:x}) <- {:?}",
-                            *sp + i,
-                            i,
-                            core::str::from_utf8_unchecked(&[c])
-                        );
-                        *((*sp as *mut u8).add(i)) = c;
-                    }
-                    *(*sp as *mut u8).add(len) = 0u8;
-                }
-                *sp
-            })
-            .collect();
-        // let env_ptrs: Vec<usize> = envs.iter().rev().map(|s| push_str(&mut sp,
-        // s)).collect();
-        let arg_ptrs: Vec<usize> = args.iter().rev().map(|s| push_str(&mut sp, s)).collect();
-        // 随机对齐 (我们取 0 长度的随机对齐), 平台标识符，随机数与对齐
-        fn align16(sp: &mut usize) {
-            *sp = (*sp - 1) & !0xf;
-        }
-
-        let rand_size = 0;
-        let platform = "RISC-V64";
-        let rand_bytes = "Meow~ O4 here;D"; // 15 + 1 char for 16bytes
-
-        sp -= rand_size;
-        push_str(&mut sp, platform);
-        push_str(&mut sp, rand_bytes);
-        align16(&mut sp);
-
-        // 存放 auxv
-        fn push_aux_elm(sp: &mut usize, elm: &AuxEntry) {
-            *sp -= core::mem::size_of::<AuxEntry>();
-            unsafe {
-                core::ptr::write(*sp as *mut AuxEntry, *elm);
-            }
-        }
-        // 注意推栈是 "倒着" 推的，所以先放 null, 再逆着放别的
-        push_aux_elm(&mut sp, &AuxEntry(AT_NULL, 0));
-        for aux in auxs.into_iter().rev() {
-            push_aux_elm(&mut sp, &aux);
-        }
-
-        // 存放 envp 与 argv 指针
-        fn push_usize(sp: &mut usize, ptr: usize) {
-            *sp -= core::mem::size_of::<usize>();
-            log::debug!("addr: 0x{:x}, content: {:x}", *sp, ptr);
-            unsafe {
-                core::ptr::write(*sp as *mut usize, ptr);
-            }
-        }
-
-        push_usize(&mut sp, 0);
-        envs_ptrv.iter().for_each(|ptr| push_usize(&mut sp, *ptr));
-        let env_ptr_ptr = sp;
-
-        push_usize(&mut sp, 0);
-        arg_ptrs.iter().for_each(|ptr| push_usize(&mut sp, *ptr));
-        let arg_ptr_ptr = sp;
-
-        // 存放 argc
-        let argc = args.len();
-        push_usize(&mut sp, argc);
-        (argc, arg_ptr_ptr, env_ptr_ptr, 0)
+        (user_sp, args.len(), argv_base, envp_base, auxv_base)
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
@@ -512,8 +408,8 @@ impl Task {
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
-        let (argc, argv_base, envp_base, auxv_base) =
-            self.init_ustack(user_sp, args, envs, &mut auxs).await;
+        let (user_sp, argc, argv_base, envp_base, auxv_base) =
+            self.init_ustack(user_sp, args, envs, &mut auxs);
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
         self.trap_context_mut().change_user_context(
             entry_point,
@@ -680,7 +576,7 @@ impl Task {
     /// Used for:
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
-    pub async fn check_lazy(&self, va: VirtAddr) -> isize {
+    pub async fn check_lazy_async(&self, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -691,7 +587,6 @@ impl Task {
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
         // fork
         let vpn: VirtPageNum = va.floor();
-        // info!("[check_lazy] vpn: {:?}", vpn.0);
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
             let former_ppn = pte.unwrap().ppn();
@@ -727,7 +622,7 @@ impl Task {
         }
     }
 
-    pub fn check_lazy2(&self, va: VirtAddr) -> isize {
+    pub fn check_lazy(&self, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -752,14 +647,11 @@ impl Task {
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            info!("[check_lazy] lazy_alloc_stack");
+            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
             info!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
-        } else if va >= mmap_start && va < mmap_end {
-            warn!("[check_lazy] lazy_alloc_mmap");
-            0
         } else {
             warn!("[check_lazy] {:x?}", va);
             warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);

@@ -1,4 +1,5 @@
 use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
+use task::ops::yield_now;
 use time_tracer::{get_time_ms, get_timeval};
 use utlis::{
     errno::{Errno, Result},
@@ -8,10 +9,7 @@ use utlis::{
 use crate::{
     kmm::{translated_bytes_buffer, translated_mut, translated_ref},
     return_errno,
-    task::{
-        ops::yield_now,
-        processor::{current_user_token, take_current_task},
-    },
+    task::processor::{current_user_token, take_current_task},
 };
 
 /// #define SYS_times 153

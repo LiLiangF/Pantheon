@@ -5,7 +5,7 @@ use core::mem::size_of;
 
 use config::FD_LIMIT;
 use log::{debug, info, warn};
-use nix::{CreateMode, Dirent, Kstat, OpenFlags};
+use nix::{CreateMode, Dirent, FcntlFlags, Kstat, OpenFlags, RTC_RD_TIME, TIOCSPGRP};
 use utlis::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
@@ -54,18 +54,24 @@ pub fn sys_getcwd(buf: *mut u8, size: usize) -> Result {
     if buf as usize != 0 && size == 0 {
         return_errno!(Errno::EINVAL, "buf is not NULL but size is zero");
     }
-    // let token = current_user_token();
-    // let buf_vec = translated_bytes_buffer(token, buf, size);
-    // let mut userbuf = UserBuffer::wrap(buf_vec);
-    // userbuf.write(cwd_str);
-    // userbuf.write_at(cwd_str.len(), &[0]); // 添加字符串末尾的\0
+
     let inner = take_current_task().lock();
     let cwd = inner.current_path.clone().to_string();
     let cwd_str = cwd.as_bytes();
-    let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, size) };
-    userbuf.fill(0 as u8);
-    let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, cwd.len()) };
-    userbuf.copy_from_slice(cwd_str);
+
+    // TODO change to copy_from_slice
+    // let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, size)
+    // }; userbuf.fill(0 as u8);
+    // let userbuf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8,
+    // cwd.len()) }; userbuf.copy_from_slice(cwd_str);
+
+    let token = current_user_token();
+
+    let buf_vec = translated_bytes_buffer(token, buf, size);
+    let mut userbuf = UserBuffer::wrap(buf_vec);
+    userbuf.write(cwd_str);
+    userbuf.write_at(cwd_str.len(), &[0]); // 添加字符串末尾的\0
+
     Ok(buf as isize)
 }
 
@@ -716,4 +722,73 @@ pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
     } else {
         return_errno!(Errno::EBADF, "could not find fd: {}", dirfd);
     }
+}
+
+// fcmtl 25
+pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
+    let task = take_current_task();
+    let cmd = FcntlFlags::from_bits(cmd).unwrap();
+    let mut fd_table = task.fd_table.lock();
+    match cmd {
+        FcntlFlags::F_SETFL => {
+            if let Some(file) = &fd_table[fd as usize] {
+                file.set_flags(OpenFlags::from_bits(arg.unwrap() as u32).unwrap());
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
+            }
+        }
+        // Currently, only one such flag is defined: FD_CLOEXEC (value: 1)
+        FcntlFlags::F_GETFD => {
+            // Return (as the function result) the file descriptor flags; arg is ignored.
+            if let Some(file) = &fd_table[fd as usize] {
+                return Ok(file.available() as isize);
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
+            }
+        }
+        FcntlFlags::F_SETFD => {
+            // Set the file descriptor flags to the value specified by arg.
+            if let Some(file) = &fd_table[fd as usize] {
+                if arg.unwrap() != 0 {
+                    file.set_cloexec();
+                }
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
+            }
+        }
+        FcntlFlags::F_GETFL => {
+            // Return (as the function result) the file access mode and the file status
+            // flags; arg is ignored. todo
+            return Ok(04000);
+        }
+        FcntlFlags::F_DUPFD_CLOEXEC => {
+            let inner = task.inner_mut();
+            let start_num = arg.unwrap();
+            let mut new_fd = 0;
+            _ = new_fd;
+            let mut tmp_fd = Vec::new();
+            let fd_limit = inner.rlimit_nofile.rlim_cur;
+            loop {
+                new_fd = TaskControlBlock::alloc_fd(&mut fd_table, fd_limit);
+                fd_table[new_fd] = Some(Arc::new(Stdin));
+                if new_fd >= start_num {
+                    break;
+                } else {
+                    tmp_fd.push(new_fd);
+                }
+            }
+            for i in tmp_fd {
+                fd_table[i].take();
+            }
+            fd_table[new_fd] = match &fd_table[fd as usize] {
+                Some(fd) => Some(Arc::clone(fd)),
+                None => return_errno!(Errno::EBADF, "fd {} is not exist", fd),
+            };
+            fd_table[new_fd].as_ref().unwrap().set_cloexec();
+            drop(fd_table);
+            return Ok(new_fd as isize);
+        }
+        _ => return_errno!(Errno::EINVAL, "cmd {:?} is not supported", cmd),
+    }
+    Ok(0)
 }

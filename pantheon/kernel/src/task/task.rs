@@ -13,8 +13,8 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
-    info, AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RLimit, RobustList, SigMask,
-    AT_EXECFN, AT_NULL, AT_RANDOM,
+    info, AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RLimit, RobustList, SigAction,
+    SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
@@ -23,7 +23,7 @@ use vfs::File;
 use super::thread_group::ThreadGroup;
 use crate::{
     fs::stdio::{Stdin, Stdout},
-    ipc::signal::{PendingSigs, SigHandlerManager, SignalContext, SignalQueue},
+    ipc::signal::{PendingSigs, SigActions, SignalContext},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{
         exit::terminate_all_tasks_except_process,
@@ -47,7 +47,7 @@ pub struct Task {
 
     pub process: Option<Weak<Task>>,
 
-    pub signals: Arc<SpinMutex<PendingSigs>>,
+    pub pending_signals: Arc<SpinMutex<PendingSigs>>,
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
 
@@ -84,11 +84,11 @@ pub struct ThreadControlBlock {
 
     pub waker: Option<Waker>,
 
-    pub blocked_sigs: SigMask,
+    pub sigmask: SigMask, // 用于表明被阻塞的信号，任务不处理这些信号
 
-    pub sig_handlers: SigHandlerManager,
+    pub sigactions: SigActions,
 
-    pub signal_context: Option<UserContext>, // usercontext
+    pub signal_context: Option<UserContext>,
 
     pub clear_child_tid: usize,
 
@@ -142,19 +142,19 @@ impl Task {
     }
 
     pub fn sig_mask(&self) -> &SigMask {
-        unsafe { &(*self.tcb.get()).blocked_sigs }
+        unsafe { &(*self.tcb.get()).sigmask }
     }
 
     pub fn sig_mask_mut(&self) -> &mut SigMask {
-        unsafe { &mut (*self.tcb.get()).blocked_sigs }
+        unsafe { &mut (*self.tcb.get()).sigmask }
     }
 
-    pub fn sig_handler(&self) -> &SigHandlerManager {
-        unsafe { &(*self.tcb.get()).sig_handlers }
+    pub fn sig_actions(&self) -> &SigActions {
+        unsafe { &(*self.tcb.get()).sigactions }
     }
 
-    pub fn sig_handler_mut(&self) -> &mut SigHandlerManager {
-        unsafe { &mut (*self.tcb.get()).sig_handlers }
+    pub fn sig_actions_mut(&self) -> &mut SigActions {
+        unsafe { &mut (*self.tcb.get()).sigactions }
     }
 
     pub fn set_tid_address(&self, tidptr: usize) {
@@ -250,7 +250,7 @@ impl Task {
         let task = Arc::new(Self {
             task_id: taskid,
             process: None,
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(vec![
                 // 0 -> stdin
@@ -277,8 +277,8 @@ impl Task {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
                 },
-                blocked_sigs: SigMask::empty(),
-                sig_handlers: SigHandlerManager::new(),
+                sigmask: SigMask::empty(),
+                sigactions: SigActions::new(),
                 waker: None,
                 signal_context: None,
                 clear_child_tid: 0,
@@ -473,7 +473,7 @@ impl Task {
         let child_task = Arc::new(Self {
             task_id: taskid,
             process: None,
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table,
             pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
@@ -490,8 +490,8 @@ impl Task {
             })),
             tcb: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
-                sig_handlers: SigHandlerManager::new(),
-                blocked_sigs: SigMask::empty(),
+                sigactions: SigActions::new(),
+                sigmask: SigMask::empty(),
                 waker: None,
                 signal_context: None,
                 clear_child_tid,
@@ -541,14 +541,14 @@ impl Task {
         let child_task = Arc::new(Self {
             task_id: taskid,
             process: Some(Arc::downgrade(self)),
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: self.fd_table.clone(),
             pcb: self.pcb.clone(),
             tcb: SyncUnsafeCell::new(ThreadControlBlock {
                 trap_context,
-                sig_handlers: SigHandlerManager::new(),
-                blocked_sigs: SigMask::empty(),
+                sigactions: SigActions::new(),
+                sigmask: SigMask::empty(),
                 waker: None,
                 signal_context: None,
                 clear_child_tid,

@@ -1,7 +1,7 @@
 use alloc::collections::VecDeque;
 
 use log::{debug, info};
-use nix::{ActionType, SigAction, SigInfo, SigMask, Signal, SIG_NUM};
+use nix::{ActionType, KSigAction, SigAction, SigInfo, SigMask, Signal, SIG_NUM};
 use trap::ctx::UserContext;
 
 use crate::task::{
@@ -19,14 +19,11 @@ pub struct PendingSigs {
     pub bitmap: SigMask,
 }
 
-pub struct SignalQueue {
-    pub blocked_sigs: SigMask,
-    pub sig_handlers: SigHandlerManager,
-}
+// pub struct SignalQueue {
+//     pub blocked_sigs: SigMask,
+//     pub sig_handlers: SigActionVec,
+// }
 
-pub struct SigHandlerManager {
-    pub sigactions: [SigAction; SIG_NUM],
-}
 impl PendingSigs {
     pub fn new() -> Self {
         Self {
@@ -56,15 +53,15 @@ impl PendingSigs {
         });
     }
 }
-impl SignalQueue {
-    pub fn new() -> Self {
-        Self {
-            // pending_sigs: PendingSigs::new(),
-            blocked_sigs: SigMask::from_bits(0).unwrap(),
-            sig_handlers: SigHandlerManager::new(),
-        }
-    }
-}
+// impl SignalQueue {
+//     pub fn new() -> Self {
+//         Self {
+//             // pending_sigs: PendingSigs::new(),
+//             blocked_sigs: SigMask::from_bits(0).unwrap(),
+//             sig_handlers: SigHandlerManager::new(),
+//         }
+//     }
+// }
 
 impl PendingSigs {
     pub fn check_same(&mut self, siginfo: SigInfo) -> bool {
@@ -76,15 +73,18 @@ impl PendingSigs {
         true
     }
 }
+pub struct SigActions {
+    pub sigactions: [KSigAction; SIG_NUM],
+}
 
-impl SigHandlerManager {
+impl SigActions {
     pub fn new() -> Self {
-        let sigactions: [SigAction; SIG_NUM] =
-            core::array::from_fn(|signo| SigAction::new(Signal::from((signo + 1) as u32)));
+        let sigactions: [KSigAction; SIG_NUM] =
+            core::array::from_fn(|signo| KSigAction::new(Signal::from((signo + 1) as u32)));
         Self { sigactions }
     }
 
-    pub fn get(&self, signo: usize) -> Option<&SigAction> {
+    pub fn get(&self, signo: usize) -> Option<&KSigAction> {
         if signo < SIG_NUM {
             Some(&self.sigactions[signo])
         } else {
@@ -92,7 +92,7 @@ impl SigHandlerManager {
         }
     }
 
-    pub fn set_sigaction(&mut self, signo: usize, sigaction: SigAction) {
+    pub fn set_sigaction(&mut self, signo: usize, sigaction: KSigAction) {
         if signo < SIG_NUM {
             self.sigactions[signo] = sigaction;
         }
@@ -101,15 +101,15 @@ impl SigHandlerManager {
 
 pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
     let task = take_current_task();
-    if task.signals.lock().sigs_queue.is_empty() {
+    if task.pending_signals.lock().sigs_queue.is_empty() {
         return None;
     }
-    let total_len = task.signals.lock().sigs_queue.len();
+    let total_len = task.pending_signals.lock().sigs_queue.len();
     let mut cnt = 0;
     while cnt < total_len {
-        let mut pendingsig = task.signals.lock();
+        let mut pendingsig = task.pending_signals.lock();
         let signo = pendingsig.pop().unwrap();
-        let sig_handler = task.sig_handler_mut();
+        let sig_handler = task.sig_actions_mut();
         cnt += 1;
         if signo.si_signo != 9
             && signo.si_signo != 19
@@ -144,7 +144,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
             ActionType::User { entry } => {
                 let old_blocked_sigs = task.sig_mask_mut();
                 task.sig_mask_mut().add(signo.si_signo as u32);
-                *old_blocked_sigs |= sig_action.unwrap().clone().sa_mask;
+                *old_blocked_sigs |= sig_action.unwrap().clone().sig_action.sa_mask;
 
                 info!("handle signal {:?}", signo);
 
@@ -152,6 +152,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                 save_context_for_sig_handler();
 
                 take_current_trap_cx().sepc = sig_handler.sigactions[signo.si_signo as usize]
+                    .sig_action
                     .sa_handler as *const usize
                     as usize;
                 // a0
@@ -165,7 +166,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
 
 pub fn current_add_signal(signal: Signal) {
     let task = take_current_task();
-    task.signals.lock().send_signal(signal);
+    task.pending_signals.lock().send_signal(signal);
 }
 
 fn save_context_for_sig_handler() {

@@ -1,0 +1,36 @@
+use nix::{RTC_RD_TIME, TCGETS, TCSETS, TIOCGPGRP, TIOCGWINSZ, TIOCSPGRP};
+use utlis::errno::{Errno, Result};
+
+use crate::{
+    kmm::translated_mut,
+    return_errno,
+    task::processor::{current_user_token, take_current_task},
+};
+
+// ioctl 29
+pub fn sys_ioctl(fd: i32, request: usize, argp: *mut u8) -> Result {
+    let token = current_user_token();
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    // 文件描述符不合法
+    if fd as usize >= fd_table.len() {
+        return_errno!(
+            Errno::EBADF,
+            "fd {} is out of fd_table.len: {}",
+            fd,
+            fd_table.len()
+        );
+    }
+    unsafe {
+        match request {
+            TCGETS => {}
+            TCSETS => {}
+            TIOCGPGRP => *argp = 0 as u8,
+            TIOCSPGRP => {}
+            TIOCGWINSZ => *argp = 0 as u8,
+            RTC_RD_TIME => {}
+            _ => return_errno!(Errno::EINVAL, "request {} is not supported", request),
+        }
+    }
+    Ok(0)
+}

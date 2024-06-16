@@ -65,6 +65,7 @@ pub fn translated_str(ptr: *const u8) -> String {
     string
 }
 
+/// todo delete
 /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的不可变切片
 pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
     let offset = ptr as usize % PAGE_SIZE;
@@ -76,6 +77,7 @@ pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
         .as_ref()
 }
 
+/// todo delete
 /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的切片
 pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
     let offset: usize = ptr as usize % PAGE_SIZE;

@@ -1,4 +1,5 @@
 pub const MAX_SIGNUM: u32 = 64;
+pub const SIG_ERR: usize = usize::MAX;
 pub const SIG_DFL: usize = 0;
 pub const SIG_IGN: usize = 1;
 
@@ -299,12 +300,11 @@ pub enum ActionType {
 
 impl ActionType {
     pub const fn default(sig: Signal) -> Self {
-        use ActionType::*;
         match sig {
-            Signal::SIGCHLD | Signal::SIGURG => Ignore,
-            Signal::SIGSTOP => Suspend,
-            Signal::SIGCONT => Resume,
-            _ => ActionType::Kill,
+            Signal::SIGCHLD | Signal::SIGURG | Signal::SIGWINCH => Self::Ignore,
+            Signal::SIGSTOP | Signal::SIGTSTP | Signal::SIGTTIN | Signal::SIGTTOU => Self::Suspend,
+            Signal::SIGCONT => Self::Resume,
+            _ => Self::Kill,
         }
     }
 }
@@ -312,17 +312,36 @@ impl ActionType {
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct SigAction {
-    pub sa_type: ActionType,
+    // pub sa_type: ActionType,
     pub sa_handler: usize,
     pub sa_flags: SAFlags,
     pub sa_restorer: usize,
     pub sa_mask: SigMask,
 }
 
-impl SigAction {
+#[derive(Copy, Clone, Debug)]
+pub struct KSigAction {
+    pub sa_type: ActionType,
+    pub sig_action: SigAction,
+    // pub sa_handler: usize,
+    // pub sa_flags: SAFlags,
+    // pub sa_restorer: usize,
+    // pub sa_mask: SigMask,
+}
+
+impl KSigAction {
     pub fn new(signal: Signal) -> Self {
         Self {
             sa_type: ActionType::default(signal),
+            sig_action: SigAction::new(),
+        }
+    }
+}
+
+impl SigAction {
+    pub fn new() -> Self {
+        Self {
+            // sa_type: ActionType::default(signal),
             sa_handler: SIG_DFL,
             sa_mask: SigMask::empty(),
             sa_flags: SAFlags::empty(),
@@ -333,7 +352,7 @@ impl SigAction {
 
 impl Default for SigAction {
     fn default() -> Self {
-        Self::new(Signal::EMPTY)
+        Self::new()
     }
 }
 

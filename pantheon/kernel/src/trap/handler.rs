@@ -50,10 +50,9 @@ pub async fn user_trap_handler() {
     );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
-            debug!("Trap UserEnvCall");
             let cx = take_current_trap_cx();
             cx.sepc += 4;
-            debug!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
+            info!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
             debug!("syscall_a0:{:x}", cx.a0());
             debug!("syscall_a1:{:x}", cx.a1());
             debug!("syscall_a2:{:x}", cx.a2());
@@ -94,7 +93,7 @@ pub async fn user_trap_handler() {
 
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
-            debug!("Trap InstructionPageFault");
+            info!("Trap InstructionPageFault");
             let pid = take_current_task().get_taskid();
             debug!(
                 "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
@@ -107,7 +106,7 @@ pub async fn user_trap_handler() {
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
-            debug!(
+            info!(
                 "[kernel] IllegalInstruction in application, kernel killed it, stval {:#x}, sepc {:#x}",
                 stval,
                 sepc::read(),

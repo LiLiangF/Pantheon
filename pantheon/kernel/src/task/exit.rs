@@ -77,7 +77,7 @@ pub fn handle_exit(task: &Arc<Task>) {
     if !task.process.is_none() {
         task.lock().tasks.remove(task.get_taskid());
     } else {
-        task.signals.lock().send_signal(Signal::SIGCHLD);
+        task.pending_signals.lock().send_signal(Signal::SIGCHLD);
     }
 }
 

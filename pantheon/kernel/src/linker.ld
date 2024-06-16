@@ -14,6 +14,8 @@ SECTIONS
         strampoline = .;
         *(.text.trampoline)
         . = ALIGN(4K);
+        *(.text.signal);
+        . = ALIGN(4K);
         etrampoline = .;
         *(.text .text.*)
     }

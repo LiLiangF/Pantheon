@@ -172,3 +172,9 @@ trap_from_kernel:
     # addi sp, sp, 17*8
     # sret
 
+.section .text.signal
+.globl user_sigreturn
+.align 2
+user_sigreturn:
+    li	a7, 139 # syscall SIGRETURN
+    ecall

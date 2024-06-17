@@ -1,9 +1,10 @@
 pub mod Probe;
-
-
 use alloc::{rc::Weak, sync::Arc};
-
+use alloc::fmt::Debug;
+use utlis::errno::Errno;
+use alloc::vec::Vec;
 use  crate::devices::Device;
+use crate::devices::IdTable;
 /// @brief: Driver error
 #[allow(dead_code)]
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -15,7 +16,7 @@ pub enum DriverError {
     UnInitialized,         // 未初始化
 }
 
-impl From<DriverError> for SystemError {
+impl From<DriverError> for Errno {
     fn from(value: DriverError) -> Self {
         match value {
             DriverError::ProbeError => Errno::ENODEV,
@@ -27,13 +28,8 @@ impl From<DriverError> for SystemError {
     }
 }
 
-#[inline(always)]
-pub fn driver_manager() -> &'static DriverManager {
-    &DriverManager
-}
-
 pub trait Driver: Sync + Send + Debug  {
-    fn probe()->Result<(), Errno> ;
+    fn probe(&self)->Result<(), Errno> ;
     /// @brief: 获取驱动标识符
     /// @parameter: None
     /// @return: 该驱动驱动唯一标识符
@@ -79,7 +75,7 @@ impl dyn Driver {
     /// 这里的默认实现很低效，请为特定的驱动自行实现高效的查询
     fn find_device_slow<T: Copy>(
         &self,
-        matcher: &dyn DeviceMatcher<T>,
+        matcher: &dyn DriverMatcher<T>,
         data: T,
     ) -> Option<Arc<dyn Device>> {
         self.devices()
@@ -90,7 +86,7 @@ impl dyn Driver {
         if let Some(r) = self.__find_device_by_name_fast(name) {
             return Some(r);
         }
-        return self.find_device_slow(&DeviceMatchName, name);
+        return self.find_device_slow(&DriverMatchName, name);
     }
 }
 

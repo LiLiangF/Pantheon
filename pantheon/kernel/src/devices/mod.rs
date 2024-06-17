@@ -1,7 +1,14 @@
 pub  mod plic;
 pub mod manager;
 pub mod Block;
-
+pub mod device_number;
+use utlis::errno::Errno;
+use alloc::sync::Weak;
+use alloc::sync::Arc;
+use crate::devices::Block::BlockDevice;
+use crate::drivers::Driver;
+use alloc::string::String;
+use crate::devices::device_number::DeviceNumber;
 #[allow(dead_code)]
 #[derive(Debug, Copy, Clone)]
 pub enum DeviceError {
@@ -15,7 +22,7 @@ pub enum DeviceError {
     UnsupportedOperation, // 不支持的操作
 }
 
-impl From<DeviceError> for SystemError {
+impl From<DeviceError> for Errno {
     fn from(value: DeviceError) -> Self {
         match value {
             DeviceError::DriverExists => Errno::EEXIST,
@@ -59,7 +66,7 @@ pub trait Device: Send + Sync {
     fn set_driver(&self, driver: Option<Weak<dyn Driver>>);
     fn is_dead(&self) -> bool;
     fn as_blk(self: Arc<Self>) -> Option<Arc<dyn BlockDevice>>;
-    fn as_char(self: Arc<Self>) -> Option<Arc<dyn CharDevice>>;
+    
 }
 pub struct DeviceData {
     pub common: Option<DeviceCommonData> ,

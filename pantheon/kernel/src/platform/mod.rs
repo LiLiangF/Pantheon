@@ -1,28 +1,41 @@
-pub mod base_riscv;
-pub mod qemu_riscv;
-pub mod starfives_riscv;
-#[no_mangle]
+use crate::platform;
 
-pub fn init_platform(hart_id: usize, _dtb: usize) {
-    println!("{}", ::config::FLAG);
-    #[cfg(feature = "hifive")]
-    hifive_riscv::init_dtb(None);
+pub mod Base_Riscv;
+pub mod Qemu_Riscv;
+pub mod Starfive2_Riscv;
+use alloc::sync::Arc;
+use core::borrow::{Borrow, BorrowMut};
+
+use spin::{Lazy, Once};
+use Base_Riscv::base_riscv;
+
+use crate::platform::Base_Riscv::platforminfo::platforminfo;
+
+pub static PLATFORM: Once<Arc<dyn base_riscv>> = Once::new();
+pub static DTB: Once<usize> = Once::new();
+static MACHINE_INFO: Once<platforminfo> = Once::new();
+
+#[no_mangle]
+pub fn platform_init(hart_id: usize, _dtb: usize) {
     #[cfg(feature = "vf2")]
-    starfive2_riscv::init_dtb(None);
+    PLATFORM.call_once(|| Arc::new(Starfive2_Riscv::starfive2_riscv));
     #[cfg(feature = "qemu_riscv")]
-    qemu_riscv::init_dtb(Some(_dtb));
-    let machine_info = basic_machine_info();
+    PLATFORM.call_once(|| Arc::new(Qemu_Riscv::qemu_riscv));
+    #[cfg(feature = "qemu_riscv")]
+    PLATFORM.init_dtb(_dtb);
+    #[cfg(feature = "vf2")]
+    PLATFORM.init_dtb(None);
+    let machine_info = PLATFORM.get().unwrap().clone().base_info();
     MACHINE_INFO.call_once(|| machine_info);
-    logging::init_logger();
-    preprint::init_print(&PrePrint);
-    #[cfg(feature = "smp")]
-    init_other_hart(hart_id);
-    unsafe { main(hart_id) }
 }
 
+pub fn platform() -> Arc<dyn base_riscv> {
+    PLATFORM.get().unwrap().clone()
+}
+
+pub fn platform_machine_info() -> platforminfo {
+    MACHINE_INFO.get().unwrap().clone()
+}
 pub fn platform_dtb_ptr() -> usize {
-    #[cfg(feature = "vf2")]
-    return *starfive2_riscv::DTB.get().unwrap();
-    #[cfg(feature = "qemu_riscv")]
-    return *qemu_riscv::DTB.get().unwrap();
+    DTB.get().unwrap().clone()
 }

@@ -3,16 +3,17 @@ use alloc::{
     vec::Vec,
 };
 use core::ops::Range;
-
+use core::iter::Once;
 use fdt::{standard_nodes::Compatible, Fdt};
+use alloc::sync::Arc;
+use crate::platform;
 
-pub static PROBE: Once<Arc<dyn GenericProbe>> = Once::new();
 
-pub fn init_probe() {
+pub static PROBE: Lazy<Arc<Mutex<Probe>>> = Lazy::new(|| {
     let dtb_ptr  = platform::platform_dtb_ptr();
     let probe = Probe::init( dtb_ptr);
-    PROBE.call_once(|| block_device);
-}
+    Arc::new(Mutex::new(probe))
+});
 
 pub struct ProbeInfo {
     pub name: String,
@@ -32,29 +33,13 @@ impl ProbeInfo {
     }
 }
 
-pub trait GenericProbe {
-    fn init(dtb_ptr:usize) -> Option<dyn GenericProbe> ;
-    /// Get the base address and irq number of the uart device from the device tree.
-    fn probe_uart(&self) -> Option<ProbeInfo>;
-    /// Get the base address and irq number of the rtc device from the device tree.
-    fn probe_rtc(&self) -> Option<ProbeInfo>{
-        self.probe_common("rtc")
-    }
-    /// Get the base address and irq number of the virtio devices from the device tree.
-    fn probe_virtio(&self) -> Option<Vec<ProbeInfo>>;
-    fn probe_common(&self, device_name: &str) -> Option<ProbeInfo>;
-    #[cfg(feature = "vf2")]
-    fn probe_sdio(&self) -> Option<ProbeInfo> {
-        self.probe_common("sdio1")
-    }
+pub struct Probe<'a>{
+    dtb: Fdt<'a>,
 }
-pub struct Probe{
-    dtb: Fdt,
-}
-impl GenericProbe for Probe {
-    fn init(&self,dtb_ptr:usize) -> Option<dyn GenericProbe>{
+impl Probe<'_> {
+    fn init(dtb_ptr:usize) -> Option<Probe>{
         let dtb_ptr = platform::platform_dtb_ptr();
-        let fdt = Fdt::from_ptr(dtb_ptr as *const u8).unwrap();
+        let fdt = unsafe { Fdt::from_ptr(dtb_ptr as *const u8).unwrap() };
         Some(Probe{dtb : fdt})
     }
     /// Get the base address and irq number of the uart device from the device tree.

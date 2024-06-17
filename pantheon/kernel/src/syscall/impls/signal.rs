@@ -7,6 +7,7 @@ use utlis::errno::{Errno, Result};
 
 use crate::{
     kmm::translated_ref,
+    return_errno,
     task::processor::{current_user_token, take_current_task},
 };
 
@@ -24,13 +25,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
 
     // signum 超出范围, 返回错误
     if signum > MAX_SIGNUM || signum == Signal::SIGKILL as u32 || signum == Signal::SIGSTOP as u32 {
-        info!(
-            "[Kernel] syscall/impl/process: sys_sigaction(signum: {}, sigaction = {:#x?}, old_sigaction = {:#x?} ) = {}",
-            signum,
-            act,
-            oldact,
-            Errno::EINVAL
-        );
+        info!("[Kernel] syscall/impl/process: sys_sigaction(signum: {}, sigaction = {:#x?}, old_sigaction = {:#x?} ) = {}", signum, act, oldact, Errno::EINVAL);
         return Err(Errno::EINVAL);
     }
 
@@ -50,13 +45,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
                         oldact.copy_from(&action as *const SigAction, 1);
                     }
                 }
-                info!(
-                    "[sys_rt_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}",
-                    signum,
-                    (*oldact).sa_handler as *const usize as usize,
-                    (*oldact).sa_mask,
-                    (*oldact).sa_flags
-                    );
+                info!("[sys_rt_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}", signum, (*oldact).sa_handler as *const usize as usize, (*oldact).sa_mask, (*oldact).sa_flags);
             }
         }
         // 在 pcb 中注册给定的 signaction
@@ -86,13 +75,9 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
             }
         };
         info!(
-        "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?}, sa_flags: {:#x}, sa_restorer: {:#x}",
-        signum,
-        new_sigaction.sig_action.sa_handler as *const usize as usize,
-        new_sigaction.sig_action.sa_mask,
-        new_sigaction.sig_action.sa_flags,
-        new_sigaction.sig_action.sa_restorer,
-    );
+            "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?}, sa_flags: {:#x}, sa_restorer: {:#x}",
+            signum, new_sigaction.sig_action.sa_handler as *const usize as usize, new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags, new_sigaction.sig_action.sa_restorer,
+        );
         task.sig_actions_mut()
             .set_sigaction(signum as usize, new_sigaction);
     }
@@ -108,8 +93,8 @@ pub fn sys_sigprocmask(
     sigsetsize: usize,
 ) -> Result {
     let task = take_current_task();
-    let token = current_user_token();
-    let old_mask = task.sig_mask_mut();
+    // let token = current_user_token();
+    // let old_mask = task.sig_mask_mut();
 
     if old_set as usize != 0 {
         unsafe {
@@ -139,5 +124,23 @@ pub fn sys_sigprocmask(
         "[Kernel] syscall/impls/process: sys_sigprocmask(how: {}, set: {:#x?},old_set: {:#x?}) = 0",
         how, set, old_set
     );
+    Ok(0)
+}
+
+// kill 129
+pub fn sys_kill(pid: isize, signal: u32) -> Result {
+    info!("[sys_kill] send signal {} to proc {}", signal, pid);
+    if signal == 0 {
+        return Ok(0);
+    }
+    let signal = 1 << (signal - 1);
+
+    match pid {
+        0 => {}
+        -1 => {}
+        _ if pid > 0 => {}
+        _ if pid < -1 => {}
+        _ => {}
+    }
     Ok(0)
 }

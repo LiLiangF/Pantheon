@@ -39,18 +39,16 @@ impl PendingSigs {
             None
         }
     }
-    pub fn send_signal(&mut self, sig: Signal) {
-        self.sigs_queue.push_back(SigInfo {
-            si_signo: sig as i32,
-            si_errno: 0,
-            si_code: 0,
-            si_trapno: 0,
-            si_pid: 0,
-            si_uid: 0,
-            si_status: 0,
-            si_utime: 0,
-            si_stime: 0,
-        });
+    pub fn push(&mut self, siginfo: SigInfo) {
+        self.sigs_queue.push_back(siginfo);
+    }
+    pub fn check_same(&mut self, siginfo: SigInfo) -> bool {
+        if self.bitmap.if_contains(siginfo.si_signo as u32) {
+            return false;
+        } else {
+            self.bitmap.add(siginfo.si_signo as u32);
+        }
+        true
     }
 }
 // impl SignalQueue {
@@ -62,17 +60,6 @@ impl PendingSigs {
 //         }
 //     }
 // }
-
-impl PendingSigs {
-    pub fn check_same(&mut self, siginfo: SigInfo) -> bool {
-        if self.bitmap.if_contains(siginfo.si_signo as u32) {
-            return false;
-        } else {
-            self.bitmap.add(siginfo.si_signo as u32);
-        }
-        true
-    }
-}
 pub struct SigActions {
     pub sigactions: [KSigAction; SIG_NUM],
 }
@@ -164,10 +151,10 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
     None
 }
 
-pub fn current_add_signal(signal: Signal) {
-    let task = take_current_task();
-    task.pending_signals.lock().send_signal(signal);
-}
+// pub fn current_add_signal(signal: Signal) {
+//     let task = take_current_task();
+//     task.pending_signals.lock().push(signal);
+// }
 
 fn save_context_for_sig_handler() {
     let signal_context = UserContext::from_trap_context(take_current_task().trap_context());

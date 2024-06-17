@@ -460,7 +460,7 @@ impl Task {
             new_fd_table
             // let a=self.fd_table;
         };
-        let Fd_table = FdTable {
+        let fd_table = FdTable {
             table,
             rlimit: self.fd_table.lock().rlimit.clone(),
         };
@@ -474,7 +474,7 @@ impl Task {
             process: None,
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
-            fd_table: Arc::new(SpinMutex::new(Fd_table)),
+            fd_table: Arc::new(SpinMutex::new(fd_table)),
             pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 tasks: Vec::new(),

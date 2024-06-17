@@ -4,8 +4,6 @@ use alloc::{
     task::Wake,
 };
 
-use task::tid::TaskId;
-
 use super::task::Task;
 
 pub struct ThreadGroup {

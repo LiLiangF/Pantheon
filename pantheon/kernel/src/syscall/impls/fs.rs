@@ -162,7 +162,7 @@ pub fn sys_dup(fd: usize) -> Result {
 pub fn sys_dup3(old_fd: usize, new_fd: usize) -> Result {
     debug!("[sys_dup3] start... oldfd:{}, newfd:{}", old_fd, new_fd);
     let task = take_current_task();
-    let mut fd_table = &mut task.fd_table.lock().table;
+    let fd_table = &mut task.fd_table.lock().table;
 
     if old_fd >= fd_table.len() || fd_table[old_fd].is_none() {
         return_errno!(Errno::EBADF);
@@ -289,7 +289,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 // #define SYS_close 57
 pub fn sys_close(fd: usize) -> Result {
     let task = take_current_task();
-    let mut fd_table = &mut task.fd_table.lock().table;
+    let fd_table = &mut task.fd_table.lock().table;
     if fd >= fd_table.len() {
         return_errno!(Errno::EBADF, "try to close fd out of range {}", fd);
     }
@@ -423,7 +423,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         }
         let file: Arc<dyn File> = file.clone();
 
-        drop(fd_table);
+        // drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里
         // if file.name() == "zero" {
@@ -744,10 +744,11 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
             }
         }
         // Currently, only one such flag is defined: FD_CLOEXEC (value: 1)
+        // todo  Ok(file.available() as isize);
         FcntlFlags::F_GETFD => {
             // Return (as the function result) the file descriptor flags; arg is ignored.
             if let Some(file) = &fd_table.table[fd as usize] {
-                return Ok(true as isize); // todo
+                return Ok(true as isize);
             } else {
                 return_errno!(Errno::EBADF, "fd {} is found", fd);
             }
@@ -773,7 +774,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
             let mut new_fd = 0;
             _ = new_fd;
             let mut tmp_fd = Vec::new();
-            let fd_limit = task.fd_table.lock().rlimit.rlim_cur;
+            // let fd_limit = task.fd_table.lock().rlimit.rlim_cur;
             loop {
                 new_fd = fd_table.alloc_fd().unwrap() as usize;
                 fd_table.table[new_fd] = Some(Arc::new(Stdin));

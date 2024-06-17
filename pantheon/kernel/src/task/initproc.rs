@@ -34,6 +34,7 @@ pub async fn get_app_data() -> Option<Arc<dyn File>> {
     Some(inode)
 }
 
+#[allow(unused)]
 pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn shell_entry();
@@ -59,6 +60,7 @@ pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
     Some(inode)
 }
 
+#[allow(unused)]
 pub async fn get_step1_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn step1_entry();

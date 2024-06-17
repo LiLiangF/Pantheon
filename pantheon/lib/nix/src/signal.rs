@@ -382,15 +382,33 @@ pub struct SigInfo {
     pub si_signo: i32, // Signal number
     pub si_errno: i32, // An errno value
     pub si_code: i32,  // Signal code
-    pub si_trapno: i32, /* Trap number that caused hardware-generated signal (unused on most
-                        * architectures) */
-    pub si_pid: u32,    // Sending process ID
-    pub si_uid: u32,    // Real user ID of sending process
-    pub si_status: i32, // Exit value or signal
-    pub si_utime: i32,  // User time consumed
-    pub si_stime: i32,  // System time consumed
+    pub otherinfo: OtherInfo,
 }
 
+#[derive(Copy, Clone, PartialEq, Debug)]
+pub enum OtherInfo {
+    Basic {},
+    Extend {
+        si_pid: u32, // Sending process ID
+        // si_uid: u32,    // Real user ID of sending process
+        si_status: i32, // Exit value or signal
+        si_utime: i32,  // User time consumed
+        si_stime: i32,  // System time consumed
+    },
+}
+// pub struct SigInfo {
+//     pub si_signo: i32, // Signal number
+//     pub si_errno: i32, // An errno value
+//     pub si_code: i32,  // Signal code
+//     // (unused on most architectures)
+//     // Trap number that caused hardware-generated signal
+//     // pub si_trapno: i32,
+//     pub si_pid: u32,    // Sending process ID
+//     pub si_uid: u32,    // Real user ID of sending process
+//     pub si_status: i32, // Exit value or signal
+//     pub si_utime: i32,  // User time consumed
+//     pub si_stime: i32,  // System time consumed
+// }
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct UContext {

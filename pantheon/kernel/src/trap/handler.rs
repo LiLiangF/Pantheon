@@ -3,8 +3,7 @@
 //! 根据 trap 发生的原因进行分发处理
 
 use kmem::address::VirtAddr;
-use log::{debug, error, info};
-use nix::Signal;
+use log::{debug, error, info, warn};
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
     sepc, stval,
@@ -14,7 +13,6 @@ use time_tracer::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{
-    ipc::signal::current_add_signal,
     syscall::syscall,
     task::processor::{take_current_task, take_current_trap_cx},
 };
@@ -87,30 +85,34 @@ pub async fn user_trap_handler() {
 
             let lazy: isize = task.check_lazy_async(va).await;
             if lazy != 0 {
-                current_add_signal(Signal::SIGSEGV);
+                task.set_zombie();
             }
         }
 
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
             info!("Trap InstructionPageFault");
-            let pid = take_current_task().get_taskid();
-            debug!(
+            let task = take_current_task();
+            warn!(
                 "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
                 scause.cause(),
-                pid,
+                task.get_taskid(),
                 stval,
                 take_current_trap_cx().sepc,
             );
-            current_add_signal(Signal::SIGSEGV);
+            // current_add_signal(Signal::SIGSEGV);
+            task.set_zombie();
+            panic!()
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
-            info!(
+            warn!(
                 "[kernel] IllegalInstruction in application, kernel killed it, stval {:#x}, sepc {:#x}",
                 stval,
                 sepc::read(),
             );
+            let task = take_current_task();
+            task.set_zombie();
             panic!();
             // terminate_all_tasks();
             // exit_and_terminate_all_threads(-2);

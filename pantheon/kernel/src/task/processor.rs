@@ -12,7 +12,6 @@ use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 
 use super::task::Task;
-use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,
@@ -138,9 +137,9 @@ pub fn take_current_trap_cx() -> &'static mut TrapContext {
     get_current_processor().current_task().trap_context_mut()
 }
 
-pub fn take_local_env() -> &'static mut EnvContext {
-    get_current_processor().env_mut()
-}
+// pub fn take_local_env() -> &'static mut EnvContext {
+//     get_current_processor().env_mut()
+// }
 /// 从全局变量 `PROCESSOR` 中取出当前正在执行任务的用户地址空间 token
 pub fn current_user_token() -> usize {
     let task = take_current_task();

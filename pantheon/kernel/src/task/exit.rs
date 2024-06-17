@@ -73,11 +73,11 @@ pub fn handle_exit(task: &Arc<Task>) {
         child.lock().parent = Some(Arc::downgrade(&proc));
         proc.lock().children.push(child.clone());
     }
-
+    // todo change to push signalinfo
     if !task.process.is_none() {
         task.lock().tasks.remove(task.get_taskid());
     } else {
-        task.pending_signals.lock().send_signal(Signal::SIGCHLD);
+        // task.pending_signals.lock().push(Signal::SIGCHLD);
     }
 }
 

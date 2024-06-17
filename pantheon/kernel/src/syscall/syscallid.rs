@@ -52,7 +52,7 @@ gen_syscallid! {
      SYS_GETCWD = 17,
      SYS_DUP = 23,
      SYS_DUP3 = 24,
-     SYS_FCNTL = 25,
+    //  SYS_FCNTL = 25,
      SYS_IOCTL = 29,
      SYS_MKDIRAT = 34,
      SYS_UNLINKAT = 35,

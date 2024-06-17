@@ -45,8 +45,23 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
     Ok(task_id as isize)
 }
 
-// #define SYS_execve 221
-pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
+/// #define SYS_execve 221
+///
+/// 功能：执行一个指定的程序；
+///
+/// 输入：
+///
+/// - path: 待执行程序路径名称，
+/// - argv: 程序的参数，
+/// - envp: 环境变量的数组指针
+///
+/// 返回值：成功不返回，失败返回-1；
+///
+/// ```c
+/// const char *path, char *const argv[], char *const envp[];
+/// int ret = syscall(SYS_execve, path, argv, envp);
+/// ```
+pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
     let path = path as *const u8;
     let mut argv = argv as *const usize;
     let mut envp = envp as *const usize;

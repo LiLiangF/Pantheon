@@ -13,12 +13,12 @@ pub fn sys_ioctl(fd: i32, request: usize, argp: *mut u8) -> Result {
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     // 文件描述符不合法
-    if fd as usize >= fd_table.len() {
+    if fd as usize >= fd_table.table.len() {
         return_errno!(
             Errno::EBADF,
             "fd {} is out of fd_table.len: {}",
             fd,
-            fd_table.len()
+            fd_table.table.len()
         );
     }
     unsafe {

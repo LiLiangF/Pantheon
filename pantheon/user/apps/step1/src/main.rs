@@ -43,7 +43,7 @@ const TESTS: [&str; 33] = [
     "waitpid\0",      // 31
     "write\0",        // 32
     "yield\0",        // 33
-];
+]; //
 
 #[no_mangle]
 fn main() -> i32 {

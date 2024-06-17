@@ -43,3 +43,4 @@ pub struct SharedMemoryIdentifierDs {
     pub shm_lpid: usize,      /* PID of last shmat(2)/shmdt(2) */
     pub shm_nattch: usize,    /* Number of current attaches */
 }
+

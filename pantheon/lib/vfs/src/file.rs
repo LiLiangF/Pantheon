@@ -22,9 +22,9 @@ pub enum SeekFrom {
     SeekEnd(i64),
     Invalid,
 }
+
 pub struct FileMeta {
     pub offset: AtomicUsize,
-
     pub flags: Mutex<OpenFlags>,
     pub inode: Arc<dyn Inode>,
 }
@@ -63,6 +63,7 @@ pub trait File: Send + Sync {
     ) -> FileRet {
         Box::pin(async move {
             assert_eq!(self.readable(), true);
+            // println!("do_read");
             let len = self
                 .file_meta()
                 .unwrap()

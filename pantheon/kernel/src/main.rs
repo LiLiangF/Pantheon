@@ -23,6 +23,7 @@ pub mod fs;
 pub mod impls;
 pub mod ipc;
 pub mod kmm;
+pub mod knet;
 mod panic;
 pub mod syscall;
 mod task;

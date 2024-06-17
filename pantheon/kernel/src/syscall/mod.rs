@@ -3,8 +3,8 @@ pub mod syscallid;
 // 系统调用号
 
 use impls::{
-    sys_get_robust_list, sys_getuid, sys_ioctl, sys_mprotect, sys_set_tid_address, sys_setitimer,
-    sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask,
+    sys_fcntl, sys_get_robust_list, sys_getuid, sys_ioctl, sys_mprotect, sys_set_tid_address,
+    sys_setitimer, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet};
 
@@ -118,11 +118,11 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[2] as *mut SigAction,
         ),
         SyscallId::SYS_IOCTL => sys_ioctl(args[0] as i32, args[1], args[2] as *mut u8),
-        SyscallId::SYS_FCNTL => sys_fcntl(
-            args[0] as i32,
-            args[1] as usize,
-            Option::<usize>::from(args[2]),
-        ),
+        // SyscallId::SYS_FCNTL => sys_fcntl(
+        //     args[0] as i32,
+        //     args[1] as usize,
+        //     Option::<usize>::from(args[2]),
+        // ),
     };
 
     match ret {

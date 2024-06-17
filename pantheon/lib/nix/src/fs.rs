@@ -179,6 +179,8 @@ impl OpenFlags {
 
 use alloc::vec::Vec;
 
+use crate::TimeVal;
+
 pub struct FdSet {
     fd_list: [u64; 16],
 }
@@ -312,41 +314,41 @@ bitflags! {
 
 #[derive(Debug, Clone, Copy)]
 pub struct InodeTime {
-    pub create_time: u64,
-    pub access_time: u64,
-    pub modify_time: u64,
+    pub create_time: TimeVal,
+    pub access_time: TimeVal,
+    pub modify_time: TimeVal,
 }
 #[allow(unused)]
 impl InodeTime {
     pub fn empty() -> Self {
         Self {
-            access_time: 0,
-            modify_time: 0,
-            create_time: 0,
+            access_time: TimeVal::new(),
+            modify_time: TimeVal::new(),
+            create_time: TimeVal::new(),
         }
     }
     /// Set the inode time's create time.
-    pub fn set_create_time(&mut self, create_time: u64) {
+    pub fn set_create_time(&mut self, create_time: TimeVal) {
         self.create_time = create_time;
     }
     /// Get a reference to the inode time's create time.
-    pub fn create_time(&self) -> &u64 {
+    pub fn create_time(&self) -> &TimeVal {
         &self.create_time
     }
     /// Set the inode time's access time.
-    pub fn set_access_time(&mut self, access_time: u64) {
+    pub fn set_access_time(&mut self, access_time: TimeVal) {
         self.access_time = access_time;
     }
     /// Get a reference to the inode time's access time.
-    pub fn access_time(&self) -> &u64 {
+    pub fn access_time(&self) -> &TimeVal {
         &self.access_time
     }
     /// Set the inode time's modify time.
-    pub fn set_modify_time(&mut self, modify_time: u64) {
+    pub fn set_modify_time(&mut self, modify_time: TimeVal) {
         self.modify_time = modify_time;
     }
     /// Get a reference to the inode time's modify time.
-    pub fn modify_time(&self) -> &u64 {
+    pub fn modify_time(&self) -> &TimeVal {
         &self.modify_time
     }
 }

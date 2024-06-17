@@ -1,6 +1,7 @@
 #![no_std]
 extern crate alloc;
 use alloc::collections::VecDeque;
+use log::info;
 use core::future::Future;
 
 use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
@@ -27,6 +28,14 @@ impl Executor {
     pub fn push_front(&self, runnable: Runnable) {
         self.task_queue.lock().push_front(runnable);
     }
+    // pub fn send_preempt(&clself, runnable: Runnable) {
+    //     self.queue.lock().push_front(runnable);
+    // }
+
+    // // 在队列前插入任务
+    // pub fn send_front(&self, runnable: Runnable) {
+    //     self.queue.lock().push_front(runnable); // 将任务插入到队列的开头
+    // }
 
     pub fn fetch(&self) -> Option<Runnable> {
         self.task_queue.lock().pop_front()

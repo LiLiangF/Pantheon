@@ -13,8 +13,8 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
-    info, AuxEntry, CloneFlags, IntervalTimer, MmapFlags, MmapProts, RLimit, RobustList, SigAction,
-    SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
+    info, AuxEntry, CloneFlags, IntervalTimer, KSigAction, MmapFlags, MmapProts, RobustList,
+    SigAction, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
@@ -22,7 +22,10 @@ use vfs::File;
 
 use super::thread_group::ThreadGroup;
 use crate::{
-    fs::stdio::{Stdin, Stdout},
+    fs::{
+        fdtable::{FdTable, RLimit},
+        stdio::{Stdin, Stdout},
+    },
     ipc::signal::{PendingSigs, SigActions, SignalContext},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{
@@ -32,8 +35,6 @@ use crate::{
         time::TimeInfo,
     },
 };
-
-pub type FDTable = Vec<Option<Arc<dyn File>>>;
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum TaskStatus {
@@ -51,7 +52,7 @@ pub struct Task {
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
 
-    pub fd_table: Arc<SpinMutex<FDTable>>,
+    pub fd_table: Arc<SpinMutex<FdTable>>,
 
     pub pcb: Arc<SpinMutex<ProcessControlBlock>>,
 
@@ -170,17 +171,17 @@ impl Task {
     /// 从文件描述符表中 **由低到高**
     /// 查找空位，返回向量下标，没有空位则在最后插入一个空位
 
-    pub fn alloc_fd(fd_table: &mut FDTable, fd_limit: usize) -> usize {
-        if let Some(fd) = (0..fd_table.len()).find(|fd| fd_table[*fd].is_none()) {
-            fd
-        } else {
-            if fd_table.len() >= fd_limit {
-                return fd_limit;
-            }
-            fd_table.push(None);
-            fd_table.len() - 1
-        }
-    }
+    // pub fn alloc_fd(fd_table: &mut FDTable, fd_limit: usize) -> usize {
+    //     if let Some(fd) = (0..fd_table.len()).find(|fd| fd_table[*fd].is_none()) {
+    //         fd
+    //     } else {
+    //         if fd_table.len() >= fd_limit {
+    //             return fd_limit;
+    //         }
+    //         fd_table.push(None);
+    //         fd_table.len() - 1
+    //     }
+    // }
 
     /// Set the signal context for the current task
     pub fn set_signal_context(&self, signal_context: UserContext) {
@@ -252,14 +253,7 @@ impl Task {
             process: None,
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
-            fd_table: Arc::new(SpinMutex::new(vec![
-                // 0 -> stdin
-                Some(Arc::new(Stdin)),
-                // 1 -> stdout
-                Some(Arc::new(Stdout)),
-                // 2 -> stderr
-                Some(Arc::new(Stdout)),
-            ])),
+            fd_table: Arc::new(SpinMutex::new(FdTable::new())),
             pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 parent: None,
@@ -396,6 +390,7 @@ impl Task {
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
     pub async fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+        info!("entering exec syscall");
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
@@ -450,11 +445,11 @@ impl Task {
         }
 
         // copy fd table
-        let fd_table = if flags.contains(CloneFlags::FILES) {
-            self.fd_table.clone()
+        let table = if flags.contains(CloneFlags::FILES) {
+            self.fd_table.lock().table.clone()
         } else {
             let mut new_fd_table = Vec::new();
-            let pfd_table_ref = self.fd_table.lock();
+            let pfd_table_ref = &self.fd_table.lock().table;
             for fd in pfd_table_ref.iter() {
                 if let Some(file) = fd {
                     new_fd_table.push(Some(file.clone()));
@@ -462,9 +457,13 @@ impl Task {
                     new_fd_table.push(None);
                 }
             }
-            Arc::new(SpinMutex::new(new_fd_table))
+            new_fd_table
+            // let a=self.fd_table;
         };
-
+        let Fd_table = FdTable {
+            table,
+            rlimit: self.fd_table.lock().rlimit.clone(),
+        };
         let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {
             (0, 0)
         } else {
@@ -475,7 +474,7 @@ impl Task {
             process: None,
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
-            fd_table,
+            fd_table: Arc::new(SpinMutex::new(Fd_table)),
             pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 tasks: Vec::new(),
@@ -676,7 +675,7 @@ impl Task {
         if addr % PAGE_SIZE != 0 {
             panic!("mmap: addr not aligned");
         }
-        let fd_table: Vec<Option<Arc<dyn File>>> = self.fd_table.lock().clone();
+        let fd_table: Vec<Option<Arc<dyn File>>> = self.fd_table.lock().table.clone();
         let mut memory_set = self.memory_set.lock();
         let mut start_va = VirtAddr::from(0);
 

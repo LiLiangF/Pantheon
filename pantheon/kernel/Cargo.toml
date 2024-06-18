@@ -30,6 +30,7 @@ virtio = {path = "../drivers/virtio" }
 
 fdt = { git = "https://github.com/repnop/fdt" }
 sbi-rt = { version = "0.0.2", features = ["legacy"] }
+visionfive2-sd = { git = "https://github.com/os-module/visionfive2-sd.git" }
 
 # External crates
 log  = "0"
@@ -42,5 +43,6 @@ crate_interface = "0.1"
 hashbrown = "0.14"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
+
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}

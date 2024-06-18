@@ -1,19 +1,17 @@
 use alloc::{
     string::{String, ToString},
+    sync::Arc,
     vec::Vec,
 };
 use core::ops::Range;
-use core::iter::Once;
+
 use fdt::{standard_nodes::Compatible, Fdt};
-use alloc::sync::Arc;
+use ksync::mutex::Mutex;
+use spin::{Lazy, Once};
+
 use crate::platform;
 
-
-pub static PROBE: Lazy<Arc<Mutex<Probe>>> = Lazy::new(|| {
-    let dtb_ptr  = platform::platform_dtb_ptr();
-    let probe = Probe::init( dtb_ptr);
-    Arc::new(Mutex::new(probe))
-});
+pub static PROBE: Once<Arc<Probe>> = Once::new();
 
 pub struct ProbeInfo {
     pub name: String,
@@ -33,28 +31,32 @@ impl ProbeInfo {
     }
 }
 
-pub struct Probe<'a>{
+pub struct Probe<'a> {
     dtb: Fdt<'a>,
 }
 impl Probe<'_> {
-    fn init(dtb_ptr:usize) -> Option<Probe>{
+    pub fn init(dtb_ptr: usize) {
         let dtb_ptr = platform::platform_dtb_ptr();
         let fdt = unsafe { Fdt::from_ptr(dtb_ptr as *const u8).unwrap() };
-        Some(Probe{dtb : fdt})
+        let probe = Probe { dtb: fdt };
+        PROBE.call_once(|| Arc::new(probe));
     }
-    /// Get the base address and irq number of the uart device from the device tree.
-    fn probe_uart(&self) -> Option<ProbeInfo>{
+    /// Get the base address and irq number of the uart device from the device
+    /// tree.
+    pub fn probe_uart(&self) -> Option<ProbeInfo> {
         match self.probe_common("uart") {
             Some(device_info) => Some(device_info),
             None => self.probe_common("serial"),
-        } 
+        }
     }
-    /// Get the base address and irq number of the rtc device from the device tree.
-    fn probe_rtc(&self) -> Option<ProbeInfo>{
+    /// Get the base address and irq number of the rtc device from the device
+    /// tree.
+    pub fn probe_rtc(&self) -> Option<ProbeInfo> {
         self.probe_common("rtc")
     }
-    /// Get the base address and irq number of the virtio devices from the device tree.
-    fn probe_virtio(&self) -> Option<Vec<ProbeInfo>>{
+    /// Get the base address and irq number of the virtio devices from the
+    /// device tree.
+    pub fn probe_virtio(&self) -> Option<Vec<ProbeInfo>> {
         let mut virtio_devices = Vec::new();
         for node in self.dtb.all_nodes() {
             if node.name.starts_with("virtio_mmio") {
@@ -75,11 +77,11 @@ impl Probe<'_> {
         }
         Some(virtio_devices)
     }
-    fn probe_common(&self, device_name: &str) -> Option<ProbeInfo>{
+    pub fn probe_common(&self, device_name: &str) -> Option<ProbeInfo> {
         let node = self
-        .dtb
-        .all_nodes()
-        .find(|node| node.name.starts_with(device_name))?;
+            .dtb
+            .all_nodes()
+            .find(|node| node.name.starts_with(device_name))?;
         let reg = node.reg()?.next()?;
         let range = Range {
             start: reg.starting_address as usize,
@@ -95,6 +97,8 @@ impl Probe<'_> {
             compatible.to_string(),
         ))
     }
-    
-       
+
+    pub fn probe_sdio(&self) -> Option<ProbeInfo> {
+        self.probe_common("sdio1")
     }
+}

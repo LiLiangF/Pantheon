@@ -1,14 +1,19 @@
-pub  mod plic;
-pub mod manager;
 pub mod Block;
 pub mod device_number;
+pub mod manager;
+pub mod plic;
+use alloc::{
+    string::String,
+    sync::{Arc, Weak},
+};
+
 use utlis::errno::Errno;
-use alloc::sync::Weak;
-use alloc::sync::Arc;
-use crate::devices::Block::BlockDevice;
-use crate::drivers::Driver;
-use alloc::string::String;
-use crate::devices::device_number::DeviceNumber;
+
+use crate::{
+    alloc::string::ToString,
+    devices::{device_number::DeviceNumber, Block::BlockDevice},
+    drivers::Driver,
+};
 #[allow(dead_code)]
 #[derive(Debug, Copy, Clone)]
 pub enum DeviceError {
@@ -66,22 +71,20 @@ pub trait Device: Send + Sync {
     fn set_driver(&self, driver: Option<Weak<dyn Driver>>);
     fn is_dead(&self) -> bool;
     fn as_blk(self: Arc<Self>) -> Option<Arc<dyn BlockDevice>>;
-    
 }
 pub struct DeviceData {
-    pub common: Option<DeviceCommonData> ,
+    pub common: DeviceCommonData,
     pub private: Option<DevicePrivateData>,
 }
 impl Default for DeviceData {
     fn default() -> Self {
         Self {
-            common:Some(DeviceCommonData::default()),
-            private:None,
+            common: DeviceCommonData::default(),
+            private: None,
         }
     }
 }
 
-#[derive(Debug)]
 pub struct DeviceCommonData {
     pub driver: Option<Weak<dyn Driver>>,
     pub dead: bool,

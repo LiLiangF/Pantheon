@@ -14,7 +14,7 @@ use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
     info, AuxEntry, CloneFlags, IntervalTimer, KSigAction, MmapFlags, MmapProts, RobustList,
-    SigAction, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
+    SigAction, SigInfo, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
@@ -66,8 +66,7 @@ pub struct ProcessControlBlock {
 
     pub children: Vec<Arc<Task>>,
 
-    pub tasks: Vec<Weak<Task>>,
-
+    // pub tasks: Vec<Weak<Task>>,
     pub thread_group: ThreadGroup,
 
     pub current_path: AbsolutePath,
@@ -107,6 +106,23 @@ impl Task {
 
     pub fn get_taskid(&self) -> usize {
         self.task_id.0
+    }
+
+    pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
+        let task = &self.lock().thread_group.group_leader;
+        if task.is_none() {
+            self.clone()
+        } else {
+            task.as_ref().cloned().unwrap().upgrade().unwrap()
+        }
+    }
+
+    pub fn get_leader_id(self: &Arc<Self>) -> usize {
+        self.get_leader().get_taskid()
+    }
+
+    pub fn is_group_leader(&self) -> bool {
+        self.lock().thread_group.is_group_leader()
     }
 
     pub fn is_zombie(&self) -> bool {
@@ -166,28 +182,27 @@ impl Task {
         unsafe { (*self.tcb.get()).waker = Some(waker) };
     }
 
-    /// 查找空闲文件描述符下标
-    ///
-    /// 从文件描述符表中 **由低到高**
-    /// 查找空位，返回向量下标，没有空位则在最后插入一个空位
-
-    // pub fn alloc_fd(fd_table: &mut FDTable, fd_limit: usize) -> usize {
-    //     if let Some(fd) = (0..fd_table.len()).find(|fd| fd_table[*fd].is_none()) {
-    //         fd
-    //     } else {
-    //         if fd_table.len() >= fd_limit {
-    //             return fd_limit;
-    //         }
-    //         fd_table.push(None);
-    //         fd_table.len() - 1
-    //     }
-    // }
-
     /// Set the signal context for the current task
     pub fn set_signal_context(&self, signal_context: UserContext) {
         unsafe {
             (*self.tcb.get()).signal_context = Some(signal_context);
         }
+    }
+
+    ///
+    pub fn proc_recv_siginfo(&self, siginfo: SigInfo) {
+        self.pcb_map(|proc| {
+            for (_, task) in proc.thread_group.tasks.iter() {
+                if let Some(task) = task.upgrade() {
+                    task.thread_recv_siginfo(siginfo);
+                }
+            }
+        });
+    }
+
+    /// todo:: Add signal waker
+    pub fn thread_recv_siginfo(&self, siginfo: SigInfo) {
+        self.pending_signals.lock().push(siginfo);
     }
 }
 
@@ -260,7 +275,7 @@ impl Task {
                 children: Vec::new(),
                 thread_group: ThreadGroup::new(),
                 exit_code: 0,
-                tasks: Vec::new(),
+                // tasks: Vec::new(),
                 current_path: AbsolutePath::from_str("/"), // cwd
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
@@ -281,7 +296,7 @@ impl Task {
                 timeinfo: TimeInfo::new(),
             }),
         });
-        task.lock().tasks.push(Arc::downgrade(&task));
+        task.lock().thread_group.add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
         spawn_utask(task);
@@ -390,7 +405,6 @@ impl Task {
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
     pub async fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
-        info!("entering exec syscall");
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
@@ -477,7 +491,7 @@ impl Task {
             fd_table: Arc::new(SpinMutex::new(fd_table)),
             pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
-                tasks: Vec::new(),
+                // tasks: Vec::new(),
                 thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
@@ -500,11 +514,7 @@ impl Task {
             }),
         });
         // 把新生成的进程加入到子进程向量中
-        child_task
-            .pcb
-            .lock()
-            .tasks
-            .push(Arc::downgrade(&child_task.clone()));
+        child_task.lock().thread_group.add(child_task.clone());
 
         parent_pcb.children.push(child_task.clone());
         info!("fork: child cwd {}", parent_pcb.current_path.to_string());
@@ -559,11 +569,7 @@ impl Task {
 
         let child_clone = child_task.clone();
 
-        child_task
-            .pcb
-            .lock()
-            .tasks
-            .push(Arc::downgrade(&child_clone));
+        child_task.lock().thread_group.add(child_clone);
 
         debug!("fork: child cwd {}", self.lock().current_path.to_string());
         child_task

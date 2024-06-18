@@ -10,7 +10,6 @@ pub mod stdio;
 use alloc::string::{String, ToString};
 
 use kpath::AbsolutePath;
-use ksync::mutex::Mutex;
 use log::info;
 use nix::{CreateMode, OpenFlags};
 

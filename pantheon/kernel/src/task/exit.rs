@@ -2,7 +2,7 @@ use alloc::{sync::Arc, vec::Vec};
 
 use klog::sbi::shutdown;
 use log::{debug, info};
-use nix::Signal;
+use nix::{SigInfo, Signal};
 
 use crate::task::{
     manager::TASK_MANAGER,
@@ -28,41 +28,38 @@ use crate::task::{
 //     }
 // }
 
-/// Terminate all tasks of the current process except main task(i.e. idx =
-/// 0). Note that the caller cannot hold the process inner's lock
 pub fn terminate_all_tasks() {
     let tasks = take_current_task().pcb_map(|proc| {
         let mut tasks: Vec<Arc<Task>> = Vec::new();
-        for task in proc.tasks.iter_mut() {
+        for (_, task) in proc.thread_group.tasks.iter_mut() {
             tasks.push(task.upgrade().unwrap());
         }
         tasks
     });
-    for task in tasks {
-        task.terminate();
+    for t in tasks {
+        t.terminate();
     }
 }
 
 pub fn terminate_all_tasks_except_process() {
     let tasks = take_current_task().pcb_map(|proc| {
         let mut tasks: Vec<Arc<Task>> = Vec::new();
-        for (i, task) in proc.tasks.iter_mut().enumerate() {
-            if i == 0 {
-                continue;
-            }
+        for (_, task) in proc.thread_group.tasks.iter_mut() {
             tasks.push(task.upgrade().unwrap());
         }
         tasks
     });
-    for task in tasks {
-        info!("task terminate");
-        task.terminate();
+    for t in tasks {
+        if !t.is_group_leader() {
+            t.terminate();
+        }
     }
 }
 
 /// Things the task need to do when it terminated
 pub fn handle_exit(task: &Arc<Task>) {
     info!("[handle_exit]: into handle");
+    let tid = task.get_taskid();
     if task.get_taskid() == 1 {
         shutdown();
     }
@@ -73,11 +70,21 @@ pub fn handle_exit(task: &Arc<Task>) {
         child.lock().parent = Some(Arc::downgrade(&proc));
         proc.lock().children.push(child.clone());
     }
-    // todo change to push signalinfo
-    if !task.process.is_none() {
-        task.lock().tasks.remove(task.get_taskid());
+    // todo 1.change to push signalinfo  2.lock
+    if !task.is_group_leader() {
+        task.lock().thread_group.remove(tid);
+        TASK_MANAGER.remove(tid);
     } else {
-        // task.pending_signals.lock().push(Signal::SIGCHLD);
+        if let Some(proc) = task.lock().parent.clone() {
+            let task = proc.upgrade().unwrap();
+            let siginfo = SigInfo {
+                si_signo: Signal::SIGCHLD.into(),
+                si_code: 0,
+                si_errno: 0,
+                otherinfo: nix::OtherInfo::Basic,
+            };
+            task.proc_recv_siginfo(siginfo);
+        }
     }
 }
 

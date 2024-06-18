@@ -6,15 +6,13 @@ use utlis::errno::{Errno, GernelRes, Result};
 use vfs::{file::File, inode::Inode};
 extern crate alloc;
 use alloc::{
-    slice,
-    string::String,
     sync::{Arc, Weak},
     vec::{self, Vec},
 };
 
 use crate::{
     fs::stdio::{Stdin, Stdout},
-    task::processor::{get_current_processor, take_current_task},
+    task::processor::take_current_task,
 };
 
 /// Resource Limit

@@ -272,13 +272,12 @@ impl MemorySet {
     /// +--------------------+
     /// ```
     pub async fn load_elf(elf_file: Arc<dyn File>) -> LoadedELF {
-        info!("entering load_elf");
         let mut memory_set = Self::new_from_global();
         let mut auxs = Vec::new();
         let mut dynamic_link = false;
         // 第一次读取前64字节确定程序表的位置与大小
         let mut elf_head_data = [1u8; 64];
-        //block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
+        // block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
         elf_file.do_read(0, 64, &mut elf_head_data, true).await;
         let elf_head_data_slice = elf_head_data.as_slice();
         let elf = xmas_elf::ElfFile::new(elf_head_data_slice).unwrap();

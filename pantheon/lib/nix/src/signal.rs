@@ -148,6 +148,77 @@ impl From<u32> for Signal {
     }
 }
 
+impl From<Signal> for i32 {
+    fn from(signal: Signal) -> Self {
+        match signal {
+            Signal::EMPTY => 0,
+            Signal::SIGHUP => 1,
+            Signal::SIGINT => 2,
+            Signal::SIGQUIT => 3,
+            Signal::SIGILL => 4,
+            Signal::SIGTRAP => 5,
+            Signal::SIGABRT => 6,
+            Signal::SIGBUS => 7,
+            Signal::SIGFPE => 8,
+            Signal::SIGKILL => 9,
+            Signal::SIGUSR1 => 10,
+            Signal::SIGSEGV => 11,
+            Signal::SIGUSR2 => 12,
+            Signal::SIGPIPE => 13,
+            Signal::SIGALRM => 14,
+            Signal::SIGTERM => 15,
+            Signal::SIGSTKFLT => 16,
+            Signal::SIGCHLD => 17,
+            Signal::SIGCONT => 18,
+            Signal::SIGSTOP => 19,
+            Signal::SIGTSTP => 20,
+            Signal::SIGTTIN => 21,
+            Signal::SIGTTOU => 22,
+            Signal::SIGURG => 23,
+            Signal::SIGXCPU => 24,
+            Signal::SIGXFSZ => 25,
+            Signal::SIGVTALRM => 26,
+            Signal::SIGPROF => 27,
+            Signal::SIGWINCH => 28,
+            Signal::SIGIO => 29,
+            Signal::SIGPWR => 30,
+            Signal::SIGSYS => 31,
+            Signal::SIGTIMER => 32,
+            Signal::SIGCANCEL => 33,
+            Signal::SIGSYNCCALL => 34,
+            Signal::SIGRT_3 => 35,
+            Signal::SIGRT_4 => 36,
+            Signal::SIGRT_5 => 37,
+            Signal::SIGRT_6 => 38,
+            Signal::SIGRT_7 => 39,
+            Signal::SIGRT_8 => 40,
+            Signal::SIGRT_9 => 41,
+            Signal::SIGRT_10 => 42,
+            Signal::SIGRT_11 => 43,
+            Signal::SIGRT_12 => 44,
+            Signal::SIGRT_13 => 45,
+            Signal::SIGRT_14 => 46,
+            Signal::SIGRT_15 => 47,
+            Signal::SIGRT_16 => 48,
+            Signal::SIGRT_17 => 49,
+            Signal::SIGRT_18 => 50,
+            Signal::SIGRT_19 => 51,
+            Signal::SIGRT_20 => 52,
+            Signal::SIGRT_21 => 53,
+            Signal::SIGRT_22 => 54,
+            Signal::SIGRT_23 => 55,
+            Signal::SIGRT_24 => 56,
+            Signal::SIGRT_25 => 57,
+            Signal::SIGRT_26 => 58,
+            Signal::SIGRT_27 => 59,
+            Signal::SIGRT_28 => 60,
+            Signal::SIGRT_29 => 61,
+            Signal::SIGRT_30 => 62,
+            Signal::SIGRT_31 => 63,
+        }
+    }
+}
+
 bitflags! {
     #[derive(PartialEq, Eq, Debug, Copy, Clone)]
     pub struct SigMask: usize {
@@ -387,7 +458,7 @@ pub struct SigInfo {
 
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub enum OtherInfo {
-    Basic {},
+    Basic,
     Extend {
         si_pid: u32, // Sending process ID
         // si_uid: u32,    // Real user ID of sending process

@@ -1,3 +1,4 @@
+use config::INIT_PROCESS;
 use log::info;
 use nix::{
     ActionType, KSigAction, MaskFlags, SAFlags, SigAction, SigMask, SigSet, Signal, MAX_SIGNUM,
@@ -8,7 +9,10 @@ use utlis::errno::{Errno, Result};
 use crate::{
     kmm::translated_ref,
     return_errno,
-    task::processor::{current_user_token, take_current_task},
+    task::{
+        manager::{TaskManager, TASK_MANAGER},
+        processor::{current_user_token, take_current_task},
+    },
 };
 
 // sigaction 134
@@ -127,7 +131,9 @@ pub fn sys_sigprocmask(
     Ok(0)
 }
 
-// kill 129
+/// kill 129
+/// if pid = 0 add process group and send signal to every process in group
+
 pub fn sys_kill(pid: isize, signal: u32) -> Result {
     info!("[sys_kill] send signal {} to proc {}", signal, pid);
     if signal == 0 {
@@ -136,8 +142,23 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
     let signal = 1 << (signal - 1);
 
     match pid {
-        0 => {}
-        -1 => {}
+        0 => {
+            let pid = take_current_task().get_taskid();
+            if let Some(task) = TASK_MANAGER.get(pid) {
+                unimplemented!()
+            } else {
+                return_errno!(Errno::ESRCH, "could not find task with pid:{}", pid);
+            }
+        }
+        -1 => {
+            TASK_MANAGER.for_each(|t| {
+                if t.get_leader_id() == INIT_PROCESS {
+                    return Ok(());
+                }
+                if t.is_group_leader() && signal != 0 {}
+                Ok(())
+            })?;
+        }
         _ if pid > 0 => {}
         _ if pid < -1 => {}
         _ => {}

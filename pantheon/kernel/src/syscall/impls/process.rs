@@ -256,27 +256,44 @@ pub fn sys_set_tid_address(tidptr: usize) -> Result {
     Ok(task.get_taskid() as isize)
 }
 
-// getpgid 155
-pub fn sys_getpgid(pid: usize) -> Result {
-    if pid == 0 {
-        let task = take_current_task();
-        let pgid = task.get_taskid();
-        info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
-        Ok(pgid as isize)
-    } else {
-        let task = TASK_MANAGER.get(pid);
-        if !task.is_none() {
-            let pgid = task.unwrap().get_taskid();
-            info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
-            Ok(pgid as isize)
-        } else {
-            Err(Errno::ESRCH)
-        }
+// setpgid 154
+pub fn sys_setpgid(pid: usize, pgid: usize) -> Result {
+    if (pgid as isize) < 0 {
+        return Err(Errno::EINVAL);
     }
+    info!("set pgid, pid {}, pgid {}", pid, pgid);
+    Ok(0)
+}
+
+// getpgid 155
+// todo add process_group
+pub fn sys_getpgid(pid: usize) -> Result {
+    // if pid == 0 {
+    //     let task = take_current_task();
+    //     let pgid = task.get_leader_id();
+    //     info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
+    //     Ok(pgid as isize)
+    // } else {
+    //     let task = TASK_MANAGER.get(pid);
+    //     if !task.is_none() {
+    //         let pgid = task.unwrap().get_leader_id();
+    //         info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
+    //         Ok(pgid as isize)
+    //     } else {
+    //         Err(Errno::ESRCH)
+    //     }
+    // }
+    Ok(0)
 }
 
 // getuid 174
 pub fn sys_getuid() -> Result {
+    info!("[sys_getuid]: 0");
+    Ok(0)
+}
+
+// geteuid 175
+pub fn sys_geteuid() -> Result {
     info!("[sys_getuid]: 0");
     Ok(0)
 }

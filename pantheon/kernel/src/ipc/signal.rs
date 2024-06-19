@@ -50,6 +50,14 @@ impl PendingSigs {
         }
         true
     }
+
+    pub fn is_empty(&self) -> bool {
+        self.sigs_queue.is_empty()
+    }
+
+    pub fn total_len(&self) -> usize {
+        self.sigs_queue.len()
+    }
 }
 // impl SignalQueue {
 //     pub fn new() -> Self {
@@ -88,31 +96,31 @@ impl SigActions {
 
 pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
     let task = take_current_task();
-    if task.pending_signals.lock().sigs_queue.is_empty() {
+    if task.pending_signals.lock().is_empty() {
         return None;
     }
-    let total_len = task.pending_signals.lock().sigs_queue.len();
+    let total_len = task.pending_signals.lock().total_len();
     let mut cnt = 0;
     while cnt < total_len {
-        let mut pendingsig = task.pending_signals.lock();
-        let signo = pendingsig.pop().unwrap();
+        let mut pending_sig = task.pending_signals.lock();
+        let siginfo = pending_sig.pop().unwrap();
         let sig_handler = task.sig_actions_mut();
         cnt += 1;
-        if signo.si_signo != 9
-            && signo.si_signo != 19
-            && task.sig_mask_mut().if_contains(signo.si_signo as u32)
+        if siginfo.si_signo != Signal::SIGKILL.into()
+            && siginfo.si_signo != Signal::SIGSTOP.into()
+            && task.sig_mask_mut().if_contains(siginfo.si_signo as u32)
         {
-            info!("[check_signal] sig {} has been blocked", signo.si_signo);
-            if pendingsig.check_same(signo) {
-                pendingsig.sigs_queue.push_back(signo);
+            info!("[check_signal] sig {} has been blocked", siginfo.si_signo);
+            if pending_sig.check_same(siginfo) {
+                pending_sig.push(siginfo);
             }
             continue;
         }
         info!(
             "[check_signal] find a unblocked signal {:x}",
-            signo.si_signo
+            siginfo.si_signo
         );
-        let sig_action = sig_handler.get(signo.si_signo as usize);
+        let sig_action = sig_handler.get(siginfo.si_signo as usize);
         let action_type = sig_action.unwrap().clone().sa_type;
         match action_type {
             ActionType::Ignore => {}
@@ -130,20 +138,20 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
             }
             ActionType::User { entry } => {
                 let old_blocked_sigs = task.sig_mask_mut();
-                task.sig_mask_mut().add(signo.si_signo as u32);
+                task.sig_mask_mut().add(siginfo.si_signo as u32);
                 *old_blocked_sigs |= sig_action.unwrap().clone().sig_action.sa_mask;
 
-                info!("handle signal {:?}", signo);
+                info!("handle signal {:?}", siginfo);
 
-                info!("find a sig {:?}", signo.si_signo);
+                // info!("find a sig {:?}", siginfo.si_signo);
                 save_context_for_sig_handler();
 
-                take_current_trap_cx().sepc = sig_handler.sigactions[signo.si_signo as usize]
+                take_current_trap_cx().sepc = sig_handler.sigactions[siginfo.si_signo as usize]
                     .sig_action
                     .sa_handler as *const usize
                     as usize;
                 // a0
-                take_current_trap_cx().x[10] = signo.si_signo as usize;
+                take_current_trap_cx().x[10] = siginfo.si_signo as usize;
             }
         }
     }

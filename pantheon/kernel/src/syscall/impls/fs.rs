@@ -1,6 +1,6 @@
 //! 文件相关的系统调用
 
-use alloc::{sync::Arc, vec::Vec};
+use alloc::{string::ToString, sync::Arc, vec::Vec};
 use core::mem::size_of;
 
 use log::{debug, info, warn};
@@ -231,6 +231,18 @@ pub fn sys_chdir(path: *const u8) -> Result {
 /// int ret = syscall(SYS_openat, fd, filename, flags, mode);
 /// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
+    info!(
+        "[sys_openat] dirfd {}, flags {:?}, filename {}",
+        fd,
+        flags,
+        {
+            if !filename.is_null() {
+                translated_str(filename)
+            } else {
+                "null".to_string()
+            }
+        }
+    );
     let task = take_current_task();
     let inner = task.lock();
     let mut fd_table = task.fd_table.lock();
@@ -240,12 +252,11 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     let flags = OpenFlags::from_bits(flags).map_or(OpenFlags::empty(), |f| f);
     // println!("fd before AT_FDCWD:{}", fd);
     if fd == AT_FDCWD {
-        // 相对路径, 在当前工作目录
+        // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
         if let Some(inode) = open(open_path.clone(), flags, mode) {
             // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
             let fd = fd_table.alloc_fd().unwrap() as usize;
-            // println!("fd:{}", fd);
             if fd >= FD_LIMIT {
                 return_errno!(Errno::EMFILE);
             }
@@ -257,14 +268,12 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
-        // println!("11111111");
         if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
         }
         if let Some(file) = &fd_table.table[dirfd] {
             let open_path = file.path().cd(path.clone());
             if let Some(tar_f) = open(open_path.clone(), flags, mode) {
-                // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
                 let fd = fd_table.alloc_fd().unwrap() as usize;
                 if fd >= FD_LIMIT {
                     return_errno!(Errno::EMFILE);

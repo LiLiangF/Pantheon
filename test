@@ -1,0 +1,519 @@
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+mkdir -p debug
+cd pantheon/kernel && make build
+make[1]: Entering directory '/home/kawaii/WorkSpace/Pantheon/pantheon/kernel'
+make[2]: Entering directory '/home/kawaii/WorkSpace/Pantheon/pantheon/user/apps'
+Building apps
+make[2]: Leaving directory '/home/kawaii/WorkSpace/Pantheon/pantheon/user/apps'
+build kernel...
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+cargo build --target riscv64gc-unknown-none-elf --no-default-features -Zbuild-std=core,compiler_builtins,alloc,panic_abort -Zbuild-std-features=compiler-builtins-mem --release --features "dev"
+FINISHED
+make[1]: Leaving directory '/home/kawaii/WorkSpace/Pantheon/pantheon/kernel'
+qemu-system-riscv64 -m 128 -machine virt  -nographic -smp 2 -kernel kernel-qemu -drive file=/home/kawaii/WorkSpace/Pantheon/part/img/sdcard.img.bak,if=none,format=raw,id=x0  -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0  -bios sbi-qemu
+[rustsbi] RustSBI version 0.3.0-alpha.4, adapting to RISC-V SBI v1.0.0
+.______       __    __      _______.___________.  _______..______   __
+|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
+|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
+|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
+|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
+| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
+[rustsbi] Implementation     : RustSBI-QEMU Version 0.2.0-alpha.2
+[rustsbi] Platform Name      : riscv-virtio,qemu
+[rustsbi] Platform SMP       : 2
+[rustsbi] Platform Memory    : 0x80000000..0x88000000
+[rustsbi] Boot HART          : 1
+[rustsbi] Device Tree Region : 0x87000000..0x87001036
+[rustsbi] Firmware Address   : 0x80000000
+[rustsbi] Supervisor Address : 0x80200000
+[rustsbi] pmp01: 0x00000000..0x80000000 (-wr)
+[rustsbi] pmp02: 0x80000000..0x80200000 (---)
+[rustsbi] pmp03: 0x80200000..0x88000000 (xwr)
+[rustsbi] pmp04: 0x88000000..0x00000000 (-wr)
+[34m[ INFO][pantheon/lib/kmem/src/frame_allocator.rs:207][-,-] frame allocator init finshed, start 0xffffffc0822c8000, end 0xffffffc088000000
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:99][-,-] [kernel] user_sigreturn [0xffffffc080202000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:100][-,-] [kernel].text [0xffffffc080200000, 0xffffffc080201000) [0xffffffc080203000, 0xffffffc080254000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:104][-,-] [kernel].text.trampoline [0xffffffc080201000, 0xffffffc080203000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:109][-,-] [kernel].rodata [0xffffffc080254000, 0xffffffc080263000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:113][-,-] [kernel].data [0xffffffc080264000, 0xffffffc0802a7000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:117][-,-] [kernel].stack [0xffffffc0802a7000, 0xffffffc0802c7000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:121][-,-] [kernel].bss [0xffffffc0802a7000, 0xffffffc0822c8000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/kvmm.rs:122][-,-] [kernel]physical mem [0xffffffc0822c8000, 0xffffffc088000000)
+[0m[34m[ INFO][pantheon/kernel/src/kmm/mod.rs:148][-,-] remap_test start...
+[0m[34m[ INFO][pantheon/kernel/src/kmm/mod.rs:170][-,-] remap_test passed!
+[0m[34m[ INFO][pantheon/lib/kalloc/src/lib.rs:10][-,-] heap_test start...
+[0m[34m[ INFO][pantheon/lib/kalloc/src/lib.rs:31][-,-] heap_test passed!
+[0m[kernel][hart1] set_hart_stack: sp 0xffffffc0802c6a70
+
+     ____              __  __                        ____  _____
+    / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
+   / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
+  / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
+ /_/    \____/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
+ 
+[kernel] -------- Boot hart 1 start -------- 
+[34m[ INFO][pantheon/kernel/src/fs/mod.rs:19][-,-] Pantheon OS Fs Begin Init
+[0m[34m[ INFO][/home/kawaii/WorkSpace/Pantheon/part/vendor/virtio-drivers-0.6.0/src/device/blk.rs:59][-,-] config: 0xffffffc010001100
+[0m[34m[ INFO][/home/kawaii/WorkSpace/Pantheon/part/vendor/virtio-drivers-0.6.0/src/device/blk.rs:64][-,-] found a block device of size 1363148KB
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is proc 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is tmp 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is dev 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is var 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is misc 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is shm 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is tmp 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is null 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is zero 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is mounts 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is meminfo 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is interrupts 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is rtc 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is lmbench 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is cpu_dma_latency 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is tty 
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is lat_sig 
+[0m======== Pantheon OS Load Files ========
+arithoh
+bin/
+    true
+busybox
+busybox_cmd.txt
+busybox_testcode.sh
+context1
+copy-file-range-test-1
+copy-file-range-test-2
+copy-file-range-test-3
+copy-file-range-test-4
+cyclictest
+cyclictest_testcode.sh
+date.lua
+dhry2
+dhry2reg
+dlopen_dso.so
+double
+entry-dynamic.exe
+entry-static.exe
+execl
+file_io.lua
+float
+fstime
+hackbench
+hanoi
+hello
+int
+interrupts-test-1
+interrupts-test-2
+iozone
+iozone_testcode.sh
+iperf3
+iperf_testcode.sh
+kcov
+libc-bench
+libc-bench-debug
+libc-bench-debug2
+libc.so
+libctest_testcode.sh
+lmbench_all
+lmbench_all_debug
+lmbench_all_debug2
+lmbench_all_debug3
+lmbench_testcode.sh
+long
+looper
+lua
+lua_testcode.sh
+max_min.lua
+multi.sh
+netperf
+netperf_testcode.sh
+netserver
+pipe
+random.lua
+register
+remove.lua
+round_num.lua
+run-dynamic.sh
+run-static.sh
+runtest.exe
+short
+sin30.lua
+sort.lua
+spawn
+strings.lua
+syscall
+test.sh
+test_all.sh
+time-test
+tinysshd
+tls_align_dso.so
+tls_get_new-dtv_dso.so
+tls_init_dso.so
+true
+tst.sh
+unixbench_testcode.sh
+whetstone-double
+proc/
+    mounts
+    meminfo
+    interrupts
+tmp/
+dev/
+    misc/
+        rtc
+    shm/
+    null
+    zero
+    cpu_dma_latency
+    tty
+var/
+    tmp/
+        lmbench
+lat_sig
+========================================
+[34m[ INFO][pantheon/kernel/src/trap/mod.rs:21][-,-] interrupt init
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:102][-,-] spawn_ktask
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:96][-,-] switch_ktask
+[0m[34m[ INFO][pantheon/kernel/src/task/mod.rs:17][-,-] begin add initproc
+[0m[34m[ INFO][pantheon/kernel/src/task/initproc/mod.rs:22][-,-] ffffffc080264020  ffffffc0802768d8
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:218][-,-] CREATE FILE IN DIR ,THE file name is initproc 
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:289][-,-] [map_elf]: entry point 0x10000
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:414][-,-] [from_elf] map ustack: 0x48000, 0x847000
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:430][-,-] [from_elf] map heap: 0x848000, 0x848000
+[0m[34m[ INFO][pantheon/lib/trap/src/ctx.rs:87][-,-] app init context tp ffffffc0802c59e0
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:96][-,-] spawn_utask
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:96][-,-] switch_ktask
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:19][H1,P1,T1] into user_loop
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x10000, user sp 0x847000, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P1,T1] [trap_handler] timer interrupt, sepc 0x10000
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x10002, user sp 0x846f70, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P1,T1] user_trap_handler: memory fault, task: at 0x846ff8, 0x846, scause Exception(StorePageFault) stval 0x846ff8
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P1,T1] user_trap_handler: lazy mapping, task: 1
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:609][H1,P1,T1] [check_lazy] lazy_alloc_stack va:0x846ff8
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x10436, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P1,T1] Trap UserEnvCall syscall_id:220
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:31][H1,P1,T1] [sys_do_fork] flags:0 stack:0 
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:453][H1,P1,T1] [fork]: process fork pid 2, parent process pid 1
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:520][H1,P1,T1] fork: child cwd /
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:42][H1,P1,T1] [sys_do_fork],fork a new task 2
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:96][H1,P1,T1] spawn_utask
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x1043a, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P1,T1] [trap_handler] timer interrupt, sepc 0x1043a
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:19][H1,P2,T2] into user_loop
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x10476, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0x846f38, 0x846, scause Exception(StorePageFault) stval 0x846f38
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:641][H1,P2,T2] [cow_alloc] begin
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x104b2, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:221
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:68][H1,P2,T2] [sys_exec] enter, path ptr 0x13100 ,argv ptr 0x846f38, envp ptr 0x846f50
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:81][H1,P2,T2] exec get an arg busybox
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:81][H1,P2,T2] exec get an arg sh
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:94][H1,P2,T2] exec get an env PATH=/
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:94][H1,P2,T2] exec get an env LD_LIBRARY_PATH=/
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:94][H1,P2,T2] exec get an env TERM=screen
+[0m[34m[ INFO][pantheon/kernel/src/fs/fat32/file.rs:245][H1,P2,T2] OPEN FILE:BUSYBOX
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:289][H1,P2,T2] [map_elf]: entry point 0x10148
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:414][H1,P2,T2] [from_elf] map ustack: 0x167000, 0x966000
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:430][H1,P2,T2] [from_elf] map heap: 0x967000, 0x967000
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:655][H1,P2,T2] [check_lazy] lazy_alloc_stack va:0x965ff9
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:648][H1,P2,T2] [check_lazy] pte is valid
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:648][H1,P2,T2] [check_lazy] pte is valid
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:648][H1,P2,T2] [check_lazy] pte is valid
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:648][H1,P2,T2] [check_lazy] pte is valid
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x10148, user sp 0x965e30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x10148
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x1043e, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P1,T1] user_trap_handler: memory fault, task: at 0x846f50, 0x846, scause Exception(StorePageFault) stval 0x846f50
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P1,T1] user_trap_handler: lazy mapping, task: 1
+[0m[34m[ INFO][pantheon/kernel/src/kmm/memory_set.rs:641][H1,P1,T1] [cow_alloc] begin
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P1,T1] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P1,T1] trap in, sepc 0x10450, user sp 0x846f30, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P1,T1] Trap UserEnvCall syscall_id:260
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:139][H1,P1,T1] [sys_wait] begin
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1206c8, user sp 0x965c60, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:96
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:254][H1,P2,T2] [sys_set_tid_address] tid_ptr: 0x163c14
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa54, user sp 0x965be0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:174
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:291][H1,P2,T2] [sys_getuid]: 0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa58, user sp 0x965be0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x11fa58
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x122a38, user sp 0x965a10, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:214
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x122ab0, user sp 0x965a10, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:214
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x106444, user sp 0x965a40, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0x967010, 0x967, scause Exception(StorePageFault) stval 0x967010
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:612][H1,P2,T2] [check_lazy] lazy_alloc_heap
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa10, user sp 0x965ae0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:172
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11522c, user sp 0x965760, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:135
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:127][H1,P2,T2] [Kernel] syscall/impls/process: sys_sigprocmask(how: 1, set: 0x0000000000965790,old_set: 0x0000000000000000) = 0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x115230, user sp 0x965760, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x115230
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965760, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 17, new act ptr 0x965770, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 17, set new sig handler 0x7fa78, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa20, user sp 0x9658b0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:173
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x122ab0, user sp 0x965750, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:214
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x122ab4, user sp 0x965750, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x122ab4
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x106464, user sp 0x965780, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0x968ff0, 0x968, scause Exception(StorePageFault) stval 0x968ff0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:612][H1,P2,T2] [check_lazy] lazy_alloc_heap
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x108a64, user sp 0x9658a0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:160
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11f8e8, user sp 0x964a90, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:17
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:609][H1,P2,T2] [check_lazy] lazy_alloc_stack va:0x964a90
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa78, user sp 0x965ac0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa7c, user sp 0x965ac0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x11fa7c
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa78, user sp 0x965ac0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965910, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 1, new act ptr 0x965920, old act ptr 0x965940, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:52][H1,P2,T2] [sys_sigaction]: sig 1, get old sig handler 0x0, sa_mask 0x0, sa_flags: 0x0
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 1, set new sig handler 0x0, sa_mask SigMask(0x0), sa_flags: 0x0, sa_restorer: 0x0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 2, new act ptr 0x0, old act ptr 0x9659a0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 2, new act ptr 0x965980, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 2, set new sig handler 0x7fa78, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152dc, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x1152dc
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 3, new act ptr 0x0, old act ptr 0x9659a0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 3, new act ptr 0x965980, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 3, set new sig handler 0x0, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 15, new act ptr 0x0, old act ptr 0x9659a0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152dc, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x1152dc
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965970, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 15, new act ptr 0x965980, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 15, set new sig handler 0x0, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11ced4, user sp 0x965a20, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:56
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/fs.rs:234][H1,P2,T2] [sys_openat] dirfd -100, flags 32770, filename /dev/tty
+[0m22222222222
+[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1050d4, user sp 0x965a10, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:25
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1050d8, user sp 0x965a10, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x1050d8
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1050d4, user sp 0x965a10, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:25
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11ced4, user sp 0x965a60, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:57
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x108008, user sp 0x965a00, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fa00, user sp 0x965a70, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:155
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 20, new act ptr 0x0, old act ptr 0x965950, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 20, new act ptr 0x965930, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 20, set new sig handler 0x0, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152dc, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x1152dc
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 22, new act ptr 0x0, old act ptr 0x965950, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 22, new act ptr 0x965930, old act ptr 0x0, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:81][H1,P2,T2] [sys_sigaction]: sig 22, set new sig handler 0x0, sa_mask SigMask(SIGHUP | SIGINT | SIGQUIT | SIGILL | SIGTRAP | SIGABRT | SIGBUS | SIGFPE | SIGKILL | SIGUSR1 | SIGSEGV | SIGUSR2 | SIGPIPE | SIGALRM | SIGTERM | SIGSTKFLT | SIGCHLD | SIGCONT | SIGSTOP | SIGTSTP | SIGTTIN | SIGTTOU | SIGURG | SIGXCPU | SIGXFSZ | SIGVTALRM | SIGPROF | SIGWINCH | SIGIO | SIGPWR | SIGSYS | SIGRT_3 | SIGRT_4 | SIGRT_5 | SIGRT_6 | SIGRT_7 | SIGRT_8 | SIGRT_9 | SIGRT_10 | SIGRT_11 | SIGRT_12 | SIGRT_13 | SIGRT_14 | SIGRT_15 | SIGRT_16 | SIGRT_17 | SIGRT_18 | SIGRT_19 | SIGRT_20 | SIGRT_21 | SIGRT_22 | SIGRT_23 | SIGRT_24 | SIGRT_25 | SIGRT_26 | SIGRT_27 | SIGRT_28 | SIGRT_29 | SIGRT_30 | SIGRT_31 | 0x8000000000000000), sa_flags: 0x4000000, sa_restorer: 0x124e9c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152d8, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:134
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/signal.rs:20][H1,P2,T2] [sys_sigaction]: signum 21, new act ptr 0x0, old act ptr 0x965950, act size 32
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x1152dc, user sp 0x965920, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x1152dc
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11fdf4, user sp 0x965a60, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:154
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:264][H1,P2,T2] set pgid, pid 0, pgid 2
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x108008, user sp 0x9659f0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x108008, user sp 0x965660, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x122ab0, user sp 0x965620, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:214
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x106464, user sp 0x965650, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0x96aff0, 0x96a, scause Exception(StorePageFault) stval 0x96aff0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:612][H1,P2,T2] [check_lazy] lazy_alloc_heap
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x106464, user sp 0x965650, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x106464
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x10628c, user sp 0x965650, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0x969b30, 0x969, scause Exception(StorePageFault) stval 0x969b30
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[34m[ INFO][pantheon/kernel/src/task/task.rs:612][H1,P2,T2] [check_lazy] lazy_alloc_heap
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x108008, user sp 0x9656a0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:29
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x11f954, user sp 0x9656f0, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:175
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:297][H1,P2,T2] [sys_getuid]: 0
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x116be4, user sp 0x965670, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:53][H1,P2,T2] Trap UserEnvCall syscall_id:56
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/fs.rs:234][H1,P2,T2] [sys_openat] dirfd -100, flags 32768, filename /etc/passwd
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x116be8, user sp 0x965670, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:123][H1,P2,T2] [trap_handler] timer interrupt, sepc 0x116be8
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P1,T1] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/syscall/impls/process.rs:201][H1,P1,T1] [sys_wait] yield_now
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:92][-,-] [pop_utask] pop user task
+[0m[34m[ INFO][pantheon/kernel/src/task/processor.rs:81][H1,P2,T2] [push_utask] push user task
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:39][H1,P2,T2] [user_trap_handler]
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:43][H1,P2,T2] trap in, sepc 0x105364, user sp 0x965660, kernel sp 0xffffffc0802c6790
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:71][H1,P2,T2] user_trap_handler: memory fault, task: at 0xffffffffffffff5c, 0xfffffffffffff, scause Exception(StorePageFault) stval 0xffffffffffffff5c
+[0m[34m[ INFO][pantheon/kernel/src/trap/handler.rs:81][H1,P2,T2] user_trap_handler: lazy mapping, task: 2
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:619][H1,P2,T2] [check_lazy] VirtAddr(ffffffffffffff5c)
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:620][H1,P2,T2] [check_lazy] mmap_start: 0x3000000
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:621][H1,P2,T2] [check_lazy] mmap_end: 0x3000000
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:622][H1,P2,T2] [check_lazy] heap_start: 0x967000
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:623][H1,P2,T2] [check_lazy] heap_end: 0x997000
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:624][H1,P2,T2] [check_lazy] stack_start: 0x167000
+[0m[93m[ WARN][pantheon/kernel/src/task/task.rs:625][H1,P2,T2] [check_lazy] stack_end: 0x966000
+[0m[34m[ INFO][pantheon/kernel/src/task/schedule.rs:32][H1,P2,T2] task 2 terminated
+[0m[34m[ INFO][pantheon/kernel/src/task/exit.rs:61][H1,P2,T2] [handle_exit]: into handle
+[0mQEMU: Terminated
+rm -f /home/kawaii/WorkSpace/Pantheon/part/img/sdcard.img.bak

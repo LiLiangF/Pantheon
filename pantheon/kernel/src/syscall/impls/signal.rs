@@ -1,8 +1,8 @@
 use config::INIT_PROCESS;
 use log::info;
 use nix::{
-    ActionType, KSigAction, MaskFlags, SAFlags, SigAction, SigMask, SigSet, Signal, MAX_SIGNUM,
-    SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
+    ActionType, KSigAction, MaskFlags, OtherInfo, SAFlags, SigAction, SigInfo, SigMask, SigSet,
+    Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM, USER,
 };
 use utlis::errno::{Errno, Result};
 
@@ -18,7 +18,7 @@ use crate::{
 // sigaction 134
 pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigAction) -> Result {
     info!(
-        "[sys_rt_sigaction]: signum {}, new act ptr {:#x}, old act ptr {:#x}, act size {}",
+        "[sys_sigaction]: signum {}, new act ptr {:#x}, old act ptr {:#x}, act size {}",
         signum,
         act as usize,
         oldact as usize,
@@ -49,7 +49,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
                         oldact.copy_from(&action as *const SigAction, 1);
                     }
                 }
-                info!("[sys_rt_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}", signum, (*oldact).sa_handler as *const usize as usize, (*oldact).sa_mask, (*oldact).sa_flags);
+                info!("[sys_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}", signum, (*oldact).sa_handler as *const usize as usize, (*oldact).sa_mask, (*oldact).sa_flags);
             }
         }
         // 在 pcb 中注册给定的 signaction
@@ -139,13 +139,24 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
     if signal == 0 {
         return Ok(0);
     }
-    let signal = 1 << (signal - 1);
-
+    // let signal = 1 << (signal - 1);
     match pid {
         0 => {
             let pid = take_current_task().get_taskid();
             if let Some(task) = TASK_MANAGER.get(pid) {
-                unimplemented!()
+                if task.is_group_leader() {
+                    let siginfo = SigInfo {
+                        si_signo: signal as i32,
+                        si_code: USER,
+                        otherinfo: OtherInfo::Extend {
+                            si_pid: pid as u32,
+                            si_status: None,
+                            si_utime: None,
+                            si_stime: None,
+                        },
+                    };
+                    task.proc_recv_siginfo(siginfo);
+                }
             } else {
                 return_errno!(Errno::ESRCH, "could not find task with pid:{}", pid);
             }

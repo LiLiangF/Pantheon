@@ -69,9 +69,9 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::LoadFault)
         | Trap::Exception(Exception::LoadPageFault) => {
             info!(
-                "user_trap_handler: memory fault, task: at {:?}, {:?}, scause {:?} stval {:x}",
-                VirtAddr::from(stval as usize),
-                VirtAddr::from(stval as usize).floor(),
+                "user_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x}",
+                VirtAddr::from(stval as usize).0,
+                VirtAddr::from(stval as usize).floor().0,
                 scause.cause(),
                 stval as usize,
             );

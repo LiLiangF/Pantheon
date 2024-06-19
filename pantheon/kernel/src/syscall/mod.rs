@@ -3,9 +3,9 @@ pub mod syscallid;
 // 系统调用号
 
 use impls::{
-    sys_fcntl, sys_get_robust_list, sys_getpgid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect,
-    sys_set_tid_address, sys_setitimer, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget,
-    sys_sigaction, sys_sigprocmask,
+    sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_getuid, sys_ioctl, sys_kill,
+    sys_mprotect, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
+    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet};
 
@@ -125,7 +125,9 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             Option::<usize>::from(args[2]),
         ),
         SyscallId::SYS_GETPGID => sys_getpgid(args[0]),
+        SyscallId::SYS_SETPGID => sys_setpgid(args[0], args[1]),
         SyscallId::SYS_KILL => sys_kill(args[0] as isize, args[1] as u32),
+        SyscallId::SYS_GETEUID => sys_geteuid(),
     };
 
     match ret {

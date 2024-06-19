@@ -451,8 +451,8 @@ pub fn is_signal_valid(signum: u32) -> bool {
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct SigInfo {
     pub si_signo: i32, // Signal number
-    pub si_errno: i32, // An errno value
-    pub si_code: i32,  // Signal code
+    // pub si_errno: i32, // An errno value
+    pub si_code: i32, // Signal code
     pub otherinfo: OtherInfo,
 }
 
@@ -462,9 +462,9 @@ pub enum OtherInfo {
     Extend {
         si_pid: u32, // Sending process ID
         // si_uid: u32,    // Real user ID of sending process
-        si_status: i32, // Exit value or signal
-        si_utime: i32,  // User time consumed
-        si_stime: i32,  // System time consumed
+        si_status: Option<i32>, // Exit value or signal
+        si_utime: Option<i32>,  // User time consumed
+        si_stime: Option<i32>,  // System time consumed
     },
 }
 // pub struct SigInfo {
@@ -542,3 +542,39 @@ pub struct MContext {
 // struct user_regs_struct sc_regs;
 // union __riscv_fp_state sc_fpregs;
 // };
+
+/// sent by kill, sigsend, raise
+pub const USER: i32 = 0;
+/// sent by the kernel from somewhere
+pub const KERNEL: i32 = 0x80;
+/// sent by sigqueue
+pub const QUEUE: i32 = -1;
+/// sent by timer expiration
+pub const TIMER: i32 = -2;
+/// sent by real time mesq state change
+pub const MESGQ: i32 = -3;
+/// sent by AIO completion
+pub const ASYNCIO: i32 = -4;
+/// sent by queued SIGIO
+pub const SIGIO: i32 = -5;
+/// sent by tkill system call
+pub const TKILL: i32 = -6;
+/// sent by execve() killing subsidiary threads
+pub const DETHREAD: i32 = -7;
+/// sent by glibc async name lookup completion
+pub const ASYNCNL: i32 = -60;
+
+// SIGCHLD si_codes
+/// child has exited
+pub const CLD_EXITED: i32 = 1;
+/// child was killed
+pub const CLD_KILLED: i32 = 2;
+/// child terminated abnormally
+pub const CLD_DUMPED: i32 = 3;
+/// traced child has trapped
+pub const CLD_TRAPPED: i32 = 4;
+/// child has stopped
+pub const CLD_STOPPED: i32 = 5;
+/// stopped child has continued
+pub const CLD_CONTINUED: i32 = 6;
+pub const NSIGCHLD: i32 = 6;

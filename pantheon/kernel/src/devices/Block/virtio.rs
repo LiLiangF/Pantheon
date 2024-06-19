@@ -22,24 +22,60 @@ impl virtio {
     }
 }
 impl BlockDevice for virtio {
-    fn read_block(&self, buf: &mut [u8], offset: usize) -> Result<usize, Errno> {
-        todo!()
+    fn read_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
+        self.inner()
+            .common
+            .driver
+            .as_mut()
+            .unwrap()
+            .upgrade()
+            .unwrap()
+            .as_blk()
+            .unwrap()
+            .read_block(block_id, buf)
     }
 
-    fn write_block(&self, buf: &[u8], offset: usize) -> Result<usize, Errno> {
-        todo!()
+    fn write_block(&self, block_id: usize, buf: &[u8]) -> Result<(), Errno> {
+        self.inner()
+            .common
+            .driver
+            .as_mut()
+            .unwrap()
+            .upgrade()
+            .unwrap()
+            .as_blk()
+            .unwrap()
+            .write_block(block_id, buf)
     }
 
     fn read_async_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
-        todo!()
+        self.inner()
+            .common
+            .driver
+            .as_mut()
+            .unwrap()
+            .upgrade()
+            .unwrap()
+            .as_blk()
+            .unwrap()
+            .read_async_block(block_id, buf)
     }
 
     fn write_async_block(&self, block_id: usize, buf: &[u8]) -> Result<(), Errno> {
-        todo!()
+        self.inner()
+            .common
+            .driver
+            .as_mut()
+            .unwrap()
+            .upgrade()
+            .unwrap()
+            .as_blk()
+            .unwrap()
+            .write_async_block(block_id, buf)
     }
 
     fn size(&self) -> usize {
-        todo!()
+        self.size
     }
 
     fn flush(&self) -> Result<(), Errno> {

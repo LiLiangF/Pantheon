@@ -44,7 +44,7 @@ impl BlockDriver for VirtIOBlockDriver {
         Ok(())
     }
 
-    fn write_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
+    fn write_block(&self, blk_id: usize, buf: &[u8]) -> Result<(), Errno> {
         self.driver.lock().write_blocks(blk_id, buf).unwrap();
         Ok(())
     }

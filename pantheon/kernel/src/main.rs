@@ -58,13 +58,15 @@ const BANNER: &str = r#"
 static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
 
 #[no_mangle]
-pub fn rust_main() {
+pub fn rust_main(hart_id: usize, dtb: usize) {
     if BOOTED
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
         logging::init();
+        // platform::init(hart_id, dtb);
         kmm::init();
+        platform::init(hart_id, dtb);
         processor::init(hartid!());
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());

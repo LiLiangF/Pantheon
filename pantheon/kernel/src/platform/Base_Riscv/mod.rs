@@ -3,7 +3,6 @@ pub mod sbi;
 use core::{any::Any, iter::Once};
 
 use platforminfo::platforminfo as other_platforminfo;
-
 pub trait base_riscv: Send + Sync + Any {
     fn init_dtb(&self, dtb: Option<usize>);
 

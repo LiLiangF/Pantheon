@@ -6,6 +6,8 @@ version = "0.1.0"
 [features]
 multicore = []
 dev = []
+vf2 = []
+qemu_riscv = []
 
 [dependencies]
 # Local crates

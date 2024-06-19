@@ -6,7 +6,7 @@ use klog::{logging, sbi::hart_start};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
 use log::info;
 
-use crate::{kmm::init_bss, rust_main};
+use crate::{kmm::init_bss, platform, rust_main};
 
 #[naked]
 #[no_mangle]
@@ -14,6 +14,7 @@ use crate::{kmm::init_bss, rust_main};
 unsafe extern "C" fn _entry() -> ! {
     asm!("
             mv      tp ,a0
+            mv      gp ,a1
             add     t0, a0, 1
             slli    t0, t0, {stack_size_bits}
             la      sp, {boot_stack}
@@ -109,19 +110,20 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 };
 
 #[no_mangle]
-pub(crate) fn first_init(hart_id: usize) {
+pub(crate) fn first_init(hart_id: usize, dtb: usize) {
     init_bss();
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
     init_other_hart(hart_id);
-    rust_main();
+
+    rust_main(hart_id, dtb);
 }
 
 #[no_mangle]
-pub(crate) extern "C" fn second_init(hart_id: usize) {
+pub(crate) extern "C" fn second_init(hart_id: usize, dtb: usize) {
     enable_visit_user_memory();
     info!("second_init finish");
-    rust_main();
+    rust_main(hart_id, dtb);
 }
 
 // 唤醒其它核

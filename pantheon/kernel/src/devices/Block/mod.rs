@@ -22,12 +22,12 @@ pub trait BlockDevice: Device {
 }
 impl dyn BlockDevice {
     pub fn read(&self, buf: &mut [u8], offset: usize) -> Result<(), Errno> {
-        let mut blk = offset % 4096;
+        let mut blk = offset / 4096;
         self.read_block(blk, buf).unwrap();
         Ok(())
     }
     pub fn write(&self, buf: &[u8], offset: usize) -> Result<(), Errno> {
-        let mut blk = offset % 4096;
+        let mut blk = offset / 4096;
         self.write_block(blk, buf).unwrap();
         Ok(())
     }

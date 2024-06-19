@@ -62,7 +62,10 @@ impl Debug for platforminfo {
 }
 /// Get platform information from a device-tree
 pub fn platform_info_from_dtb(ptr: usize) -> platforminfo {
-    let fdt = unsafe { Fdt::from_ptr(ptr as *const u8).unwrap() };
+    println!("3333333");
+    println!("ptr : {:?}", ptr as *const u8);
+    let fdt = unsafe { Fdt::from_ptr(ptr as *const u8 + 0xf_ffff_fc00_0000).unwrap() };
+    println!("444444444");
     walk_dt(fdt)
 }
 

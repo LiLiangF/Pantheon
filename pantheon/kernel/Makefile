@@ -17,17 +17,30 @@ ifeq ($(MODE),release)
     CARGO_ARGS += --release
 endif
 
-FEATURES :=
+FEATURES := 
 
 MULTICORE := 
+
+VF2 :=
+
+QEMU_RISCV := 1
 
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
 endif
 
+ifneq ($(QEMU_RISCV), )
+	FEATURES += qemu_riscv
+endif
+
+ifneq ($(VF2), )
+	FEATURES += vf2
+endif
+
 ifneq ($(FEATURES), )
     CARGO_ARGS += --features "$(FEATURES)"
 endif
+
 
 
 

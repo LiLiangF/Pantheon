@@ -12,6 +12,7 @@ use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 
 use super::task::Task;
+use crate::kmm::refresh_tlb;
 
 pub struct Processor {
     id: usize,

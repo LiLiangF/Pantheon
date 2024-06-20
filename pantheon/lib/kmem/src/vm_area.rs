@@ -12,13 +12,14 @@ use crate::{
 };
 
 pub struct VmArea {
-    pub area_type: VmAreaType, // Area的类型
-    pub vpn_range: VPNRange, // Area的虚拟页范围 
-    pub map_type: MapType, // 映射类别
-    pub permission: MapPermission,// 映射标志位
-    pub file: Option<Arc<dyn File>>, // 被映射的文件
-    pub file_offset: usize,          // 被映射的文件在文件中的偏移量
-    pub frame_map: BTreeMap<VirtPageNum, Arc<FrameTracker>>, //页帧与虚拟页号的映射关系 vpn -> frame_tracker
+    pub area_type: VmAreaType,                               // Area的类型
+    pub vpn_range: VPNRange,                                 // Area的虚拟页范围
+    pub map_type: MapType,                                   // 映射类别
+    pub permission: MapPermission,                           // 映射标志位
+    pub file: Option<Arc<dyn File>>,                         // 被映射的文件
+    pub file_offset: usize,                                  // 被映射的文件在文件中的偏移量
+    pub frame_map: BTreeMap<VirtPageNum, Arc<FrameTracker>>, /* 页帧与虚拟页号的映射关系 vpn ->
+                                                              * frame_tracker */
 }
 
 #[derive(Copy, Clone, PartialEq, Debug)]
@@ -110,7 +111,7 @@ impl VmArea {
             return Ok(());
         }
         let file = self.file.as_ref().unwrap();
-        if !file.writeable() {
+        if !file.writable() {
             return Ok(());
         }
         for vpn in self.vpn_range {

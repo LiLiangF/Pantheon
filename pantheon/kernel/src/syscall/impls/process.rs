@@ -213,7 +213,7 @@ pub fn sys_exit(exit_code: i8) -> Result {
     );
     let task = take_current_task();
     task.terminate();
-    if task.process.is_none() {
+    if task.is_group_leader() {
         task.lock().exit_code = exit_code;
     }
     // terminate_given_task(tid, exit_code);

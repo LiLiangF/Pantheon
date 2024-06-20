@@ -1,3 +1,4 @@
+use log::info;
 use nix::{RTC_RD_TIME, TCGETS, TCSETS, TIOCGPGRP, TIOCGWINSZ, TIOCSPGRP};
 use utlis::errno::{Errno, Result};
 
@@ -9,6 +10,10 @@ use crate::{
 
 // ioctl 29
 pub fn sys_ioctl(fd: i32, request: usize, argp: *mut u8) -> Result {
+    info!(
+        "[sys_ioctl] fd: {}, request: {}, argp:{:x}",
+        fd, request, argp as usize
+    );
     let token = current_user_token();
     let task = take_current_task();
     let fd_table = task.fd_table.lock();

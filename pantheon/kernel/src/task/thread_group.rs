@@ -30,6 +30,11 @@ impl ThreadGroup {
         self.tasks.insert(task.get_taskid(), Arc::downgrade(&task));
     }
 
+    pub fn add_leader(&mut self, task: Arc<Task>) {
+        self.group_leader = Some(Arc::downgrade(&task));
+        self.tasks.insert(task.get_taskid(), Arc::downgrade(&task));
+    }
+
     pub fn remove(&mut self, taskid: usize) {
         self.tasks.remove(&taskid);
     }

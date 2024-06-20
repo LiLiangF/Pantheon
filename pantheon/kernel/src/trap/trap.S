@@ -27,9 +27,9 @@
 
 .macro STORE_GENERAL_REG
     sd ra, 1*8(sp)
-	sd gp, 3*8(sp)
-    .set n, 5
-	.rept 27
+	# sd gp, 3*8(sp)
+    .set n, 3
+	.rept 29
 		STORE_X %n
 		.set n, n+1
 	.endr

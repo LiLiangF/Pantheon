@@ -16,7 +16,8 @@ use kpath::AbsolutePath;
 use log::{debug, info};
 use nix::{
     AuxEntry, CreateMode, OpenFlags, AT_BASE, AT_CLKTCK, AT_EGID, AT_ENTRY, AT_EUID, AT_FLAGS,
-    AT_GID, AT_HWCAP, AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE, AT_UID,
+    AT_GID, AT_HWCAP, AT_NOTELF, AT_PAGESZ, AT_PHDR, AT_PHENT, AT_PHNUM, AT_RANDOM, AT_SECURE,
+    AT_UID,
 };
 use vfs::File;
 use xmas_elf::{sections::SectionData, ElfFile};
@@ -304,9 +305,6 @@ impl MemorySet {
         let mut max_end_vpn = VirtPageNum(0);
         let mut head_va = 0;
 
-        // auxs.push(AuxEntry(AT_EXECFN, 32));
-        // do not add this line, too wide
-        // auxs.push(AuxEntry(AT_NULL, 0));
         // 遍历程序段进行加载
         for i in 0..ph_count as u16 {
             let ph = elf.program_header(i).unwrap();
@@ -364,10 +362,12 @@ impl MemorySet {
                 _ => {}
             }
         }
-        // get auxv vector
+        let ph_head_addr = head_va + elf.header.pt2.ph_offset() as usize;
+        debug!("[load_elf] AT_PHDR  ph_head_addr is {:x} ", ph_head_addr);
+        auxs.push(AuxEntry(AT_PHDR, ph_head_addr as usize));
         auxs.push(AuxEntry(AT_PHENT, elf.header.pt2.ph_entry_size() as usize)); // ELF64 header 64bytes
         auxs.push(AuxEntry(AT_PHNUM, ph_count as usize));
-        // Interp
+        auxs.push(AuxEntry(AT_PAGESZ, PAGE_SIZE as usize));
         if dynamic_link {
             let interp_entry_point = memory_set.load_dl_interp(&elf).await;
             auxs.push(AuxEntry(AT_BASE, DL_INTERP_OFFSET));
@@ -382,7 +382,6 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_GID, 0 as usize));
         auxs.push(AuxEntry(AT_EGID, 0 as usize));
         auxs.push(AuxEntry(AT_HWCAP, 0 as usize));
-        auxs.push(AuxEntry(AT_PAGESZ, PAGE_SIZE as usize));
         auxs.push(AuxEntry(AT_CLKTCK, CLOCK_FREQ as usize));
         auxs.push(AuxEntry(AT_SECURE, 0 as usize));
         // do not add this line, program will run additional check?
@@ -391,13 +390,10 @@ impl MemorySet {
         //     user_stack_top - 2 * core::mem::size_of::<usize>(),
         // ));
 
-        let ph_head_addr = head_va + elf.header.pt2.ph_offset() as usize;
-        debug!("[load_elf] AT_PHDR  ph_head_addr is {:x} ", ph_head_addr);
-        auxs.push(AuxEntry(AT_PHDR, ph_head_addr as usize));
         let max_end_va: VirtAddr = max_end_vpn.into();
         let mut user_stack_bottom: usize = max_end_va.into();
         user_stack_bottom += PAGE_SIZE;
-        let user_stack_top = user_stack_bottom + USER_STACK_SIZE - PAGE_SIZE;
+        let user_stack_top = user_stack_bottom + USER_STACK_SIZE;
 
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
@@ -417,7 +413,7 @@ impl MemorySet {
         );
 
         let user_heap_bottom: usize = user_stack_top + PAGE_SIZE;
-        let user_heap_top: usize = user_heap_bottom;
+        let user_heap_top: usize = user_heap_bottom + USER_HEAP_SIZE;
         memory_set.heap_areas = VmArea::new(
             user_heap_bottom.into(),
             user_heap_top.into(),

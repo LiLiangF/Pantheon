@@ -1,10 +1,13 @@
 //! 文件相关的系统调用
 
 use alloc::{string::ToString, sync::Arc, vec::Vec};
-use core::mem::size_of;
+use core::{mem::size_of, ops::Add};
 
 use log::{debug, info, warn};
-use nix::{CreateMode, Dirent, FcntlFlags, Kstat, OpenFlags, RTC_RD_TIME, TIOCSPGRP};
+use nix::{
+    CreateMode, Dirent, FcntlFlags, Iovec, Kstat, OpenFlags, SigMask, TimeSpec, RTC_RD_TIME,
+    TIOCSPGRP,
+};
 use utlis::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
@@ -263,7 +266,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
             fd_table.table[fd] = Some(inode);
             return Ok(fd as isize);
         } else {
-            Ok(-1 as isize)
+            return_errno!(Errno::ENOENT);
         }
     } else {
         let dirfd = fd as usize;
@@ -311,36 +314,6 @@ pub fn sys_close(fd: usize) -> Result {
 }
 
 /// #define SYS_getdents64 61
-///
-/// 功能：获取目录的条目;
-///
-/// 输入：
-///
-/// - fd：所要读取目录的文件描述符。
-/// - buf：一个缓存区，用于保存所读取目录的信息。
-/// - len：buf的大小。
-///
-/// 缓存区的结构如下：
-///
-/// ```c
-/// struct dirent {
-///     uint64 d_ino;	// 索引结点号
-///     int64 d_off;	// 到下一个dirent的偏移
-///     unsigned short d_reclen;	// 当前dirent的长度
-///     unsigned char d_type;	// 文件类型
-///     char d_name[];	//文件名
-/// };
-/// ```
-///
-/// 返回值：
-///
-/// - 成功执行，返回读取的字节数。当到目录结尾，则返回0。
-/// - 失败，则返回-1。
-///
-/// ```c
-/// int fd, struct dirent *buf, size_t len
-/// int ret = syscall(SYS_getdents64, fd, buf, len);
-/// ```
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let token = current_user_token();
     let task = take_current_task();
@@ -392,24 +365,6 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
 }
 
 /// #define SYS_read 63
-///
-/// 功能：从一个文件描述符中读取；
-///
-/// 输入：
-///
-/// - fd：要读取文件的文件描述符。
-/// - buf：一个缓存区，用于存放读取的内容。
-/// - count：要读取的字节数。
-///
-/// 返回值：
-///
-/// - 成功执行，返回读取的字节数。如为0，表示文件结束。
-/// - 错误，则返回-1。
-///
-/// ```c
-/// int fd, void *buf, size_t count;
-/// ssize_t ret = syscall(SYS_read, fd, buf, count);
-/// ```
 pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
     let task = take_current_task();
     let buf = buf as *const u8;
@@ -455,21 +410,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
 }
 
 /// #define SYS_write 64
-///
-/// 功能：从一个文件描述符中写入；
-///
-/// 输入：
-///
-/// - fd：要写入文件的文件描述符。
-/// - buf：一个缓存区，用于存放要写入的内容。
-/// - count：要写入的字节数。
-///
-/// 返回值：成功执行，返回写入的字节数。错误，则返回-1。
-///
-/// ```c
-/// int fd, const void *buf, size_t count;
-/// ssize_t ret = syscall(SYS_write, fd, buf, count);
-/// ```
 pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     debug!(
         "sys_write @ fd: {} buf_ptr: {:#x} count: {}",
@@ -479,7 +419,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     let fd_table = &task.fd_table.lock().table;
     let file = fd_table[fd].as_ref().unwrap().clone();
     // 文件不可写
-    if !file.writeable() {
+    if !file.writable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
     }
     let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
@@ -487,26 +427,54 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     Ok(len as isize)
 }
 
+// wirtev 66
+pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
+    // let token = current_user_token();
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    // 文件描述符不合法
+    if fd >= fd_table.table.len() {
+        return_errno!(
+            Errno::EBADF,
+            "fd {} is out of fd_table.len: {}",
+            fd,
+            fd_table.table.len()
+        );
+    }
+    if let Some(file) = &fd_table.table[fd] {
+        // 文件不可写
+        if !file.writable() {
+            return_errno!(
+                Errno::EINVAL,
+                "fd is not writable, fd: {}, filename: {}",
+                fd,
+                file.name()
+            );
+        }
+        let iovec_size = size_of::<Iovec>();
+        let mut addr = iovp as *const usize as usize;
+        let mut total_write_len = 0;
+        for _ in 0..iovcnt {
+            let iov = unsafe { &*(addr as *const Iovec) };
+            if iov.iov_len <= 0 {
+                addr += iovec_size;
+                continue;
+            }
+            let buf =
+                unsafe { core::slice::from_raw_parts(iov.iov_base as *const u8, iov.iov_len) };
+
+            total_write_len += file.write(buf.len(), buf).await;
+
+            addr += iovec_size;
+        }
+
+        Ok(total_write_len as isize)
+    } else {
+        return_errno!(Errno::EBADF, "fd {} did not exist", fd);
+    }
+}
+
 /// #define SYS_linkat 37
-/// 功能：创建文件的链接；
-///
-/// 输入：
-///
-/// - olddirfd：原来的文件所在目录的文件描述符。
-/// - oldpath：文件原来的名字。如果oldpath是相对路径，
-///   则它是相对于olddirfd目录而言的。如果oldpath是相对路径，
-///   且olddirfd的值为AT_FDCWD，则它是相对于当前路径而言的。
-///   如果oldpath是绝对路径，则olddirfd被忽略。
-/// - newdirfd：新文件名所在的目录。
-/// - newpath：文件的新名字。newpath的使用规则同oldpath。
-/// - flags：在2.6.18内核之前，应置为0。其它的值详见`man 2 linkat`。
-///
-/// 返回值：成功执行，返回0。失败，返回-1。
-///
-/// ```c
-/// int olddirfd, char *oldpath, int newdirfd, char *newpath, unsigned int flags
-/// int ret = syscall(SYS_linkat, olddirfd, oldpath, newdirfd, newpath, flags);
-/// ```
 pub fn sys_linkat(
     _old_dirfd: isize,
     _old_path: *const u8,
@@ -518,26 +486,6 @@ pub fn sys_linkat(
 }
 
 /// #define SYS_unlinkat 35
-///
-/// 功能：移除指定文件的链接(可用于删除文件)；
-///
-/// 输入：
-///
-/// - dirfd：要删除的链接所在的目录。
-/// - path：要删除的链接的名字。如果path是相对路径，
-///   则它是相对于dirfd目录而言的。如果path是相对路径，且dirfd的值为AT_FDCWD，
-///   则它是相对于当前路径而言的。如果path是绝对路径，则dirfd被忽略。
-/// - flags：可设置为0或AT_REMOVEDIR。
-///
-/// 返回值：
-///
-/// - 成功执行，返回0。
-/// - 失败，返回-1。
-///
-/// ```c
-/// int dirfd, char *path, unsigned int flags;
-/// syscall(SYS_unlinkat, dirfd, path, flags);
-/// ```
 pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     let task = take_current_task();
     let inner = task.lock();
@@ -559,26 +507,6 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
 }
 
 /// #define SYS_mkdirat 34
-///
-/// 功能：创建目录；
-///
-/// 输入：
-///
-/// - dirfd：要创建的目录所在的目录的文件描述符。
-/// - path：要创建的目录的名称。如果path是相对路径，
-///   则它是相对于dirfd目录而言的。如果path是相对路径，且dirfd的值为AT_FDCWD，
-///   则它是相对于当前路径而言的。如果path是绝对路径，则dirfd被忽略。
-/// - mode：文件的所有权描述。详见`man 7 inode `。
-///
-/// 返回值：
-///
-/// - 成功执行，返回0。
-/// - 失败，返回-1。
-///
-/// ```c
-/// int dirfd, const char *path, mode_t mode;
-/// int ret = syscall(SYS_mkdirat, dirfd, path, mode);
-/// ```
 pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
     let task = take_current_task();
     let inner = task.lock();
@@ -613,17 +541,6 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
 }
 
 /// #define SYS_umount2 39
-///
-/// 功能：卸载文件系统；
-///
-/// 输入：指定卸载目录，卸载参数；
-///
-/// 返回值：成功返回0，失败返回-1；
-///
-/// ```c
-/// const char *special, int flags;
-/// int ret = syscall(SYS_umount2, special, flags);
-/// ```
 pub fn sys_umount2(p_special: *const u8, flags: usize) -> Result {
     let special = translated_str(p_special);
 
@@ -635,23 +552,6 @@ pub fn sys_umount2(p_special: *const u8, flags: usize) -> Result {
 }
 
 /// #define SYS_mount 40
-///
-/// 功能：挂载文件系统；
-///
-/// 输入：
-///
-/// - special: 挂载设备；
-/// - dir: 挂载点；
-/// - fstype: 挂载的文件系统类型；
-/// - flags: 挂载参数；
-/// - data: 传递给文件系统的字符串参数，可为NULL；
-///
-/// 返回值：成功返回0，失败返回-1；
-///
-/// ```c
-/// const char *special, const char *dir, const char *fstype, unsigned long flags, const void *data;
-/// int ret = syscall(SYS_mount, special, dir, fstype, flags, data);
-/// ```
 pub fn sys_mount(
     special: *const u8,
     dir: *const u8,
@@ -670,45 +570,6 @@ pub fn sys_mount(
 }
 
 /// #define SYS_fstat 80
-///
-/// 功能：获取文件状态；
-///
-/// 输入：
-///
-/// - fd: 文件句柄；
-/// - kst: 接收保存文件状态的指针；
-///
-/// ```c
-/// struct kstat {
-/// 	dev_t st_dev;
-/// 	ino_t st_ino;
-/// 	mode_t st_mode;
-/// 	nlink_t st_nlink;
-/// 	uid_t st_uid;
-/// 	gid_t st_gid;
-/// 	dev_t st_rdev;
-/// 	unsigned long __pad;
-/// 	off_t st_size;
-/// 	blksize_t st_blksize;
-/// 	int __pad2;
-/// 	blkcnt_t st_blocks;
-/// 	long st_atime_sec;
-/// 	long st_atime_nsec;
-/// 	long st_mtime_sec;
-/// 	long st_mtime_nsec;
-/// 	long st_ctime_sec;
-/// 	long st_ctime_nsec;
-/// 	unsigned __unused[2];
-/// };
-/// ```
-///
-/// 返回值：成功返回0，失败返回-1；
-///
-/// ```c
-/// int fd;
-/// struct kstat kst;
-/// int ret = syscall(SYS_fstat, fd, &kst);
-/// ```
 pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
     let token = current_user_token();
     let task = take_current_task();
@@ -807,4 +668,14 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
         _ => return_errno!(Errno::EINVAL, "cmd {:?} is not supported", cmd),
     }
     Ok(0)
+}
+
+// ppoll 73
+pub fn sys_ppoll(
+    fds: usize,
+    nfds: usize,
+    tmo_p: *const TimeSpec,
+    sigmask: *const SigMask,
+) -> Result {
+    Ok(1)
 }

@@ -38,29 +38,27 @@ pub fn kernel_trap_handler() {
 pub async fn user_trap_handler() {
     info!("[user_trap_handler]");
     set_kernel_trap_entry();
+    let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
     info!(
         "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
-        take_current_trap_cx().sepc,
-        take_current_trap_cx().x[2],
-        take_current_trap_cx().kernel_sp,
+        cx.sepc, cx.x[2], cx.kernel_sp,
     );
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
-            let cx = take_current_trap_cx();
             cx.sepc += 4;
             info!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
-            debug!("syscall_a0:{:x}", cx.a0());
-            debug!("syscall_a1:{:x}", cx.a1());
-            debug!("syscall_a2:{:x}", cx.a2());
+            // debug!("syscall_a0:{:x}", cx.a0());
+            // debug!("syscall_a1:{:x}", cx.a1());
+            // debug!("syscall_a2:{:x}", cx.a2());
             let result = syscall(
                 cx.a7(),
                 [cx.a0(), cx.a1(), cx.a2(), cx.a3(), cx.a4(), cx.a5()],
             )
             .await;
-
-            // cx is changed during sys_exec, so we have to call it again
+            info!("result :{:?}", result as usize);
+            cx = take_current_trap_cx();
             cx.set_a0(result as usize);
         }
 

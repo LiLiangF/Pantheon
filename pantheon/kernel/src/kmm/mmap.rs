@@ -149,7 +149,7 @@ impl MmapPage {
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();
         f.lseek(SeekFrom::SeekSet(self.offset.try_into().unwrap()));
-        if !f.writeable() {
+        if !f.writable() {
             return;
         }
         let buf =

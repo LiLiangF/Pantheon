@@ -163,7 +163,7 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
         }
         -1 => {
             TASK_MANAGER.for_each(|t| {
-                if t.get_leader_id() == INIT_PROCESS {
+                if t.get_tgid() == INIT_PROCESS {
                     return Ok(());
                 }
                 if t.is_group_leader() && signal != 0 {}

@@ -21,6 +21,14 @@ FEATURES :=
 
 MULTICORE := 
 
+VF2 :=
+
+STEP1 := 
+
+BUSYBOX := 1
+
+QEMU_RISCV := 
+
 DEV := 1
 
 ifneq ($(MULTICORE), )
@@ -29,6 +37,23 @@ endif
 
 ifneq ($(DEV), )
 	FEATURES += dev
+endif
+
+ifneq ($(VF2), )
+	FEATURES += vf2
+endif
+
+ifneq ($(QEMU_RISCV), )
+	FEATURES += qemu_riscv
+endif
+
+
+ifneq ($(BUSYBOX), )
+	FEATURES += busybox
+endif
+
+ifneq ($(STEP1), )
+	FEATURES += step1
 endif
 
 ifneq ($(FEATURES), )

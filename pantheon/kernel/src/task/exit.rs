@@ -60,7 +60,7 @@ pub fn terminate_all_tasks_except_process() {
 pub fn handle_exit(task: &Arc<Task>) {
     info!("[handle_exit]: into handle");
     let tid = task.get_taskid();
-    if task.get_taskid() == 1 {
+    if tid == 1 {
         shutdown();
     }
     let tcb = task.lock();
@@ -70,25 +70,25 @@ pub fn handle_exit(task: &Arc<Task>) {
         child.lock().parent = Some(Arc::downgrade(&proc));
         proc.lock().children.push(child.clone());
     }
-    // todo 1.change to push signalinfo  2.lock
-    if !task.is_group_leader() {
-        task.lock().thread_group.remove(tid);
-        TASK_MANAGER.remove(tid);
-    } else {
-        if let Some(proc) = task.lock().parent.clone() {
-            let task = proc.upgrade().unwrap();
-            let siginfo = SigInfo {
-                si_signo: Signal::SIGCHLD.into(),
-                si_code: CLD_EXITED,
-                otherinfo: OtherInfo::Extend {
-                    si_pid: task.get_leader_id() as u32,
-                    si_status: None,
-                    si_utime: None,
-                    si_stime: None,
-                },
-            };
-            task.proc_recv_siginfo(siginfo);
-        }
+    // // todo 1.change to push signalinfo  2.lock 3.group leader
+    // if !task.is_group_leader() {
+    //     task.lock().thread_group.remove(tid);
+    //     TASK_MANAGER.remove(tid);
+    // } else {
+    // }
+    if let Some(proc) = tcb.parent.clone() {
+        let task = proc.upgrade().unwrap();
+        let siginfo = SigInfo {
+            si_signo: Signal::SIGCHLD.into(),
+            si_code: CLD_EXITED,
+            otherinfo: OtherInfo::Extend {
+                si_pid: task.get_tgid() as u32,
+                si_status: None,
+                si_utime: None,
+                si_stime: None,
+            },
+        };
+        task.proc_recv_siginfo(siginfo);
     }
 }
 

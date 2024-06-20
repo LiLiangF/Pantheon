@@ -4,10 +4,10 @@ pub mod syscallid;
 
 use impls::{
     sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_getuid, sys_ioctl, sys_kill,
-    sys_mprotect, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
-    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask,
+    sys_mprotect, sys_ppoll, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
+    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
 };
-use nix::{itimerval, SigAction, SigMask, SigSet};
+use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec};
 
 use self::{
     impls::{
@@ -128,6 +128,13 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_SETPGID => sys_setpgid(args[0], args[1]),
         SyscallId::SYS_KILL => sys_kill(args[0] as isize, args[1] as u32),
         SyscallId::SYS_GETEUID => sys_geteuid(),
+        SyscallId::SYS_WRITEV => sys_writev(args[0], args[1], args[2]).await,
+        SyscallId::SYS_PPOLL => sys_ppoll(
+            args[0],
+            args[1],
+            args[2] as *const TimeSpec,
+            args[3] as *const SigMask,
+        ),
     };
 
     match ret {

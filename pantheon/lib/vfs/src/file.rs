@@ -91,7 +91,7 @@ pub trait File: Send + Sync {
         update_offset: bool,
     ) -> FileRet {
         Box::pin(async move {
-            assert_eq!(self.writeable(), true);
+            assert_eq!(self.writable(), true);
             // 如果文件指针已经超过了文件大小，则需要扩展文件大小
             let file_size = self.file_meta().unwrap().inode.file_size();
             if offset > file_size {
@@ -129,7 +129,7 @@ pub trait File: Send + Sync {
             false
         }
     }
-    fn writeable(&self) -> bool {
+    fn writable(&self) -> bool {
         if self.flags().contains(OpenFlags::O_WRONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true
         } else {

@@ -68,7 +68,6 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         // platform::init(hart_id, dtb);
         let platform_info = platform_info_from_dtb(dtb);
         println!("{:#?}", platform_info);
-
         kmm::init();
         platform::init(hart_id, dtb);
         processor::init(hartid!());

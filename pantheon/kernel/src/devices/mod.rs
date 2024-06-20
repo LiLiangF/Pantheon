@@ -1,5 +1,6 @@
 pub mod Block;
 pub mod device_number;
+pub mod init;
 pub mod manager;
 pub mod plic;
 use alloc::{
@@ -14,6 +15,7 @@ use crate::{
     devices::{device_number::DeviceNumber, Block::BlockDevice},
     drivers::Driver,
 };
+
 #[allow(dead_code)]
 #[derive(Debug, Copy, Clone)]
 pub enum DeviceError {

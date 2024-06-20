@@ -68,7 +68,7 @@ pub fn platform_info_from_dtb(ptr: usize) -> platforminfo {
 
 // Walk the device-tree and get platform information
 fn walk_dt(fdt: Fdt) -> platforminfo {
-    let mut platform = platforminfo {
+    let mut machine = platforminfo {
         model: [0; 32],
         smp: 0,
         memory: 0..0,
@@ -78,55 +78,61 @@ fn walk_dt(fdt: Fdt) -> platforminfo {
         bootargs: None,
         bootargs_len: 0,
     };
-
-    let root = fdt.root();
-    platform.smp = fdt.cpus().count();
-
-    if let Some(bootargs) = fdt.chosen().bootargs() {
-        let bootargs_bytes = bootargs.as_bytes();
-        let len = bootargs_bytes.len().min(255);
+    let x = fdt.root();
+    machine.smp = fdt.cpus().count();
+    let res = fdt.chosen().bootargs().map(|x| {
         let mut tmp = [0; 255];
-        tmp[..len].copy_from_slice(&bootargs_bytes[..len]);
-        platform.bootargs = Some(tmp);
-        platform.bootargs_len = len;
+        let bootargs = x.as_bytes();
+        let len = min(bootargs.len(), tmp.len());
+        tmp[0..len].copy_from_slice(&bootargs[..len]);
+        (tmp, len)
+    });
+    if let Some((bootargs, len)) = res {
+        machine.bootargs = Some(bootargs);
+        machine.bootargs_len = len;
     }
-
-    let model_bytes = root.model().as_bytes();
-    let len = model_bytes.len().min(platform.model.len());
-    platform.model[..len].copy_from_slice(&model_bytes[..len]);
-
+    let model = x.model().as_bytes();
+    let len = min(model.len(), machine.model.len());
+    machine.model[0..len].copy_from_slice(&model[..len]);
     for node in fdt.all_nodes() {
-        if let name = node.name {
-            match name {
-                MEMORY => set_range(&node, &mut platform.memory),
-                PLIC => set_range(&node, &mut platform.plic),
-                CLINT => set_range(&node, &mut platform.clint),
-                CHOSE => {
-                    if let (Some(initrd_start), Some(initrd_end)) = (
-                        node.property("linux,initrd-start"),
-                        node.property("linux,initrd-end"),
-                    ) {
-                        if let (Some(start), Some(end)) =
-                            (initrd_start.as_usize(), initrd_end.as_usize())
-                        {
-                            platform.initrd = Some(Range { start, end });
-                        }
-                    }
+        if node.name.starts_with(MEMORY) {
+            let reg = node.reg().unwrap();
+            reg.for_each(|x| {
+                machine.memory = Range {
+                    start: x.starting_address as usize,
+                    end: x.starting_address as usize + x.size.unwrap(),
                 }
-                _ => {}
+            })
+        } else if node.name.starts_with(PLIC) {
+            let reg = node.reg().unwrap();
+            reg.for_each(|x| {
+                machine.plic = Range {
+                    start: x.starting_address as usize,
+                    end: x.starting_address as usize + x.size.unwrap(),
+                }
+            })
+        } else if node.name.starts_with(CLINT) {
+            let reg = node.reg().unwrap();
+            reg.for_each(|x| {
+                machine.clint = Range {
+                    start: x.starting_address as usize,
+                    end: x.starting_address as usize + x.size.unwrap(),
+                }
+            })
+        } else if node.name.starts_with(CHOSE) {
+            let initrd_start = node.property("linux,initrd-start");
+            if initrd_start.is_none() {
+                continue;
             }
+            let initrd_start = initrd_start.unwrap();
+            let initrd_end = node.property("linux,initrd-end").unwrap();
+            let initrd_start = initrd_start.as_usize().unwrap();
+            let initrd_end = initrd_end.as_usize().unwrap();
+            machine.initrd = Some(Range {
+                start: initrd_start,
+                end: initrd_end,
+            });
         }
     }
-    platform
-}
-
-fn set_range(node: &fdt::node::FdtNode, field: &mut Range<usize>) {
-    if let Some(reg) = node.reg() {
-        reg.for_each(|x| {
-            *field = Range {
-                start: x.starting_address as usize,
-                end: x.starting_address as usize + x.size.unwrap(),
-            }
-        });
-    }
+    machine
 }

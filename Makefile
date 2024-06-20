@@ -31,6 +31,7 @@ QFLAGS += -smp 2
 QFLAGS += -kernel kernel-qemu
 QFLAGS += -drive file=$(SDCARD_BAK),if=none,format=raw,id=x0 
 QFLAGS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 
+
 ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
@@ -51,6 +52,12 @@ sbi-qemu:
 run: sbi-qemu build backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
+	rm -f $(ROOTFS)
+	mv $(SDCARD_BAK) $(ROOTFS)
+
+qemu-dtb:backup
+	qemu-system-riscv64 $(QFLAGS) -machine dumpdtb=qemu.dtb
+	@dtc -o qemu.dts -O dts -I dtb qemu.dtb
 	rm -f $(ROOTFS)
 	mv $(SDCARD_BAK) $(ROOTFS)
 

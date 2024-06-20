@@ -31,7 +31,7 @@ pub struct VirtIOBlockDriver {
 
 unsafe impl Send for VirtIOBlockDriver {}
 unsafe impl Sync for VirtIOBlockDriver {}
-fn probe() -> Option<Vec<ProbeInfo>> {
+pub fn probe() -> Option<Vec<ProbeInfo>> {
     if cfg!(any(feature = "qemu_riscv")) {
         return None;
     }

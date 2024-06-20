@@ -14,6 +14,7 @@ use crate::{kmm::init_bss, platform, rust_main};
 unsafe extern "C" fn _entry() -> ! {
     asm!("
             mv      tp ,a0
+        
             mv      gp ,a1
             add     t0, a0, 1
             slli    t0, t0, {stack_size_bits}
@@ -30,6 +31,10 @@ unsafe extern "C" fn _entry() -> ! {
             csrw    satp, t0
             sfence.vma
 
+            li      s0, {virt_addr_offset}
+            or      gp, gp, s0
+         
+            mv      a1,gp
             la      t0, {entry}
             or      t0, t0, s0
             jalr    t0           

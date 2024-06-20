@@ -17,20 +17,19 @@ static MACHINE_INFO: Once<platforminfo> = Once::new();
 
 #[no_mangle]
 pub fn init(hart_id: usize, _dtb: usize) {
-    println!("11111");
     #[cfg(feature = "vf2")]
     PLATFORM.call_once(|| Arc::new(Starfive2_Riscv::starfive2_riscv));
-    println!("01923092309");
+
     // #[cfg(feature = "qemu_riscv")]
     let riscv = Qemu_Riscv::qemu_riscv::new().unwrap();
     PLATFORM.call_once(|| Arc::new(riscv));
-    println!("01923092309");
+
     // #[cfg(feature = "qemu_riscv")]
     PLATFORM.get().unwrap().clone().init_dtb(Some(_dtb));
-    println!("01923092309");
+
     #[cfg(feature = "vf2")]
     PLATFORM.get().unwrap().clone().init_dtb(None);
-    println!("01923092309");
+
     let machine_info = PLATFORM.get().unwrap().clone().base_info();
     MACHINE_INFO.call_once(|| machine_info);
 }

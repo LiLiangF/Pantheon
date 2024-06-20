@@ -39,6 +39,7 @@ use core::{
 
 use fat32::info;
 use klog::logging;
+use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
 use spin::Lazy;
 use time_tracer::set_next_trigger;
 
@@ -65,9 +66,13 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
     {
         logging::init();
         // platform::init(hart_id, dtb);
+        let platform_info = platform_info_from_dtb(dtb);
+        println!("{:#?}", platform_info);
+
         kmm::init();
         platform::init(hart_id, dtb);
         processor::init(hartid!());
+        println!("hart_id : {}", hart_id);
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
 

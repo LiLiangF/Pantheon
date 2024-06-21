@@ -18,6 +18,7 @@ use crate::{
     kmm::translated_str,
     return_errno,
     task::{
+        exit::terminate_all_tasks,
         manager::TASK_MANAGER,
         processor::{take_current_task, take_current_trap_cx},
         schedule::spawn_utask,
@@ -69,9 +70,24 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
     );
+    let mut path = translated_str(path);
+
+    let mut args_vec: Vec<String> = Vec::new();
+    let mut envs_vec: Vec<String> = Vec::new();
+    if path.ends_with(".sh") {
+        // if path.contains("iozone") {
+        //     #[cfg(feature = "multi-harts")]
+        //     wake_other_harts_hsm();
+        // }
+        path = "busybox".to_string();
+        args_vec.push("sh".to_string());
+    } else if path.ends_with("sleep") || path.ends_with("ls") {
+        path = "/busybox".to_string();
+        args_vec.push("busybox".to_string());
+    }
     let task = take_current_task();
     let inner = task.lock();
-    let mut args_vec: Vec<String> = Vec::new();
+
     if argv as usize != 0 {
         loop {
             if unsafe { *argv == 0 } {
@@ -84,7 +100,6 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
             }
         }
     }
-    let mut envs_vec: Vec<String> = Vec::new();
     if envp as usize != 0 {
         loop {
             if unsafe { *envp == 0 } {
@@ -99,7 +114,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     }
     envs_vec.push("PATH=/".to_string());
     envs_vec.push("LD_LIBRARY_PATH=/".to_string());
-    let path = translated_str(path);
+
     let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
     if app_inode.file_size() < 64 {
@@ -315,5 +330,30 @@ pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize
     // copyout(token, head_ptr, &robust_list.head);
     // copyout(token, len_ptr, &robust_list.len);
     // drop(inner);
+    Ok(0)
+}
+
+pub fn sys_gettid() -> Result {
+    let tid = take_current_task().get_taskid();
+    Ok(tid as isize)
+}
+
+pub fn sys_exit_group(exit_code: i32) -> Result {
+    let task = take_current_task();
+    terminate_all_tasks();
+    Ok(0)
+}
+
+// clock_gettime 113
+pub fn sys_clock_gettime(_clk_id: usize, ts: *mut u64) -> Result {
+    // if ts as usize == 0 {
+    //     return Ok(0);
+    // }
+    // let token = current_user_token();
+    // let ticks = get_time();
+    // let sec = (ticks / CLOCK_FREQ) as u64;
+    // let nsec = ((ticks % CLOCK_FREQ) * (NSEC_PER_SEC / CLOCK_FREQ)) as u64;
+    // *translated_mut(token, ts) = sec;
+    // *translated_mut(token, unsafe { ts.add(1) }) = nsec;
     Ok(0)
 }

@@ -213,7 +213,6 @@ pub fn open(
             Err(_err) => {
                 if _err == DirError::NotDir {
                     return Err(Errno::ENOTDIR);
-                    // return None;
                 }
                 let mut create_type = VirtFileType::File;
                 let mut file_type = FileType::File;

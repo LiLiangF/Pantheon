@@ -6,9 +6,10 @@
 pub mod impls;
 // 系统调用号
 use impls::{
-    sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_getuid, sys_ioctl, sys_kill,
-    sys_mprotect, sys_newfstatat, sys_ppoll, sys_set_tid_address, sys_setitimer, sys_setpgid,
-    sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
+    sys_clock_gettime, sys_exit_group, sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid,
+    sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat, sys_ppoll,
+    sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget,
+    sys_sigaction, sys_sigprocmask, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -87,10 +88,12 @@ gen_syscallid! {
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
      SYS_EXIT = 93,
+     SYS_EXIT_GROUP = 94,
      SYS_SET_TID_ADDRESS = 96,
      SYS_GET_ROBUST_LIST = 100,
      SYS_NANOSLEEP = 101,
      SYS_SETITIMER = 103,
+     SYS_CLOCK_GETTIME = 113,
      SYS_SCHED_YIELD = 124,
      SYS_KILL = 129,
      SYS_SIGACTION = 134,
@@ -104,6 +107,7 @@ gen_syscallid! {
      SYS_GETPPID = 173,
      SYS_GETUID = 174,
      SYS_GETEUID = 175,
+     SYS_GETTID = 178,
      SYS_SHMGET = 194,
      SYS_SHMCTL = 195,
      SYS_SHMAT = 196,
@@ -238,6 +242,9 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[2] as *const usize,
             args[3],
         ),
+        SyscallId::SYS_GETTID => sys_gettid(),
+        SyscallId::SYS_EXIT_GROUP => sys_exit_group(args[0] as i32),
+        SyscallId::SYS_CLOCK_GETTIME => sys_clock_gettime(args[0], args[1] as *mut u64),
     };
 
     match ret {

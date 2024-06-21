@@ -368,6 +368,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
 
 /// #define SYS_read 63
 pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
+    let token = current_user_token();
     let task = take_current_task();
     let buf = buf as *const u8;
     let fd_table = &task.fd_table.lock().table;
@@ -392,11 +393,25 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         // drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里
-        // if file.name() == "zero" {
-        //     let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
-        // len));     let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_|
-        // 0).collect();     userbuffer.write(zero.as_slice());
-        //     return Ok(userbuffer.buffers.len() as isize);
+        if file.name() == "zero" || file.name() == "ZERO" {
+            let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf, len));
+            let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_| 0).collect();
+            userbuffer.write(zero.as_slice());
+            return Ok(userbuffer.buffers.len() as isize);
+        }
+        // if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
+        //     let old_offset = file.offset();
+        //     file.seek(0);
+        //     let task = current_task().unwrap();
+        //     let lock = task.interupt_count.read();
+        //     let mut string_data = String::new();
+        //     for (k, v) in lock.iter() {
+        //         let s = format!("{}: {}\n", k, v);
+        //         string_data += s.as_str();
+        //     }
+        //     let data = string_data.as_bytes().to_vec();
+        //     file.write_from_kspace(&data);
+        //     file.seek(old_offset);
         // }
         let file_size = file.file_size();
         if file_size == 0 {
@@ -679,18 +694,21 @@ pub fn sys_ppoll(
     Ok(1)
 }
 
-// ftruncate 79
+// newfstatat 79
 pub fn sys_newfstatat(
     dirfd: isize,
     pathname: *const u8,
     satabuf: *const usize,
     _flags: usize,
 ) -> Result {
-    info!("[sys_newfstatat] drifd:{}, flags:{}", dirfd, _flags);
     let token = current_user_token();
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     let path = translated_str(pathname);
+    info!(
+        "[sys_newfstatat] drifd:{}, flags:{}, path {}",
+        dirfd, _flags, path
+    );
     let inner = task.lock();
 
     let buf_vec = translated_bytes_buffer(token, satabuf as *const u8, size_of::<Kstat>());
@@ -704,9 +722,6 @@ pub fn sys_newfstatat(
         inode.fstat(&mut kstat);
         userbuf.write(kstat.as_bytes());
         Ok(0)
-        // } else {
-        //     return_errno!(Errno::ENOENT, "could not open {:?}", open_path);
-        // }
     } else {
         let dirfd = dirfd as usize;
         if dirfd >= fd_table.table.len() {

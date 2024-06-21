@@ -1,8 +1,8 @@
 use config::INIT_PROCESS;
 use log::info;
 use nix::{
-    ActionType, KSigAction, MaskFlags, OtherInfo, SAFlags, SigAction, SigInfo, SigMask, SigSet,
-    Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM, USER,
+    KSigAction, MaskFlags, OtherInfo, SAFlags, SigAction, SigCode, SigInfo, SigMask, SigSet,
+    SigactionType, Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
 };
 use utlis::errno::{Errno, Result};
 
@@ -40,7 +40,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         if oldact as usize != 0 {
             unsafe {
                 match old_action.sa_type {
-                    ActionType::User { entry } => {
+                    SigactionType::Customized { handler } => {
                         oldact.copy_from(&old_action.sig_action as *const SigAction, 1);
                     }
                     _ => {
@@ -63,15 +63,15 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         let new_sigaction = match sigaction.sa_handler {
             SIG_DFL => KSigAction::new(Signal::from(signum as u32)),
             SIG_IGN => {
-                let actype = ActionType::Ignore;
+                let actype = SigactionType::Ignore;
                 sigaction.sa_handler = SIG_DFL;
                 KSigAction {
                     sa_type: actype,
                     sig_action: sigaction,
                 }
             }
-            entry => {
-                let actype = ActionType::User { entry };
+            handler => {
+                let actype = SigactionType::Customized { handler };
                 KSigAction {
                     sa_type: actype,
                     sig_action: sigaction,
@@ -147,7 +147,8 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
                 if task.is_group_leader() {
                     let siginfo = SigInfo {
                         si_signo: signal as i32,
-                        si_code: USER,
+                        si_code: SigCode::User,
+                        si_errno: 0,
                         otherinfo: OtherInfo::Extend {
                             si_pid: pid as u32,
                             si_status: None,

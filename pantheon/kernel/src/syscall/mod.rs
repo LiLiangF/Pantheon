@@ -7,7 +7,7 @@ use impls::{
     sys_mprotect, sys_ppoll, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
     sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
 };
-use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec};
+use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
 use self::{
     impls::{

@@ -1,7 +1,7 @@
 use alloc::collections::VecDeque;
 
 use log::{debug, info};
-use nix::{ActionType, KSigAction, SigAction, SigInfo, SigMask, Signal, SIG_NUM};
+use nix::{KSigAction, SigAction, SigInfo, SigMask, SigactionType, Signal, SIG_NUM};
 use trap::ctx::UserContext;
 
 use crate::task::{
@@ -123,20 +123,20 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
         let sig_action = sig_handler.get(siginfo.si_signo as usize);
         let action_type = sig_action.unwrap().clone().sa_type;
         match action_type {
-            ActionType::Ignore => {}
-            ActionType::Kill => {
+            SigactionType::Ignore => {}
+            SigactionType::Kill => {
                 terminate_all_tasks();
                 continue;
             }
-            ActionType::Resume => {
+            SigactionType::Resume => {
                 resume_task();
                 continue;
             }
-            ActionType::Suspend => {
+            SigactionType::Suspend => {
                 stop_task();
                 continue;
             }
-            ActionType::User { entry } => {
+            SigactionType::Customized { handler } => {
                 let old_blocked_sigs = task.sig_mask_mut();
                 task.sig_mask_mut().add(siginfo.si_signo as u32);
                 *old_blocked_sigs |= sig_action.unwrap().clone().sig_action.sa_mask;

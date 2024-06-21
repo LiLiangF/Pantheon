@@ -361,15 +361,15 @@ impl MaskFlags {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ActionType {
+pub enum SigactionType {
     Ignore,
     Kill,
     Suspend,
     Resume,
-    User { entry: usize },
+    Customized { handler: usize },
 }
 
-impl ActionType {
+impl SigactionType {
     pub const fn default(sig: Signal) -> Self {
         match sig {
             Signal::SIGCHLD | Signal::SIGURG | Signal::SIGWINCH => Self::Ignore,
@@ -380,10 +380,20 @@ impl ActionType {
     }
 }
 
+/// 用户态传入的sigaction结构体（符合posix规范）
+/// sys_sigaction函数里面将其转换成内核使用的sigaction结构体
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct UserSigaction {
+    pub handler: *mut core::ffi::c_void,
+    pub flags: SAFlags,
+    pub restorer: *mut core::ffi::c_void,
+    pub mask: SigSet,
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct SigAction {
-    // pub sa_type: ActionType,
     pub sa_handler: usize,
     pub sa_flags: SAFlags,
     pub sa_restorer: usize,
@@ -392,7 +402,7 @@ pub struct SigAction {
 
 #[derive(Copy, Clone, Debug)]
 pub struct KSigAction {
-    pub sa_type: ActionType,
+    pub sa_type: SigactionType,
     pub sig_action: SigAction,
     // pub sa_handler: usize,
     // pub sa_flags: SAFlags,
@@ -403,7 +413,7 @@ pub struct KSigAction {
 impl KSigAction {
     pub fn new(signal: Signal) -> Self {
         Self {
-            sa_type: ActionType::default(signal),
+            sa_type: SigactionType::default(signal),
             sig_action: SigAction::new(),
         }
     }
@@ -439,6 +449,8 @@ bitflags! {
         const SA_NODEFER   = 0x40000000; /* Don't automatically block the signal when
                                             its handler is being executed.  */
         const SA_RESETHAND = 0x80000000; /* Reset to SIG_DFL on entry to handler.  */
+        const SA_RESTORER   =0x04000000;
+        const SA_ALL = Self::SA_NOCLDSTOP.bits()|Self::SA_NOCLDWAIT.bits()|Self::SA_NODEFER.bits()|Self::SA_ONSTACK.bits()|Self::SA_RESETHAND.bits()|Self::SA_RESTART.bits()|Self::SA_SIGINFO.bits()|Self::SA_RESTORER.bits();
     }
 }
 
@@ -448,11 +460,11 @@ pub fn is_signal_valid(signum: u32) -> bool {
 }
 
 #[repr(C)]
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Copy, Clone, Debug)]
 pub struct SigInfo {
-    pub si_signo: i32, // Signal number
-    // pub si_errno: i32, // An errno value
-    pub si_code: i32, // Signal code
+    pub si_signo: i32,    // Signal number
+    pub si_code: SigCode, // Signal code
+    pub si_errno: i32,    // An errno value
     pub otherinfo: OtherInfo,
 }
 
@@ -543,38 +555,40 @@ pub struct MContext {
 // union __riscv_fp_state sc_fpregs;
 // };
 
-/// sent by kill, sigsend, raise
-pub const USER: i32 = 0;
-/// sent by the kernel from somewhere
-pub const KERNEL: i32 = 0x80;
-/// sent by sigqueue
-pub const QUEUE: i32 = -1;
-/// sent by timer expiration
-pub const TIMER: i32 = -2;
-/// sent by real time mesq state change
-pub const MESGQ: i32 = -3;
-/// sent by AIO completion
-pub const ASYNCIO: i32 = -4;
-/// sent by queued SIGIO
-pub const SIGIO: i32 = -5;
-/// sent by tkill system call
-pub const TKILL: i32 = -6;
-/// sent by execve() killing subsidiary threads
-pub const DETHREAD: i32 = -7;
-/// sent by glibc async name lookup completion
-pub const ASYNCNL: i32 = -60;
+/// siginfo中的si_code的可选值
+/// 请注意，当这个值小于0时，表示siginfo来自用户态，否则来自内核态
+#[derive(Copy, Debug, Clone)]
+#[repr(i32)]
+pub enum SigCode {
+    /// sent by kill, sigsend, raise
+    User = 0,
+    /// sent by kernel from somewhere
+    Kernel = 0x80,
+    /// 通过sigqueue发送
+    Queue = -1,
+    /// 定时器过期时发送
+    Timer = -2,
+    /// 当实时消息队列的状态发生改变时发送
+    Mesgq = -3,
+    /// 当异步IO完成时发送
+    AsyncIO = -4,
+    /// sent by queued SIGIO
+    SigIO = -5,
+}
 
-// SIGCHLD si_codes
-/// child has exited
-pub const CLD_EXITED: i32 = 1;
-/// child was killed
-pub const CLD_KILLED: i32 = 2;
-/// child terminated abnormally
-pub const CLD_DUMPED: i32 = 3;
-/// traced child has trapped
-pub const CLD_TRAPPED: i32 = 4;
-/// child has stopped
-pub const CLD_STOPPED: i32 = 5;
-/// stopped child has continued
-pub const CLD_CONTINUED: i32 = 6;
-pub const NSIGCHLD: i32 = 6;
+impl SigCode {
+    /// 为SigCode这个枚举类型实现从i32转换到枚举类型的转换函数
+    #[allow(dead_code)]
+    pub fn from_i32(x: i32) -> SigCode {
+        match x {
+            0 => Self::User,
+            0x80 => Self::Kernel,
+            -1 => Self::Queue,
+            -2 => Self::Timer,
+            -3 => Self::Mesgq,
+            -4 => Self::AsyncIO,
+            -5 => Self::SigIO,
+            _ => panic!("signal code not valid"),
+        }
+    }
+}

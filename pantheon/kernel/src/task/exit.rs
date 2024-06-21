@@ -2,7 +2,7 @@ use alloc::{sync::Arc, vec::Vec};
 
 use klog::sbi::shutdown;
 use log::{debug, info};
-use nix::{OtherInfo, SigInfo, Signal, CLD_EXITED};
+use nix::{OtherInfo, SigCode, SigInfo, Signal};
 
 use crate::task::{
     manager::TASK_MANAGER,
@@ -80,7 +80,8 @@ pub fn handle_exit(task: &Arc<Task>) {
         let task = proc.upgrade().unwrap();
         let siginfo = SigInfo {
             si_signo: Signal::SIGCHLD.into(),
-            si_code: CLD_EXITED,
+            si_code: SigCode::User,
+            si_errno: 0,
             otherinfo: OtherInfo::Extend {
                 si_pid: task.get_tgid() as u32,
                 si_status: None,

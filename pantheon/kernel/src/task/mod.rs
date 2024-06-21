@@ -1,4 +1,4 @@
-use initproc::{get_app_shell_data, get_step1_data};
+use initproc::{get_app_shell_data, get_preliminary_data};
 use log::info;
 
 use self::task::Task;
@@ -19,7 +19,7 @@ pub async fn add_initproc() {
     let data = get_app_data().await.unwrap();
     #[cfg(feature = "shell")]
     let data = get_app_shell_data().await.unwrap();
-    #[cfg(feature = "step1")]
-    let data = get_step1_data().await.unwrap();
+    #[cfg(feature = "preliminary")]
+    let data = get_preliminary_data().await.unwrap();
     Task::new(data).await;
 }

@@ -9,7 +9,7 @@ dev = []
 vf2 = []
 qemu_riscv = []
 busybox = []
-step1 = []
+preliminary = []
 
 [dependencies]
 # Local crates

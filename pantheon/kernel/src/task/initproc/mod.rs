@@ -61,7 +61,7 @@ pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
 }
 
 #[allow(unused)]
-pub async fn get_step1_data() -> Option<Arc<dyn File>> {
+pub async fn get_preliminary_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn step1_entry();
         fn step1_tail();

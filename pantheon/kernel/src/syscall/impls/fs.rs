@@ -251,23 +251,20 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     let mut fd_table = task.fd_table.lock();
     let path = translated_str(filename);
 
-    let mode = CreateMode::from_bits(mode).map_or(CreateMode::empty(), |m| m);
-    let flags = OpenFlags::from_bits(flags).map_or(OpenFlags::empty(), |f| f);
+    let mode = CreateMode::from_bits(mode).unwrap_or(CreateMode::empty());
+    let flags = OpenFlags::from_bits(flags).unwrap_or(OpenFlags::empty());
     // println!("fd before AT_FDCWD:{}", fd);
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
-        if let Some(inode) = open(open_path.clone(), flags, mode) {
-            // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
-            let fd = fd_table.alloc_fd().unwrap() as usize;
-            if fd >= FD_LIMIT {
-                return_errno!(Errno::EMFILE);
-            }
-            fd_table.table[fd] = Some(inode);
-            return Ok(fd as isize);
-        } else {
-            return_errno!(Errno::ENOENT);
+        let inode = open(open_path.clone(), flags, mode)?;
+        // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+        let fd = fd_table.alloc_fd().unwrap() as usize;
+        if fd >= FD_LIMIT {
+            return_errno!(Errno::EMFILE);
         }
+        fd_table.table[fd] = Some(inode);
+        Ok(fd as isize)
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
@@ -276,19 +273,27 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
         }
         if let Some(file) = &fd_table.table[dirfd] {
             let open_path = file.path().cd(path.clone());
-            if let Some(tar_f) = open(open_path.clone(), flags, mode) {
-                let fd = fd_table.alloc_fd().unwrap() as usize;
-                if fd >= FD_LIMIT {
-                    return_errno!(Errno::EMFILE);
-                }
-                fd_table.table[fd] = Some(tar_f);
-                debug!("[DEBUG] sys_openat return new fd:{}", fd);
-                Ok(fd as isize)
-            } else {
-                warn!("[WARNING] sys_openat: can't open file:{}, return -1", path);
-                return_errno!(Errno::ENOENT, "try to open {:?}", path);
-                // Ok(-1 as isize)
+            let tar_f = open(open_path.clone(), flags, mode)?;
+            let fd = fd_table.alloc_fd().unwrap() as usize;
+            if fd >= FD_LIMIT {
+                return_errno!(Errno::EMFILE);
             }
+            debug!("[DEBUG] sys_openat return new fd:{}", fd);
+            fd_table.table[fd] = Some(tar_f);
+            Ok(fd as isize)
+            // if let Some(tar_f) = open(open_path.clone(), flags, mode) {
+            //     let fd = fd_table.alloc_fd().unwrap() as usize;
+            //     if fd >= FD_LIMIT {
+            //         return_errno!(Errno::EMFILE);
+            //     }
+            //     fd_table.table[fd] = Some(tar_f);
+            //     debug!("[DEBUG] sys_openat return new fd:{}", fd);
+            //     Ok(fd as isize)
+            // } else {
+            //     warn!("[WARNING] sys_openat: can't open file:{}, return -1",
+            // path);     return_errno!(Errno::ENOENT, "try to open
+            // {:?}", path);     // Ok(-1 as isize)
+            // }
         } else {
             // dirfd 对应条目为 None
             warn!("[WARNING] sys_read: fd {} is none, return -1", dirfd);
@@ -327,22 +332,19 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let fd_table = &task.fd_table.lock().table;
 
     if fd == AT_FDCWD {
-        if let Some(file) = open(work_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty()) {
-            loop {
-                if total_len + dent_len > len {
-                    break;
-                }
-                if file.dirent(&mut dirent) > 0 {
-                    userbuf.write_at(total_len, dirent.as_bytes());
-                    total_len += dent_len;
-                } else {
-                    break;
-                }
+        let file = open(work_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+        loop {
+            if total_len + dent_len > len {
+                break;
             }
-            Ok(total_len as isize)
-        } else {
-            return_errno!(Errno::EINVAL);
+            if file.dirent(&mut dirent) > 0 {
+                userbuf.write_at(total_len, dirent.as_bytes());
+                total_len += dent_len;
+            } else {
+                break;
+            }
         }
+        Ok(total_len as isize)
     } else {
         let fd = fd as usize;
         if let Some(file) = &fd_table[fd] {
@@ -495,12 +497,9 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     let open_path = inner.get_work_path().cd(path);
 
     if fd == AT_FDCWD {
-        if let Some(file) = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty()) {
-            let _ = file.delete();
-            Ok(0)
-        } else {
-            return_errno!(Errno::EINVAL);
-        }
+        let file = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty())?;
+        file.delete();
+        Ok(0)
     } else {
         unimplemented!("in sys_unlinkat");
     }
@@ -678,4 +677,53 @@ pub fn sys_ppoll(
     sigmask: *const SigMask,
 ) -> Result {
     Ok(1)
+}
+
+// ftruncate 79
+pub fn sys_newfstatat(
+    dirfd: isize,
+    pathname: *const u8,
+    satabuf: *const usize,
+    _flags: usize,
+) -> Result {
+    info!("[sys_newfstatat] drifd:{}, flags:{}", dirfd, _flags);
+    let token = current_user_token();
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    let path = translated_str(pathname);
+    let inner = task.lock();
+
+    let buf_vec = translated_bytes_buffer(token, satabuf as *const u8, size_of::<Kstat>());
+    let mut userbuf = UserBuffer::wrap(buf_vec);
+    let mut kstat = Kstat::new();
+    let fd_limit = inner.rlimit_nofile.rlim_cur;
+    // 相对路径, 在当前工作目录
+    if dirfd == AT_FDCWD {
+        let open_path = inner.get_work_path().cd(path);
+        let inode = open(open_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+        inode.fstat(&mut kstat);
+        userbuf.write(kstat.as_bytes());
+        Ok(0)
+        // } else {
+        //     return_errno!(Errno::ENOENT, "could not open {:?}", open_path);
+        // }
+    } else {
+        let dirfd = dirfd as usize;
+        if dirfd >= fd_table.table.len() {
+            return_errno!(Errno::EBADF, "fd {} is out of fd_table_len", dirfd);
+        }
+        if dirfd >= fd_limit {
+            return_errno!(Errno::EBADF, "too many fd, fd: {}", dirfd);
+        }
+
+        if let Some(_file) = &fd_table.table[dirfd] {
+            let open_path = inner.get_work_path().cd(path);
+            let inode = open(open_path, OpenFlags::O_RDONLY, CreateMode::empty())?;
+            inode.fstat(&mut kstat);
+            userbuf.write(kstat.as_bytes());
+            Ok(0)
+        } else {
+            return_errno!(Errno::EBADF, "fd {} could not be found", dirfd);
+        }
+    }
 }

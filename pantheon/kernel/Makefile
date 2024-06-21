@@ -23,7 +23,7 @@ MULTICORE :=
 
 VF2 :=
 
-STEP1 := 
+PRELIMINARY := 
 
 BUSYBOX := 1
 
@@ -52,8 +52,8 @@ ifneq ($(BUSYBOX), )
 	FEATURES += busybox
 endif
 
-ifneq ($(STEP1), )
-	FEATURES += step1
+ifneq ($(PRELIMINARY), )
+	FEATURES += preliminary
 endif
 
 ifneq ($(FEATURES), )

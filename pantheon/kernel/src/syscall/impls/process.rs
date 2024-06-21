@@ -101,12 +101,12 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     envs_vec.push("LD_LIBRARY_PATH=/".to_string());
     let path = translated_str(path);
     let new_path = inner.current_path.clone().cd(path);
-    let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty());
-    if app_inode.clone().unwrap().file_size() < 64 {
+    let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+    if app_inode.file_size() < 64 {
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
-    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
+    task.exec(app_inode, args_vec, envs_vec).await;
     Ok(0 as isize)
 }
 

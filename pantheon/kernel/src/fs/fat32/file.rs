@@ -63,9 +63,12 @@ use vfs::{
     File,
 };
 
-use crate::fs::{
-    fat32::{filesystem::FAT32_FS, inode::*},
-    CreateMode, OpenFlags,
+use crate::{
+    fs::{
+        fat32::{filesystem::FAT32_FS, inode::*},
+        CreateMode, OpenFlags,
+    },
+    return_errno,
 };
 
 /// Kernel File
@@ -186,7 +189,11 @@ pub fn list_apps(path: AbsolutePath) {
     ls(path, layer);
 }
 
-pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<Arc<dyn File>> {
+pub fn open(
+    path: AbsolutePath,
+    flags: OpenFlags,
+    _mode: CreateMode,
+) -> Result<Arc<dyn File>, Errno> {
     let mut pathv = path.as_vec_str();
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
@@ -205,8 +212,8 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
             }
             Err(_err) => {
                 if _err == DirError::NotDir {
-                    // return Err(Errno::ENOTDIR);
-                    return None;
+                    return Err(Errno::ENOTDIR);
+                    // return None;
                 }
                 let mut create_type = VirtFileType::File;
                 let mut file_type = FileType::File;
@@ -227,13 +234,10 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                             );
                             inode.open(flags, _mode)
                         }
-                        // Err(_err) => Err(Errno::DISCARD),
-                        Err(_err) => None,
+                        Err(_err) => Err(Errno::DISCARD),
                     },
                     Err(_err) => {
-                        None
-                        // return_errno!(Errno::ENOENT, "parent path not exist
-                        // path:{:?}", path)
+                        return_errno!(Errno::ENOENT, "parent path not exist path:{:?}", path)
                     }
                 }
             }
@@ -252,8 +256,8 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                 inode.open(flags, _mode)
             }
             // 修改
-            // Err(_err) => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
-            Err(_err) => None,
+            Err(_err) => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
+            // Err(_err) => None,
         }
     }
 }

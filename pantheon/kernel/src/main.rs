@@ -8,6 +8,8 @@
 #![feature(slice_from_ptr_range)]
 #![feature(error_in_core)]
 #![feature(sync_unsafe_cell)]
+#![feature(custom_mir)]
+#![feature(core_intrinsics)]
 
 #[macro_use]
 extern crate klog;

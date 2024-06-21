@@ -101,7 +101,6 @@ pub enum FileType {
     Socket,
 }
 
-
 // You can see the introduction at the beginning of this file.
 pub struct InodeMeta {
     pub name: String,
@@ -115,7 +114,6 @@ pub struct InodeMeta {
     pub parent: Option<Weak<dyn Inode>>,
     pub children: BTreeMap<String, Arc<dyn Inode>>,
 }
-
 
 impl InodeMeta {
     pub fn new(
@@ -195,7 +193,7 @@ pub trait Inode: Sync + Send {
     }
 
     /// operation
-    fn open(self: Arc<Self>, _flags: OpenFlags, _mode: CreateMode) -> Option<Arc<dyn File>> {
+    fn open(self: Arc<Self>, _flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
         panic!("open");
     }
 

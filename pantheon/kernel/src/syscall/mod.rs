@@ -1,24 +1,121 @@
-pub mod impls;
-pub mod syscallid;
-// 系统调用号
+//! Syscall Implementation
+//!
+//! About syscall id in RISC-V: https://marcin.juszkiewicz.com.pl/download/tables/syscalls.html
+//! About syscall detail: [1](https://man7.org/linux/man-pages/index.html) [2](https://man7.org/linux/man-pages/dir_section_2.html)
 
+pub mod impls;
+// 系统调用号
 use impls::{
     sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_getuid, sys_ioctl, sys_kill,
-    sys_mprotect, sys_ppoll, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
-    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
+    sys_mprotect, sys_newfstatat, sys_ppoll, sys_set_tid_address, sys_setitimer, sys_setpgid,
+    sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
-use self::{
-    impls::{
-        sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit,
-        sys_fstat, sys_getcwd, sys_getdents64, sys_getpid, sys_getppid, sys_gettimeofday,
-        sys_linkat, sys_mkdirat, sys_mmap, sys_mount, sys_munmap, sys_nanosleep, sys_openat,
-        sys_pipe2, sys_read, sys_sched_yield, sys_times, sys_umount2, sys_uname, sys_unlinkat,
-        sys_wait4, sys_write,
-    },
-    syscallid::SyscallId,
+use self::impls::{
+    sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,
+    sys_getcwd, sys_getdents64, sys_getpid, sys_getppid, sys_gettimeofday, sys_linkat, sys_mkdirat,
+    sys_mmap, sys_mount, sys_munmap, sys_nanosleep, sys_openat, sys_pipe2, sys_read,
+    sys_sched_yield, sys_times, sys_umount2, sys_uname, sys_unlinkat, sys_wait4, sys_write,
 };
+
+macro_rules! gen_syscallid {
+    ($($id:ident = $v:expr),*$(,)?) => {
+        $(
+            #[allow(unused)]
+            pub const $id :usize = $v;
+         )*
+        #[allow(non_camel_case_types)]
+        #[allow(dead_code)]
+        #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
+        pub enum SyscallId {
+            $(
+                $id = $v,
+             )*
+        }
+        impl core::fmt::Debug for SyscallId {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                write!(f, "{}", match self {
+                    $(
+                        Self::$id => stringify!($id),
+                     )*
+                })
+            }
+        }
+        impl core::fmt::Display for SyscallId {
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                write!(f, "{}", match self {
+                    $(
+                        Self::$id => stringify!($id),
+                     )*
+                })
+            }
+        }
+        impl From<usize> for SyscallId {
+            fn from(v: usize) -> SyscallId {
+                match v {
+                    $(
+                        $v => SyscallId::$id,
+                     )*
+                    unknown => panic!("unsupported syscall id: {}", unknown),
+                }
+            }
+        }
+    }
+}
+
+gen_syscallid! {
+     SYS_GETCWD = 17,
+     SYS_DUP = 23,
+     SYS_DUP3 = 24,
+     SYS_FCNTL = 25,
+     SYS_IOCTL = 29,
+     SYS_MKDIRAT = 34,
+     SYS_UNLINKAT = 35,
+     SYS_LINKAT = 37,
+     SYS_UMOUNT2 = 39,
+     SYS_MOUNT = 40,
+     SYS_CHDIR = 49,
+     SYS_OPENAT = 56,
+     SYS_CLOSE = 57,
+     SYS_PIPE2 = 59,
+     SYS_GETDENTS64 = 61,
+     SYS_READ = 63,
+     SYS_WRITE = 64,
+     SYS_WRITEV = 66,
+     SYS_PPOLL = 73,
+     SYS_NEWFSTATAT = 79,
+     SYS_FSTAT = 80,
+     SYS_EXIT = 93,
+     SYS_SET_TID_ADDRESS = 96,
+     SYS_GET_ROBUST_LIST = 100,
+     SYS_NANOSLEEP = 101,
+     SYS_SETITIMER = 103,
+     SYS_SCHED_YIELD = 124,
+     SYS_KILL = 129,
+     SYS_SIGACTION = 134,
+     SYS_SIGPROCMASK = 135,
+     SYS_TIMES = 153,
+     SYS_SETPGID = 154,
+     SYS_GETPGID = 155,
+     SYS_UNAME = 160,
+     SYS_GETTIMEOFDAY = 169,
+     SYS_GETPID = 172,
+     SYS_GETPPID = 173,
+     SYS_GETUID = 174,
+     SYS_GETEUID = 175,
+     SYS_SHMGET = 194,
+     SYS_SHMCTL = 195,
+     SYS_SHMAT = 196,
+     SYS_SHMDT = 197,
+     SYS_BRK = 214,
+     SYS_MUNMAP = 215,
+     SYS_CLONE = 220,
+     SYS_EXECVE = 221,
+     SYS_MMAP = 222,
+     SYS_MPROTECT = 226,
+     SYS_WAIT4 = 260,
+}
 
 /// Syscall dispatcher.
 pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
@@ -134,6 +231,12 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[1],
             args[2] as *const TimeSpec,
             args[3] as *const SigMask,
+        ),
+        SyscallId::SYS_NEWFSTATAT => sys_newfstatat(
+            args[0] as isize,
+            args[1] as *const u8,
+            args[2] as *const usize,
+            args[3],
         ),
     };
 

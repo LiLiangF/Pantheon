@@ -45,7 +45,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
 pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
     let path = path as *const u8;
     let mut argv = argv as *const usize;
-    let mut envp = envp as *const u8;
+    let mut envp = envp as *const usize;
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize

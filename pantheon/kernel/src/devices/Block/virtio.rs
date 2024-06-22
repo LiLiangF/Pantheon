@@ -6,17 +6,26 @@ use utlis::errno::Errno;
 use super::BlockDevice;
 use crate::{
     devices::{Device, DeviceData, DeviceType},
-    drivers::Driver,
+    drivers::{self, Driver},
 };
 
 pub struct virtio {
     pub inner: Mutex<DeviceData>,
     pub base_address: usize,
     pub size: usize,
-    pub pos: u64,
+    // pub pos: u64,
 }
 
 impl virtio {
+    pub fn new(driver: Option<Weak<dyn Driver>>, base_addr: usize, size: usize) -> Self {
+        let mut device_data = DeviceData::default();
+        device_data.common.driver = driver;
+        Self {
+            inner: Mutex::new(device_data),
+            base_address: base_addr,
+            size,
+        }
+    }
     pub fn inner(&self) -> MutexGuard<DeviceData> {
         self.inner.lock()
     }

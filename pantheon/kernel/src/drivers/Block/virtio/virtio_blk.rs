@@ -58,7 +58,7 @@ impl BlockDriver for VirtIOBlockDriver {
     }
 
     fn size(&self) -> usize {
-        todo!()
+        self.driver.lock().capacity() as usize
     }
 
     fn flush(&self) -> Result<(), utlis::errno::Errno> {
@@ -97,6 +97,15 @@ impl VirtIOBlockDriver {
             Ok(transport) => VirtIOBlk::<HalImpl, MmioTransport>::new(transport)
                 .expect("failed to create blk driver"),
         };
+        Self {
+            driver: SpinMutex::new(blk),
+            devices: DriverCommonData::default(),
+        }
+    }
+
+    pub fn from_mmio(mmio_transport: MmioTransport) -> Self {
+        let blk = VirtIOBlk::<HalImpl, MmioTransport>::new(mmio_transport)
+            .expect("failed to create blk driver");
         Self {
             driver: SpinMutex::new(blk),
             devices: DriverCommonData::default(),

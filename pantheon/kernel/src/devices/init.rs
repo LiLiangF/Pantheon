@@ -1,10 +1,23 @@
+use alloc::{sync::Arc, vec::Vec};
+use core::ptr::NonNull;
+
 use fdt::Fdt;
+use virtio_drivers::transport::{
+    mmio::{MmioTransport, VirtIOHeader},
+    DeviceType, Transport,
+};
 
 use crate::{
+    devices::Block::{self, virtio::virtio},
     drivers::{
         self,
-        Block::virtio,
-        Probe::{Probe, PROBE},
+        Block::{
+            virtio::virtio_blk::{probe, VirtIOBlockDriver},
+            BlockDriver,
+        },
+        Driver,
+        Probe::{Probe, ProbeInfo, PROBE},
+        DRIVER_MANAGER,
     },
     platform,
 };
@@ -16,8 +29,9 @@ pub fn init_device() {
 
     #[cfg(not(all(feature = "vf2", feature = "hifive")))]
     {
-        match virtio::virtio_blk::probe() {
+        match probe() {
             Some(virtio_mmio_devices) => {
+                init_virtio_mmio(virtio_mmio_devices);
                 println!("11");
             }
             None => {
@@ -36,4 +50,97 @@ pub fn init_device() {
 
     #[cfg(any(feature = "hifive", feature = "vf2"))]
     init_net(None);
+}
+
+pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
+    for device in devices {
+        let paddr = device.base_addr;
+        let header = NonNull::new(paddr as *mut VirtIOHeader).unwrap();
+        match unsafe { MmioTransport::new(header) } {
+            Err(_) => {}
+            Ok(mut transport) => {
+                println!(
+                    "Detected virtio MMIO device with vendor id {:#X}, device type {:?}, version {:?}, features:{:?}",
+                    transport.vendor_id(),
+                    transport.device_type(),
+                    transport.version(),
+                    transport.read_device_features(),
+                );
+                println!("Probe virtio device: {:?}", transport.device_type());
+                match transport.device_type() {
+                    // DeviceType::Input => {
+                    //     if paddr == VIRTIO5 {
+                    //         init_input_device(device, "keyboard", Some(transport));
+                    //     } else if paddr == VIRTIO6 {
+                    //         init_input_device(device, "mouse", Some(transport));
+                    //     }
+                    // }
+                    DeviceType::Block => init_block_device(device, Some(transport)),
+                    // DeviceType::GPU => init_gpu(device, Some(transport)),
+                    // DeviceType::Network => init_net(Some(device)),
+                    ty => {
+                        println!("Don't support virtio device type: {:?}", ty);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
+    let (base_addr, irq) = (blk.base_addr, blk.irq);
+    match blk.compatible.as_str() {
+        "virtio,mmio" => {
+            // qemu
+            // let mut block_device = VirtIOBlkWrapper::new(blk.base_addr);
+            let block_driver = VirtIOBlockDriver::from_mmio(mmio_transport.unwrap());
+            println!("Init block device, base_addr:{:#x},irq:{}", base_addr, irq);
+            let size = block_driver.size();
+            println!("Block device size is {}MB", size * 512 / 1024 / 1024);
+            let driver: Arc<dyn Driver> = Arc::new(block_driver);
+            DRIVER_MANAGER.lock().push_driver(driver.clone());
+            let driver = Some(Arc::downgrade(&driver));
+
+            let block_device = Arc::new(super::Block::virtio::virtio::new(driver, base_addr, size));
+
+            super::Block::init_block_device(block_device);
+            // register_device_to_plic(irq, block_device);
+            println!("Init block device success");
+        }
+        // "starfive,jh7110-sdio" => {
+        //     // starfive2
+        //     #[cfg(not(feature = "ramdisk"))]
+        //     {
+        //         use arch::read_timer;
+        //         use platform::config::CLOCK_FREQ;
+        //         pub fn sleep(ms: usize) {
+        //             let start = read_timer();
+        //             while read_timer() - start < ms * (CLOCK_FREQ / 1000) {
+        //                 core::hint::spin_loop();
+        //             }
+        //         }
+        //         use drivers::block_device::{VF2SDDriver, Vf2SdDriver};
+        //         let block_device = VF2SDDriver::new(Vf2SdDriver::new(sleep));
+        //         let size = block_device.capacity();
+        //         println!("Block device size is {}MB", size * 512 / 1024 / 1024);
+        //         let block_device = Arc::new(GenericBlockDevice::new(Box::new(block_device)));
+        //         block::init_block_device(block_device);
+        //         // register_device_to_plic(irq, block_device);
+        //         println!("Init SDIO block device success");
+        //     }
+        //     #[cfg(feature = "ramdisk")]
+        //     {
+        //         init_ramdisk();
+        //     }
+        // }
+        name => {
+            println!("Don't support block device: {}", name);
+            #[cfg(feature = "ramdisk")]
+            {
+                init_ramdisk();
+            }
+            #[cfg(not(feature = "ramdisk"))]
+            panic!("System need block device, but there is no block device");
+        }
+    }
 }

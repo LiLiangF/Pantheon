@@ -4,6 +4,7 @@ pub mod Uart;
 
 use alloc::{fmt::Debug, rc::Weak, sync::Arc, vec::Vec};
 
+use spin::{Lazy, Mutex};
 use utlis::errno::Errno;
 use Block::BlockDriver;
 use Probe::ProbeInfo;
@@ -64,3 +65,20 @@ impl DriverCommonData {
         self.devices.retain(|d| !Arc::ptr_eq(d, device));
     }
 }
+
+pub struct Driver_Manager {
+    pub drivers: Vec<Arc<dyn Driver>>,
+}
+impl Driver_Manager {
+    pub fn push_driver(&mut self, driver: Arc<dyn Driver>) {
+        if !self.drivers.iter().any(|d| Arc::ptr_eq(d, &driver)) {
+            self.drivers.push(driver);
+        }
+    }
+
+    pub fn delete_driver(&mut self, driver: &Arc<dyn Driver>) {
+        self.drivers.retain(|d| !Arc::ptr_eq(d, driver));
+    }
+}
+pub static DRIVER_MANAGER: Lazy<Mutex<Driver_Manager>> =
+    Lazy::new(|| Mutex::new(Driver_Manager { drivers: vec![] }));

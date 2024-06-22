@@ -26,7 +26,7 @@ use crate::{
 };
 
 // #define SYS_clone 220
-pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
+pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
     info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
@@ -34,10 +34,16 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
         0 => None,
         _ => Some(stack as usize),
     };
-    let new_task = match flags.contains(CloneFlags::THREAD) {
-        true => current_task.thread_fork(stack, flags),
-        false => current_task.process_fork(stack, flags),
+    let ctid = if flags.contains(CloneFlags::CHILD_CLEARTID) {
+        Some(ctid)
+    } else {
+        None
     };
+    let new_task = match flags.contains(CloneFlags::THREAD) {
+        true => current_task.thread_fork(stack, flags, ctid),
+        false => current_task.process_fork(stack, flags, ctid),
+    };
+
     TASK_MANAGER.add(&new_task);
     let task_id = new_task.get_taskid();
     info!("[sys_do_fork],fork a new task {:x}", task_id);
@@ -184,7 +190,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 // // confirm that child will be deallocated after removing from children list
                 let found_pid = child.get_taskid();
                 // get child's exit code
-                let exit_code = child.lock().exit_code;
+                let exit_code = child.lock().exit_code.unwrap();
                 info!(
                     "[sys_waitpid]: found pid {} exit code {:?}",
                     found_pid, exit_code
@@ -229,7 +235,7 @@ pub fn sys_exit(exit_code: i8) -> Result {
     let task = take_current_task();
     task.terminate();
     if task.is_group_leader() {
-        task.lock().exit_code = exit_code;
+        task.lock().exit_code = Some(exit_code as usize);
     }
     // terminate_given_task(tid, exit_code);
     Ok(0)

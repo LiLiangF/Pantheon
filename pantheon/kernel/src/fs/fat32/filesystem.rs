@@ -10,9 +10,9 @@ use vfs::{
     inode::{FileData, FileType, Inode},
     superblock::{Magic, SuperBlock},
 };
-use virtio::BLOCK_DEVICE;
 
 use super::FAT32Inode;
+use crate::fs::blk::{self, BLOCKDEVICE};
 
 const FAT_MAX_NAMELEN: u64 = 255;
 
@@ -29,9 +29,10 @@ pub struct FAT32FileSystem {
     /// 文件系统的根inode
     pub root_inode: Arc<FAT32Inode>,
 }
+
 impl FAT32FileSystem {
     pub fn new() -> Result<Arc<FAT32FileSystem>, Errno> {
-        let fat32_fs = FATFileSystem::open(BLOCK_DEVICE.clone());
+        let fat32_fs = FATFileSystem::open(BLOCKDEVICE.clone());
         let root_file = Arc::new(root(fat32_fs.clone()));
         let root_inode = FAT32Inode::new(
             None,

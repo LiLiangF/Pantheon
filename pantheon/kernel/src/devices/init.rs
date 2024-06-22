@@ -1,6 +1,7 @@
 use alloc::{sync::Arc, vec::Vec};
-use core::ptr::NonNull;
+use core::{fmt::Error, ptr::NonNull};
 
+use config::VIRT_ADDR_OFFSET;
 use fdt::Fdt;
 use virtio_drivers::transport::{
     mmio::{MmioTransport, VirtIOHeader},
@@ -29,10 +30,9 @@ pub fn init_device() {
 
     #[cfg(not(all(feature = "vf2", feature = "hifive")))]
     {
-        match probe() {
+        match PROBE.get().unwrap().probe_virtio() {
             Some(virtio_mmio_devices) => {
                 init_virtio_mmio(virtio_mmio_devices);
-                println!("11");
             }
             None => {
                 println!("There is no virtio-mmio device");
@@ -54,10 +54,20 @@ pub fn init_device() {
 
 pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
     for device in devices {
-        let paddr = device.base_addr;
+        println!("name : {}", device.name);
+        let paddr = device.base_addr + VIRT_ADDR_OFFSET;
+        println!("device.base_addr:{:x}", paddr);
         let header = NonNull::new(paddr as *mut VirtIOHeader).unwrap();
-        match unsafe { MmioTransport::new(header) } {
-            Err(_) => {}
+        println!("header:{:?}", header);
+        match unsafe {
+            println!(111111111);
+            MmioTransport::new(header);
+            println!("1111");
+            MmioTransport::new(header)
+        } {
+            Err(_) => {
+                println!("header err");
+            }
             Ok(mut transport) => {
                 println!(
                     "Detected virtio MMIO device with vendor id {:#X}, device type {:?}, version {:?}, features:{:?}",
@@ -83,11 +93,15 @@ pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
                     }
                 }
             }
+            _ => {
+                println!("12ohjkjsakhdk");
+            }
         }
     }
 }
 
 fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
+    print!("start init block device");
     let (base_addr, irq) = (blk.base_addr, blk.irq);
     match blk.compatible.as_str() {
         "virtio,mmio" => {

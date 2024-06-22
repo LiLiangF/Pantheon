@@ -12,7 +12,7 @@ use virtio_drivers::{
     transport::mmio::{MmioTransport, VirtIOHeader},
 };
 
-use super::{virtio_impl::HalImpl, BlockDevice};
+use super::virtio_impl::HalImpl;
 use crate::{
     devices,
     drivers::{

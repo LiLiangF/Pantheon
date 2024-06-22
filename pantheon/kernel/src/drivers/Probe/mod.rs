@@ -5,6 +5,7 @@ use alloc::{
 };
 use core::ops::Range;
 
+use config::VIRT_ADDR_OFFSET;
 use fdt::{standard_nodes::Compatible, Fdt};
 use ksync::mutex::Mutex;
 use spin::{Lazy, Once};
@@ -62,6 +63,7 @@ impl Probe<'_> {
             if node.name.starts_with("virtio_mmio") {
                 let reg = node.reg()?.next()?;
                 let paddr = reg.starting_address as usize;
+                println!("name : {} , paddr : {:x} ", node.name, paddr);
                 let irq = node.property("interrupts")?.value;
                 let irq = u32::from_be_bytes(irq[0..4].try_into().ok()?);
 
@@ -75,6 +77,7 @@ impl Probe<'_> {
                 ));
             }
         }
+        println!("prob virtion ok");
         Some(virtio_devices)
     }
     pub fn probe_common(&self, device_name: &str) -> Option<ProbeInfo> {

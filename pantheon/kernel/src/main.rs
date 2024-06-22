@@ -37,6 +37,7 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use devices::init::init_device;
 use fat32::info;
 use klog::logging;
 use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
@@ -74,7 +75,7 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         println!("hart_id : {}", hart_id);
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
-
+        init_device();
         fs::init();
         trap::init();
         spawn_ktask(async move {

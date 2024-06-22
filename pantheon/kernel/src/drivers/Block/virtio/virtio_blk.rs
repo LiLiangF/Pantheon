@@ -75,14 +75,6 @@ impl Driver for VirtIOBlockDriver {
         None
     }
 
-    fn add_device(&mut self, device: alloc::sync::Arc<dyn crate::devices::Device>) {
-        self.devices.push_device(device)
-    }
-
-    fn delete_device(&mut self, device: &alloc::sync::Arc<dyn crate::devices::Device>) {
-        self.devices.delete_device(device)
-    }
-
     fn as_blk(self: alloc::sync::Arc<Self>) -> Option<alloc::sync::Arc<dyn BlockDriver>> {
         Some(self)
     }

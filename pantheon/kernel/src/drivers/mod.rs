@@ -39,31 +39,7 @@ pub trait Driver: Sync + Send {
     /// @return: 该驱动驱动唯一标识符
     fn id_table(&self) -> Option<IdTable>;
 
-    fn add_device(&mut self, device: Arc<dyn Device>);
-
-    fn delete_device(&mut self, device: &Arc<dyn Device>);
-
-    fn __find_device_by_name_fast(&self, _name: &str) -> Option<Arc<dyn Device>> {
-        None
-    }
     fn as_blk(self: Arc<Self>) -> Option<Arc<dyn BlockDriver>>;
-}
-
-#[derive(Default)]
-pub struct DriverCommonData {
-    pub devices: Vec<Arc<dyn Device>>,
-}
-
-impl DriverCommonData {
-    pub fn push_device(&mut self, device: Arc<dyn Device>) {
-        if !self.devices.iter().any(|d| Arc::ptr_eq(d, &device)) {
-            self.devices.push(device);
-        }
-    }
-
-    pub fn delete_device(&mut self, device: &Arc<dyn Device>) {
-        self.devices.retain(|d| !Arc::ptr_eq(d, device));
-    }
 }
 
 pub struct Driver_Manager {

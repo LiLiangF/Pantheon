@@ -53,7 +53,7 @@ pub fn init_device() {
 }
 
 pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
-    // 给张锦轩留点线索:在想想如何去去掉下方的for循环注释,mmio内存
+    //  To 张锦轩:在想想如何去去掉下方的for循环注释,mmio内存
     for device in devices {
         println!("name : {}", device.name);
         let paddr = device.base_addr + VIRT_ADDR_OFFSET;
@@ -68,12 +68,7 @@ pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
         let header = NonNull::new(paddr as *mut VirtIOHeader).unwrap();
         println!("header:{:?}", header);
 
-        match unsafe {
-            println!(111111111);
-            MmioTransport::new(header);
-            println!("1111");
-            MmioTransport::new(header)
-        } {
+        match unsafe { MmioTransport::new(header) } {
             Err(_) => {
                 println!("header err");
             }

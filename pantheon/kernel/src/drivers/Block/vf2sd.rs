@@ -40,18 +40,6 @@ impl Driver for VF2SDDriver {
         None
     }
 
-    fn add_device(&mut self, device: Arc<dyn Device>) {
-        self.devices.push_device(device)
-    }
-
-    fn delete_device(&mut self, device: &Arc<dyn Device>) {
-        self.devices.delete_device(device)
-    }
-
-    fn __find_device_by_name_fast(&self, _name: &str) -> Option<Arc<dyn Device>> {
-        None
-    }
-
     fn as_blk(self: Arc<Self>) -> Option<Arc<dyn BlockDriver>> {
         Some(self)
     }

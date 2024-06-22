@@ -1,5 +1,4 @@
 use alloc::{
-    borrow::ToOwned,
     collections::BTreeMap,
     sync::{Arc, Weak},
     task::Wake,

@@ -24,6 +24,7 @@ use crate::{
     },
     kmm::{translated_bytes_buffer, translated_str},
     return_errno,
+    syscall::user_access::{UserBufferReader, UserBufferWriter},
     task::{
         processor::{current_user_token, take_current_task},
         task::Task,
@@ -439,8 +440,10 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     if !file.writable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
     }
-    let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = file.write(buf.len(), buf).await;
+    let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
+    let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
+    // let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
+    let len = file.write(user_buf.len(), user_buf).await;
     Ok(len as isize)
 }
 

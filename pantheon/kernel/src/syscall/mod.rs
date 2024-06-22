@@ -4,6 +4,7 @@
 //! About syscall detail: [1](https://man7.org/linux/man-pages/index.html) [2](https://man7.org/linux/man-pages/dir_section_2.html)
 
 pub mod impls;
+pub mod user_access;
 // 系统调用号
 use impls::{
     sys_clock_gettime, sys_exit_group, sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid,
@@ -12,6 +13,7 @@ use impls::{
     sys_sigaction, sys_sigprocmask, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
+use user_access::UserBufferWriter;
 
 use self::impls::{
     sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,

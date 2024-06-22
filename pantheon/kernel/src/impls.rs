@@ -18,12 +18,12 @@ impl LogIf for LogIfImpl {
         if !get_current_processor().is_idle() {
             print_in_color(
                 format_args!(
-                    "[{:>5}][{}:{}][H{},P{},T{}] {}\n",
+                    "[{:>5}][{}:{}][H:{},P:{},T:{}] {}\n",
                     record.level(),
                     record.file().unwrap(),
                     record.line().unwrap(),
                     hartid!(),
-                    take_current_task().get_taskid(),
+                    take_current_task().get_taskid(), // need to change to tgid
                     take_current_task().get_taskid(),
                     record.args()
                 ),

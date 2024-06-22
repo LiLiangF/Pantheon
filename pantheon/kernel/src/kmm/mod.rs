@@ -1,5 +1,5 @@
 use alloc::{slice, string::String, vec::Vec};
-use core::{cmp::min, mem::size_of};
+use core::{cmp::min, intrinsics::unlikely, mem::size_of, ops::Add};
 
 use arch::interrupt::enable_visit_user_memory;
 use config::PAGE_SIZE;
@@ -11,10 +11,10 @@ use kmem::{
 };
 use log::{debug, info};
 use riscv::register::satp;
-use utlis::async_utlis::block_on;
+use utlis::{async_utlis::block_on, errno::Errno};
 
 use self::kvmm::acquire_kvmm;
-use crate::task::processor::take_current_task;
+use crate::{return_errno, task::processor::take_current_task};
 
 pub mod kvmm;
 pub mod memory_set;
@@ -142,6 +142,26 @@ pub fn init_bss() {
             .into_iter()
             .for_each(|byte| (byte as *mut u8).write_volatile(0));
     }
+}
+
+/// ## 判断虚拟地址是否超出了用户空间
+///
+/// 如果虚拟地址超出了用户空间，返回Err(SystemError::EFAULT).
+/// 如果end < start，返回Err(SystemError::EOVERFLOW)
+///
+/// 否则返回Ok(())
+pub fn verify_area(addr: VirtAddr, size: usize) -> Result<(), Errno> {
+    let end = addr.add(size);
+    if unlikely(end.0 < addr.0) {
+        // return Err(SystemError::EOVERFLOW);
+        return Err(Errno::EOVERFLOW);
+    }
+
+    if !addr.is_user() || !end.is_user() {
+        return Err(Errno::EFAULT);
+    }
+
+    return Ok(());
 }
 
 pub fn remap_test() {

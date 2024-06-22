@@ -171,8 +171,8 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
-                shutdown();
-                // return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
+                // shutdown();
+                return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
             let idx = proc.check_child(pid);
             if let Some(idx) = idx {

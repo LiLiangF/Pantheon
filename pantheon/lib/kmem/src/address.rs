@@ -1,8 +1,11 @@
 //! 虚实地址抽象
 
-use core::fmt::Debug;
+use core::{
+    fmt::Debug,
+    ops::{Add, Sub},
+};
 
-use config::{IN_PAGE_OFFSET, PAGE_SIZE, VIRT_ADDR_OFFSET};
+use config::{IN_PAGE_OFFSET, PAGE_SIZE, USER_SPACE_SIZE, VIRT_ADDR_OFFSET};
 
 use crate::page_table::PageTableEntry;
 
@@ -58,6 +61,42 @@ impl From<VirtAddr> for usize {
         } else {
             v.0
         }
+    }
+}
+
+impl Add<VirtAddr> for VirtAddr {
+    type Output = Self;
+
+    #[inline(always)]
+    fn add(self, rhs: VirtAddr) -> Self::Output {
+        return Self(self.0 + rhs.0);
+    }
+}
+
+impl Add<usize> for VirtAddr {
+    type Output = Self;
+
+    #[inline(always)]
+    fn add(self, rhs: usize) -> Self::Output {
+        return Self(self.0 + rhs);
+    }
+}
+
+impl Sub<VirtAddr> for VirtAddr {
+    type Output = usize;
+
+    #[inline(always)]
+    fn sub(self, rhs: VirtAddr) -> Self::Output {
+        return self.0 - rhs.0;
+    }
+}
+
+impl Sub<usize> for VirtAddr {
+    type Output = Self;
+
+    #[inline(always)]
+    fn sub(self, rhs: usize) -> Self::Output {
+        return Self(self.0 - rhs);
     }
 }
 
@@ -130,6 +169,11 @@ impl VirtAddr {
     /// 判断虚拟地址是否与页面大小对齐
     pub fn is_aligned(&self) -> bool {
         self.page_offset() == 0
+    }
+
+    /// @brief 判断虚拟地址是否在用户空间
+    pub fn is_user(&self) -> bool {
+        return self < &VirtAddr::from(USER_SPACE_SIZE);
     }
 }
 

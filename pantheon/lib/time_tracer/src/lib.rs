@@ -8,7 +8,7 @@ extern crate spin;
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use core::time::Duration;
 
-use config::{CLOCK_FREQ, MSEC_PER_SEC, TIME_SLICE, USEC_PER_SEC};
+use config::time::{CLOCK_FREQ, MSEC_PER_SEC, TIME_SLICE, USEC_PER_SEC};
 use klog::sbi::set_timer;
 use nix::TimeVal;
 use riscv::register::time;

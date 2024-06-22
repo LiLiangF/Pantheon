@@ -141,9 +141,8 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                 task.sig_mask_mut().add(siginfo.si_signo as u32);
                 *old_blocked_sigs |= sig_action.unwrap().clone().sig_action.sa_mask;
 
-                info!("handle signal {:?}", siginfo);
+                info!("handle signal , siginfo: {:?}", siginfo);
 
-                // info!("find a sig {:?}", siginfo.si_signo);
                 save_context_for_sig_handler();
 
                 take_current_trap_cx().sepc = sig_handler.sigactions[siginfo.si_signo as usize]

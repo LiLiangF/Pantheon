@@ -14,7 +14,7 @@ pub fn sys_ioctl(fd: i32, request: usize, argp: *mut u8) -> Result {
         "[sys_ioctl] fd: {}, request: {}, argp:{:x}",
         fd, request, argp as usize
     );
-    let token = current_user_token();
+    // let token = current_user_token();
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     // 文件描述符不合法

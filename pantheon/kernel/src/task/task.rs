@@ -46,7 +46,7 @@ pub enum TaskStatus {
 pub struct Task {
     pub task_id: TaskId,
 
-    // pub process: Option<Weak<Task>>,
+    // pub tgid: TaskId,
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
@@ -115,6 +115,8 @@ impl Task {
             task.as_ref().unwrap().upgrade().unwrap()
         }
     }
+
+    // pub fn get_pid(self: &Arc<Self>) -> usize {}
 
     pub fn get_tgid(self: &Arc<Self>) -> usize {
         self.get_leader().get_taskid()

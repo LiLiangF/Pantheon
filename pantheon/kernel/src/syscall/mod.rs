@@ -9,8 +9,8 @@ pub mod user_access;
 use impls::{
     sys_clock_gettime, sys_exit_group, sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid,
     sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat, sys_ppoll,
-    sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget,
-    sys_sigaction, sys_sigprocmask, sys_writev,
+    sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
+    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 use user_access::UserBufferWriter;
@@ -86,6 +86,7 @@ gen_syscallid! {
      SYS_READ = 63,
      SYS_WRITE = 64,
      SYS_WRITEV = 66,
+     SYS_SENDFILE = 71,
      SYS_PPOLL = 73,
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
@@ -247,6 +248,9 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_GETTID => sys_gettid(),
         SyscallId::SYS_EXIT_GROUP => sys_exit_group(args[0] as i32),
         SyscallId::SYS_CLOCK_GETTIME => sys_clock_gettime(args[0], args[1] as *mut u64),
+        SyscallId::SYS_SENDFILE => {
+            sys_sendfile(args[0] as i32, args[1] as i32, args[2], args[3]).await
+        }
     };
 
     match ret {

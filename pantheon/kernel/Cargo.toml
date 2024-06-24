@@ -10,6 +10,7 @@ vf2 = []
 qemu_riscv = []
 busybox = []
 preliminary = []
+customized-sh = []
 
 [dependencies]
 # Local crates

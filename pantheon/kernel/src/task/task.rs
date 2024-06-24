@@ -85,11 +85,11 @@ pub struct ThreadInfo {
 
     pub waker: Option<Waker>,
 
+    pub timeinfo: TimeInfo,
+
     pub clear_child_tid: Option<usize>,
 
     pub set_child_tid: Option<usize>,
-
-    pub timeinfo: TimeInfo,
 
     pub thread_exit_code: Option<u32>,
 }
@@ -430,133 +430,26 @@ impl Task {
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
-        // let (user_sp, argc, argv_base, envp_base, auxv_base) =
-        //     self.init_ustack(user_sp, args, envs, &mut auxs);
-        // ----- The following to to push arguments on user stack -----
-        let mut user_sp = user_sp;
-
-        // Enable kernel to visit user space
-        debug!("exec args len {}", args.len());
-
-        // argv is a vector of each arg's addr
-        let mut argv = vec![0; args.len()];
-        // envp is a vector of each env's addr
-        let mut envp = vec![0; envs.len()];
-
-        // Copy each env to the newly allocated stack
-        for i in 0..envs.len() {
-            // Here we leave one byte to store a '\0' as a terminator
-            user_sp -= envs[i].len() + 1;
-            self.check_lazy(user_sp.into());
-            let p = user_sp as *mut u8;
-            unsafe {
-                envp[i] = user_sp;
-                p.copy_from(envs[i].as_ptr(), envs[i].len());
-                *((p as usize + envs[i].len()) as *mut u8) = 0;
-            }
-        }
-        user_sp -= user_sp % core::mem::size_of::<usize>();
-
-        // Copy each arg to the newly allocated stack
-        for i in 0..args.len() {
-            // Here we leave one byte to store a '\0' as a terminator
-            user_sp -= args[i].len() + 1;
-            let p = user_sp as *mut u8;
-            unsafe {
-                argv[i] = user_sp;
-                p.copy_from(args[i].as_ptr(), args[i].len());
-                *((p as usize + args[i].len()) as *mut u8) = 0;
-            }
-        }
-        user_sp -= user_sp % core::mem::size_of::<usize>();
-
-        // Copy `platform`
-        let platform = "RISC-V64";
-        user_sp -= platform.len() + 1;
-        user_sp -= user_sp % core::mem::size_of::<usize>();
-        let p = user_sp as *mut u8;
-        unsafe {
-            p.copy_from(platform.as_ptr(), platform.len());
-            *((p as usize + platform.len()) as *mut u8) = 0;
-        }
-
-        // Copy 16 random bytes(here is 0)
-        user_sp -= 16;
-        auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
-
-        // Padding
-        user_sp -= user_sp % 16;
-
-        auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
-        auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
-
-        // Construct auxv
-        debug!("auxv len {}", auxs.len());
-        let len = auxs.len() * core::mem::size_of::<AuxEntry>();
-        user_sp -= len;
-        let auxv_base = user_sp;
-        for i in 0..auxs.len() {
-            unsafe {
-                // auxs[i];
-                *((user_sp + i * core::mem::size_of::<AuxEntry>()) as *mut usize) = auxs[i].0;
-                *((user_sp + i * core::mem::size_of::<AuxEntry>() + core::mem::size_of::<usize>())
-                    as *mut usize) = auxs[i].1;
-            }
-        }
-
-        // Construct envp
-        let len = (envs.len() + 1) * core::mem::size_of::<usize>();
-        user_sp -= len;
-        let envp_base = user_sp;
-        for i in 0..envs.len() {
-            unsafe {
-                *((envp_base + i * core::mem::size_of::<usize>()) as *mut usize) = envp[i];
-            }
-        }
-        unsafe {
-            *((envp_base + envs.len() * core::mem::size_of::<usize>()) as *mut usize) = 0;
-        }
-        // Construct argv
-        let len = (args.len() + 1) * core::mem::size_of::<usize>();
-        user_sp -= len;
-        let argv_base = user_sp;
-        for i in 0..args.len() {
-            unsafe {
-                *((argv_base + i * core::mem::size_of::<usize>()) as *mut usize) = argv[i];
-            }
-        }
-        unsafe {
-            *((argv_base + args.len() * core::mem::size_of::<usize>()) as *mut usize) = 0;
-        }
-        // We save the argc just below the argv_base.
-        // Note that this is required by POSIX
-        user_sp -= core::mem::size_of::<usize>();
-        unsafe {
-            *(user_sp as *mut usize) = args.len();
-        }
-
+        let (user_sp, argc, argv_base, envp_base, _auxv_base) =
+            self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
-        let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
+        // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
-        let argc = unsafe { *(user_sp as *const usize) };
-        debug!("argc {}", argc);
-        debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
-        trap_cx.set_a0(args.len());
-        trap_cx.set_a1(argv_base);
-        trap_cx.set_a2(envp_base);
-        trap_cx.set_a3(auxv_base);
-        *self.trap_context_mut() = trap_cx;
-        // self.trap_context_mut().change_user_context(
-        //     entry_point,
-        //     user_sp,
-        //     args.len(),
-        //     argv_base,
-        //     envp_base,
-        //     auxv_base,
-        // );
+        // trap_cx.set_a0(argc);
+        // trap_cx.set_a1(argv_base);
+        // trap_cx.set_a2(envp_base);
+        // trap_cx.set_a3(auxv_base);
+        // *self.trap_context_mut() = trap_cx;
+        self.trap_context_mut().update_user_context(
+            entry_point,
+            user_sp,
+            argc,
+            argv_base,
+            envp_base,
+        );
         debug!(
-            "a0(argc) {:#x}, a1(argv) {:#x}, a2(envp) {:#x} a3(auxv) {:#x}",
-            argc, argv_base, envp_base, auxv_base
+            "a0(argc) {:#x}, a1(argv) {:#x}, a2(envp) {:#x} ",
+            argc, argv_base, envp_base
         );
     }
 

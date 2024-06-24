@@ -3,6 +3,7 @@
 use alloc::{string::ToString, sync::Arc, vec::Vec};
 use core::{mem::size_of, ops::Add};
 
+use config::MAX_PATHLEN;
 use log::{debug, info, warn};
 use nix::{
     CreateMode, Dirent, FcntlFlags, Iovec, Kstat, OpenFlags, SigMask, TimeSpec, RTC_RD_TIME,
@@ -17,14 +18,14 @@ use vfs::File;
 use crate::{
     fs::{
         fat32::{chdir, open},
-        fdtable::{self, FD_LIMIT},
+        fdtable,
         mount::MNT_TABLE,
         pipe::make_pipe,
         stdio::Stdin,
     },
     kmm::{translated_bytes_buffer, translated_str},
     return_errno,
-    syscall::user_access::{UserBufferReader, UserBufferWriter},
+    syscall::user_access::{check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
         processor::{current_user_token, take_current_task},
         task::Task,
@@ -103,16 +104,16 @@ pub fn sys_pipe2(pipe: *mut i32, _flag: usize) -> Result {
     let task = take_current_task();
     let mut fd_table = task.fd_table.lock();
     let (pipe_read, pipe_write) = make_pipe();
-    // let write_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+
     let read_fd = fd_table.alloc_fd().unwrap();
-    if read_fd as usize >= FD_LIMIT {
+    let fd_limit = fd_table.rlimit.rlim_cur;
+    if read_fd as usize >= fd_limit {
         return_errno!(Errno::EMFILE);
     }
     fd_table.table[read_fd as usize] = Some(pipe_read);
 
-    // let write_fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
     let write_fd = fd_table.alloc_fd().unwrap() as usize;
-    if write_fd >= FD_LIMIT {
+    if write_fd >= fd_limit {
         return_errno!(Errno::EMFILE);
     }
     fd_table.table[write_fd] = Some(pipe_write);
@@ -152,9 +153,9 @@ pub fn sys_dup(fd: usize) -> Result {
     if fd_table.table[fd].is_none() {
         return_errno!(Errno::EBADF, "oldfd is not exist, oldfd {}", fd);
     }
-    // let new_fd: usize = Task::alloc_fd(&mut fd_table, FD_LIMIT);
     let new_fd = fd_table.alloc_fd().unwrap() as usize;
-    if new_fd >= FD_LIMIT {
+    let fd_limit = fd_table.rlimit.rlim_cur;
+    if new_fd >= fd_limit {
         return_errno!(Errno::EMFILE, "too many fd, newfd: {}", new_fd);
     }
     fd_table.table[new_fd] = Some(Arc::clone(fd_table.table[fd].as_ref().unwrap()));
@@ -241,27 +242,27 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
         flags,
         {
             if !filename.is_null() {
-                translated_str(filename)
+                check_and_clone_cstr(filename, Some(MAX_PATHLEN))?
             } else {
                 "null".to_string()
             }
         }
     );
+    let path = check_and_clone_cstr(filename, Some(MAX_PATHLEN))?;
+    let mode = CreateMode::from_bits(mode).unwrap_or(CreateMode::empty());
+    let flags = OpenFlags::from_bits(flags).unwrap_or(OpenFlags::empty());
     let task = take_current_task();
     let inner = task.lock();
     let mut fd_table = task.fd_table.lock();
-    let path = translated_str(filename);
 
-    let mode = CreateMode::from_bits(mode).unwrap_or(CreateMode::empty());
-    let flags = OpenFlags::from_bits(flags).unwrap_or(OpenFlags::empty());
-    // println!("fd before AT_FDCWD:{}", fd);
+    let fd_limit = fd_table.rlimit.rlim_cur;
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), flags, mode)?;
-        // let fd = Task::alloc_fd(&mut fd_table, FD_LIMIT);
+
         let fd = fd_table.alloc_fd().unwrap() as usize;
-        if fd >= FD_LIMIT {
+        if fd >= fd_limit {
             return_errno!(Errno::EMFILE);
         }
         fd_table.table[fd] = Some(inode);
@@ -269,37 +270,23 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     } else {
         let dirfd = fd as usize;
         // dirfd 不合法
-        if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
+        if dirfd >= fd_table.table.len() && dirfd > fd_limit {
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
         }
         if let Some(file) = &fd_table.table[dirfd] {
             let open_path = file.path().cd(path.clone());
             let tar_f = open(open_path.clone(), flags, mode)?;
             let fd = fd_table.alloc_fd().unwrap() as usize;
-            if fd >= FD_LIMIT {
+            if fd >= fd_limit {
                 return_errno!(Errno::EMFILE);
             }
             debug!("[DEBUG] sys_openat return new fd:{}", fd);
             fd_table.table[fd] = Some(tar_f);
             Ok(fd as isize)
-            // if let Some(tar_f) = open(open_path.clone(), flags, mode) {
-            //     let fd = fd_table.alloc_fd().unwrap() as usize;
-            //     if fd >= FD_LIMIT {
-            //         return_errno!(Errno::EMFILE);
-            //     }
-            //     fd_table.table[fd] = Some(tar_f);
-            //     debug!("[DEBUG] sys_openat return new fd:{}", fd);
-            //     Ok(fd as isize)
-            // } else {
-            //     warn!("[WARNING] sys_openat: can't open file:{}, return -1",
-            // path);     return_errno!(Errno::ENOENT, "try to open
-            // {:?}", path);     // Ok(-1 as isize)
-            // }
         } else {
             // dirfd 对应条目为 None
             warn!("[WARNING] sys_read: fd {} is none, return -1", dirfd);
             return_errno!(Errno::ENOENT, "no such a file, fd: {}", dirfd);
-            // Ok(-1 as isize)
         }
     }
 }
@@ -529,7 +516,7 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
     let inner = task.lock();
     let fd_table = task.fd_table.lock();
     let path = translated_str(path);
-
+    let fd_limit = fd_table.rlimit.rlim_cur;
     if dirfd == AT_FDCWD {
         let open_path = inner.get_work_path().cd(path);
         let _ = open(
@@ -540,7 +527,7 @@ pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
         Ok(0)
     } else {
         let dirfd = dirfd as usize;
-        if dirfd >= fd_table.table.len() && dirfd > FD_LIMIT {
+        if dirfd >= fd_table.table.len() && dirfd > fd_limit {
             return_errno!(Errno::EBADF, "fd {} is out of range or reach limit", dirfd);
         }
         if let Some(file) = &fd_table.table[dirfd] {
@@ -605,7 +592,8 @@ pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
             fd_table.table.len()
         );
     }
-    if dirfd >= FD_LIMIT {
+    let fd_limit = fd_table.rlimit.rlim_cur;
+    if dirfd >= fd_limit {
         return_errno!(Errno::EBADF, "fd {} reached limit", dirfd);
     }
     if let Some(file) = &fd_table.table[dirfd] {
@@ -743,5 +731,49 @@ pub fn sys_newfstatat(
         } else {
             return_errno!(Errno::EBADF, "fd {} could not be found", dirfd);
         }
+    }
+}
+
+// sendfile 71
+pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) -> Result {
+    println!(
+        "[sys_sendfile]: out fd {} in fd {} offset {:#x} count {:#x}",
+        out_fd, in_fd, offset, count
+    );
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    // let mut total_write_size = 0usize;
+    let in_file = fd_table.table[in_fd as usize].as_ref().unwrap();
+    let out_file = fd_table.table[out_fd as usize].as_ref().unwrap();
+    if !in_file.readable() {
+        return_errno!(Errno::EBADF);
+    }
+    if !out_file.writable() {
+        return_errno!(Errno::EBADF);
+    }
+    let mut data_buffer = vec![0u8; count];
+    if offset as usize != 0 {
+        unimplemented!();
+    } else {
+        unimplemented!();
+        let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
+        info!("[sys_sendfile]: read {:x} bytes from inputfile", len);
+        let ret = out_file
+            .write(len as usize, &data_buffer[0..len as usize])
+            .await;
+        info!("[sys_sendfile]: return {:x} ", ret);
+        // loop {
+        //     let len = in_file
+        //         .pread(offset, data_buffer.len(), &mut data_buffer)
+        //         .await;
+        //     let len = len as usize;
+        //     if len == 0 {
+        //         break;
+        //     } else {
+        //         out_file.write(len, &data_buffer[0..len as usize]);
+        //         total_write_size += len;
+        //     }
+        // }
+        Ok(ret)
     }
 }

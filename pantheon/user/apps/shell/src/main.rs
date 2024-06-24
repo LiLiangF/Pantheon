@@ -21,13 +21,13 @@ use spin::Mutex;
 
 extern crate alloc;
 
-// const BANNER: &str = r#"
-//  ____             _   _                            _          _ _
-// |  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
-// | |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
-// |  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
-// |_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
-//  "#;
+const BANNER: &str = r#"
+ ____             _   _                            _          _ _
+|  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
+| |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
+|  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
+|_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
+ "#;
 
 pub static CURRENT_DIR: Mutex<Option<String>> = Mutex::new(None);
 
@@ -198,11 +198,11 @@ impl Parameter {
 
 #[no_mangle]
 fn main() -> ! {
-    // println!("{}", BANNER);
+    println!("{}", BANNER);
     *CURRENT_DIR.lock() = Some("/".to_string()); // 根目录
     loop {
         print!(
-            "Pantheon {} >",
+            "Pantheon:{}#",
             CURRENT_DIR.lock().as_ref().unwrap().as_str()
         );
         let str = read_line();

@@ -11,7 +11,7 @@ use crate::fs::fat32::{open, Fat32File};
 global_asm!(include_str!("initproc.S"));
 
 #[allow(unused)]
-pub async fn get_app_data() -> Option<Arc<dyn File>> {
+pub async fn get_busybox_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn initproc_entry();
         fn initproc_tail();
@@ -35,7 +35,7 @@ pub async fn get_app_data() -> Option<Arc<dyn File>> {
 }
 
 #[allow(unused)]
-pub async fn get_app_shell_data() -> Option<Arc<dyn File>> {
+pub async fn get_shell_data() -> Option<Arc<dyn File>> {
     extern "C" {
         fn shell_entry();
         fn shell_tail();

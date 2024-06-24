@@ -78,8 +78,9 @@ pub fn handle_exit(task: &Arc<Task>) {
     // }
     if let Some(proc) = tcb.parent.clone() {
         let task = proc.upgrade().unwrap();
+        let signo: usize = Signal::SIGCHLD.into();
         let siginfo = SigInfo {
-            si_signo: Signal::SIGCHLD.into(),
+            si_signo: signo as i32,
             si_code: SigCode::User,
             si_errno: 0,
             otherinfo: OtherInfo::Extend {

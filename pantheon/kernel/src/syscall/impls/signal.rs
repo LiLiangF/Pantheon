@@ -25,10 +25,13 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         core::mem::size_of::<SigAction>()
     );
     let task = take_current_task();
-    let signum = signum as u32;
+    let signum = signum as i32;
 
     // signum 超出范围, 返回错误
-    if signum > MAX_SIGNUM || signum == Signal::SIGKILL as u32 || signum == Signal::SIGSTOP as u32 {
+    if signum > MAX_SIGNUM as i32
+        || signum == Signal::SIGKILL as i32
+        || signum == Signal::SIGSTOP as i32
+    {
         info!("[Kernel] syscall/impl/process: sys_sigaction(signum: {}, sigaction = {:#x?}, old_sigaction = {:#x?} ) = {}", signum, act, oldact, Errno::EINVAL);
         return Err(Errno::EINVAL);
     }
@@ -61,7 +64,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         // sa.sa_mask.sub(Signal::SIGILL as u32);
         // sa.sa_mask.sub(Signal::SIGSEGV as u32);
         let new_sigaction = match sigaction.sa_handler {
-            SIG_DFL => KSigAction::new(Signal::from(signum as u32)),
+            SIG_DFL => KSigAction::new(Signal::from(signum as i32)),
             SIG_IGN => {
                 let actype = SigactionType::Ignore;
                 sigaction.sa_handler = SIG_DFL;

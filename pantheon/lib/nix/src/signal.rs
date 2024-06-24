@@ -1,3 +1,5 @@
+use log::error;
+
 pub const MAX_SIGNUM: u32 = 64;
 pub const SIG_ERR: usize = usize::MAX;
 pub const SIG_DFL: usize = 0;
@@ -6,11 +8,10 @@ pub const SIG_IGN: usize = 1;
 pub const SIG_NUM: usize = 32;
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug)]
+#[repr(usize)]
 #[allow(non_camel_case_types)]
-#[repr(u32)]
 pub enum Signal {
-    EMPTY = 0,
-
+    INVALID = 0,
     SIGHUP = 1,
     SIGINT = 2,
     SIGQUIT = 3,
@@ -21,6 +22,7 @@ pub enum Signal {
     SIGFPE = 8,
     SIGKILL = 9,
     SIGUSR1 = 10,
+
     SIGSEGV = 11,
     SIGUSR2 = 12,
     SIGPIPE = 13,
@@ -31,6 +33,7 @@ pub enum Signal {
     SIGCONT = 18,
     SIGSTOP = 19,
     SIGTSTP = 20,
+
     SIGTTIN = 21,
     SIGTTOU = 22,
     SIGURG = 23,
@@ -44,180 +47,83 @@ pub enum Signal {
     SIGSYS = 31,
     // --- other realtime signals ---
     SIGTIMER = 32,
-    SIGCANCEL = 33,
-    SIGSYNCCALL = 34,
-    SIGRT_3 = 35,
-    SIGRT_4 = 36,
-    SIGRT_5 = 37,
-    SIGRT_6 = 38,
-    SIGRT_7 = 39,
-    SIGRT_8 = 40,
-    SIGRT_9 = 41,
-    SIGRT_10 = 42,
-    SIGRT_11 = 43,
-    SIGRT_12 = 44,
-    SIGRT_13 = 45,
-    SIGRT_14 = 46,
-    SIGRT_15 = 47,
-    SIGRT_16 = 48,
-    SIGRT_17 = 49,
-    SIGRT_18 = 50,
-    SIGRT_19 = 51,
-    SIGRT_20 = 52,
-    SIGRT_21 = 53,
-    SIGRT_22 = 54,
-    SIGRT_23 = 55,
-    SIGRT_24 = 56,
-    SIGRT_25 = 57,
-    SIGRT_26 = 58,
-    SIGRT_27 = 59,
-    SIGRT_28 = 60,
-    SIGRT_29 = 61,
-    SIGRT_30 = 62,
-    SIGRT_31 = 63,
+    // SIGCANCEL = 33,
+    // SIGSYNCCALL = 34,
+    // SIGRT_3 = 35,
+    // SIGRT_4 = 36,
+    // SIGRT_5 = 37,
+    // SIGRT_6 = 38,
+    // SIGRT_7 = 39,
+    // SIGRT_8 = 40,
+    // SIGRT_9 = 41,
+    // SIGRT_10 = 42,
+    // SIGRT_11 = 43,
+    // SIGRT_12 = 44,
+    // SIGRT_13 = 45,
+    // SIGRT_14 = 46,
+    // SIGRT_15 = 47,
+    // SIGRT_16 = 48,
+    // SIGRT_17 = 49,
+    // SIGRT_18 = 50,
+    // SIGRT_19 = 51,
+    // SIGRT_20 = 52,
+    // SIGRT_21 = 53,
+    // SIGRT_22 = 54,
+    // SIGRT_23 = 55,
+    // SIGRT_24 = 56,
+    // SIGRT_25 = 57,
+    // SIGRT_26 = 58,
+    // SIGRT_27 = 59,
+    // SIGRT_28 = 60,
+    // SIGRT_29 = 61,
+    // SIGRT_30 = 62,
+    // SIGRT_31 = 63,
+    SIGRTMAX = 64,
 }
-impl From<u32> for Signal {
-    fn from(value: u32) -> Self {
-        match value {
-            0 => Signal::EMPTY,
-            1 => Signal::SIGHUP,
-            2 => Signal::SIGINT,
-            3 => Signal::SIGQUIT,
-            4 => Signal::SIGILL,
-            5 => Signal::SIGTRAP,
-            6 => Signal::SIGABRT,
-            7 => Signal::SIGBUS,
-            8 => Signal::SIGFPE,
-            9 => Signal::SIGKILL,
-            10 => Signal::SIGUSR1,
-            11 => Signal::SIGSEGV,
-            12 => Signal::SIGUSR2,
-            13 => Signal::SIGPIPE,
-            14 => Signal::SIGALRM,
-            15 => Signal::SIGTERM,
-            16 => Signal::SIGSTKFLT,
-            17 => Signal::SIGCHLD,
-            18 => Signal::SIGCONT,
-            19 => Signal::SIGSTOP,
-            20 => Signal::SIGTSTP,
-            21 => Signal::SIGTTIN,
-            22 => Signal::SIGTTOU,
-            23 => Signal::SIGURG,
-            24 => Signal::SIGXCPU,
-            25 => Signal::SIGXFSZ,
-            26 => Signal::SIGVTALRM,
-            27 => Signal::SIGPROF,
-            28 => Signal::SIGWINCH,
-            29 => Signal::SIGIO,
-            30 => Signal::SIGPWR,
-            31 => Signal::SIGSYS,
-            32 => Signal::SIGTIMER,
-            33 => Signal::SIGCANCEL,
-            34 => Signal::SIGSYNCCALL,
-            35 => Signal::SIGRT_3,
-            36 => Signal::SIGRT_4,
-            37 => Signal::SIGRT_5,
-            38 => Signal::SIGRT_6,
-            39 => Signal::SIGRT_7,
-            40 => Signal::SIGRT_8,
-            41 => Signal::SIGRT_9,
-            42 => Signal::SIGRT_10,
-            43 => Signal::SIGRT_11,
-            44 => Signal::SIGRT_12,
-            45 => Signal::SIGRT_13,
-            46 => Signal::SIGRT_14,
-            47 => Signal::SIGRT_15,
-            48 => Signal::SIGRT_16,
-            49 => Signal::SIGRT_17,
-            50 => Signal::SIGRT_18,
-            51 => Signal::SIGRT_19,
-            52 => Signal::SIGRT_20,
-            53 => Signal::SIGRT_21,
-            54 => Signal::SIGRT_22,
-            55 => Signal::SIGRT_23,
-            56 => Signal::SIGRT_24,
-            57 => Signal::SIGRT_25,
-            58 => Signal::SIGRT_26,
-            59 => Signal::SIGRT_27,
-            60 => Signal::SIGRT_28,
-            61 => Signal::SIGRT_29,
-            62 => Signal::SIGRT_30,
-            63 => Signal::SIGRT_31,
-            _ => Signal::EMPTY,
+
+/// 为Signal实现判断相等的trait
+// impl PartialEq for Signal {
+//     fn eq(&self, other: &Signal) -> bool {
+//         *self as usize == *other as usize
+//     }
+// }
+
+impl From<usize> for Signal {
+    fn from(value: usize) -> Self {
+        if value <= MAX_SIGNUM as usize {
+            let ret: Signal = unsafe { core::mem::transmute(value) };
+            return ret;
+        } else {
+            error!("Try to convert an invalid number to Signal");
+            return Signal::INVALID;
         }
     }
 }
 
-impl From<Signal> for i32 {
-    fn from(signal: Signal) -> Self {
-        match signal {
-            Signal::EMPTY => 0,
-            Signal::SIGHUP => 1,
-            Signal::SIGINT => 2,
-            Signal::SIGQUIT => 3,
-            Signal::SIGILL => 4,
-            Signal::SIGTRAP => 5,
-            Signal::SIGABRT => 6,
-            Signal::SIGBUS => 7,
-            Signal::SIGFPE => 8,
-            Signal::SIGKILL => 9,
-            Signal::SIGUSR1 => 10,
-            Signal::SIGSEGV => 11,
-            Signal::SIGUSR2 => 12,
-            Signal::SIGPIPE => 13,
-            Signal::SIGALRM => 14,
-            Signal::SIGTERM => 15,
-            Signal::SIGSTKFLT => 16,
-            Signal::SIGCHLD => 17,
-            Signal::SIGCONT => 18,
-            Signal::SIGSTOP => 19,
-            Signal::SIGTSTP => 20,
-            Signal::SIGTTIN => 21,
-            Signal::SIGTTOU => 22,
-            Signal::SIGURG => 23,
-            Signal::SIGXCPU => 24,
-            Signal::SIGXFSZ => 25,
-            Signal::SIGVTALRM => 26,
-            Signal::SIGPROF => 27,
-            Signal::SIGWINCH => 28,
-            Signal::SIGIO => 29,
-            Signal::SIGPWR => 30,
-            Signal::SIGSYS => 31,
-            Signal::SIGTIMER => 32,
-            Signal::SIGCANCEL => 33,
-            Signal::SIGSYNCCALL => 34,
-            Signal::SIGRT_3 => 35,
-            Signal::SIGRT_4 => 36,
-            Signal::SIGRT_5 => 37,
-            Signal::SIGRT_6 => 38,
-            Signal::SIGRT_7 => 39,
-            Signal::SIGRT_8 => 40,
-            Signal::SIGRT_9 => 41,
-            Signal::SIGRT_10 => 42,
-            Signal::SIGRT_11 => 43,
-            Signal::SIGRT_12 => 44,
-            Signal::SIGRT_13 => 45,
-            Signal::SIGRT_14 => 46,
-            Signal::SIGRT_15 => 47,
-            Signal::SIGRT_16 => 48,
-            Signal::SIGRT_17 => 49,
-            Signal::SIGRT_18 => 50,
-            Signal::SIGRT_19 => 51,
-            Signal::SIGRT_20 => 52,
-            Signal::SIGRT_21 => 53,
-            Signal::SIGRT_22 => 54,
-            Signal::SIGRT_23 => 55,
-            Signal::SIGRT_24 => 56,
-            Signal::SIGRT_25 => 57,
-            Signal::SIGRT_26 => 58,
-            Signal::SIGRT_27 => 59,
-            Signal::SIGRT_28 => 60,
-            Signal::SIGRT_29 => 61,
-            Signal::SIGRT_30 => 62,
-            Signal::SIGRT_31 => 63,
+impl Into<usize> for Signal {
+    fn into(self) -> usize {
+        self as usize
+    }
+}
+
+impl From<i32> for Signal {
+    fn from(value: i32) -> Self {
+        if value < 0 {
+            error!("Try to convert an invalid number to Signal");
+            return Signal::INVALID;
+        } else {
+            return Self::from(value as usize);
         }
     }
 }
+
+// impl Into<SigMask> for Signal {
+//     fn into(self) -> SigMask {
+//         SigMask {
+//             bits: (1 << (self as usize - 1) as u64),
+//         }
+//     }
+// }
 
 bitflags! {
     #[derive(PartialEq, Eq, Debug, Copy, Clone)]
@@ -287,6 +193,7 @@ bitflags! {
         const   SIGRT_30    = 1 << 61;
         const   SIGRT_31    = 1 << 62;
 
+        // const SIGRTMAX      = 1 << MAX_SIGNUM-1;
     }
 }
 

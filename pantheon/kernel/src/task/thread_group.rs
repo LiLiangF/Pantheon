@@ -18,9 +18,7 @@ impl ThreadGroup {
             tasks: BTreeMap::new(),
         }
     }
-    // pub fn group_leader(&self) -> Option<Weak<Task>> {
-    //     self.group_leader
-    // }
+
     pub fn is_group_leader(&self) -> bool {
         self.group_leader.is_none()
     }

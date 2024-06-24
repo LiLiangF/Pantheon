@@ -261,7 +261,7 @@ pub fn sys_getppid() -> Result {
 
 // #define SYS_getpid 172
 pub fn sys_getpid() -> Result {
-    Ok(take_current_task().get_taskid() as isize)
+    Ok(take_current_task().get_tgid() as isize)
 }
 
 pub async fn sys_sched_yield() -> Result {

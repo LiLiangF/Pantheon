@@ -75,7 +75,7 @@ pub struct SigActions {
 impl SigActions {
     pub fn new() -> Self {
         let sigactions: [KSigAction; SIG_NUM] =
-            core::array::from_fn(|signo| KSigAction::new(Signal::from((signo + 1) as u32)));
+            core::array::from_fn(|signo| KSigAction::new(Signal::from((signo + 1))));
         Self { sigactions }
     }
 
@@ -106,8 +106,8 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
         let siginfo = pending_sig.pop().unwrap();
         let sig_handler = task.sig_actions_mut();
         cnt += 1;
-        if siginfo.si_signo != Signal::SIGKILL.into()
-            && siginfo.si_signo != Signal::SIGSTOP.into()
+        if siginfo.si_signo as usize != Signal::SIGKILL.into()
+            && siginfo.si_signo as usize != Signal::SIGSTOP.into()
             && task.sig_mask_mut().if_contains(siginfo.si_signo as u32)
         {
             info!("[check_signal] sig {} has been blocked", siginfo.si_signo);

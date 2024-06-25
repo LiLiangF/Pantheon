@@ -7,7 +7,7 @@ use super::BlockDriver;
 use crate::{
     devices::{Device, IdTable},
     drivers::{
-        Driver, DriverCommonData,
+        Driver,
         Probe::{ProbeInfo, PROBE},
     },
 };
@@ -21,14 +21,12 @@ fn probe() -> Option<ProbeInfo> {
 
 pub struct VF2SDDriver {
     driver: Vf2SdDriver,
-    devices: DriverCommonData,
 }
 
 impl VF2SDDriver {
     pub fn new(vf2sd_driver: Vf2SdDriver) -> Self {
         Self {
             driver: vf2sd_driver,
-            devices: DriverCommonData::default(),
         }
     }
     pub fn init(&self) {

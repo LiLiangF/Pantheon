@@ -17,7 +17,7 @@ use crate::{
     devices,
     drivers::{
         Block::BlockDriver,
-        Driver, DriverCommonData,
+        Driver,
         Probe::{ProbeInfo, PROBE},
     },
 };
@@ -26,7 +26,6 @@ const VIRTIO0: usize = 0x10001000 + VIRT_ADDR_OFFSET;
 
 pub struct VirtIOBlockDriver {
     driver: SpinMutex<VirtIOBlk<HalImpl, MmioTransport>>,
-    devices: DriverCommonData,
 }
 
 unsafe impl Send for VirtIOBlockDriver {}
@@ -91,7 +90,6 @@ impl VirtIOBlockDriver {
         };
         Self {
             driver: SpinMutex::new(blk),
-            devices: DriverCommonData::default(),
         }
     }
 
@@ -100,7 +98,6 @@ impl VirtIOBlockDriver {
             .expect("failed to create blk driver");
         Self {
             driver: SpinMutex::new(blk),
-            devices: DriverCommonData::default(),
         }
     }
 }

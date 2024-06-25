@@ -42,7 +42,7 @@ pub fn trap_return(trap_context: &mut TrapContext) {
     debug!("trap return sepc {:#x}", trap_context.sepc);
     debug!("trap return, sp {:#x}", trap_context.x[2]);
     debug!("trap return, fp {:#x}", trap_context.kernel_fp);
-    debug!("trap return, tp {:#x}", trap_context.kernel_tp);
+    // debug!("trap return, tp {:#x}", trap_context.kernel_tp);
     unsafe {
         user_trapret(trap_context);
     }

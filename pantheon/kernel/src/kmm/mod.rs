@@ -1,16 +1,24 @@
-use alloc::{slice, string::String};
-use core::mem::size_of;
+use alloc::{slice, string::String, vec::Vec};
+use core::{cmp::min, intrinsics::unlikely, mem::size_of, ops::Add};
 
+use arch::interrupt::enable_visit_user_memory;
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
-use kmem::{address::VirtAddr, frame_allocator_init, page_table::PageTable};
+use kmem::{
+    address::{Step, VirtAddr},
+    frame_allocator_init,
+    page_table::PageTable,
+};
 use log::{debug, info};
 use riscv::register::satp;
+use utlis::{async_utlis::block_on, errno::Errno};
 
 use self::kvmm::acquire_kvmm;
+use crate::{return_errno, task::processor::take_current_task};
 
 pub mod kvmm;
 pub mod memory_set;
+pub mod mmap;
 
 extern "C" {
     fn stext();
@@ -57,6 +65,7 @@ pub fn translated_str(ptr: *const u8) -> String {
     string
 }
 
+/// todo delete
 /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的不可变切片
 pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
     let offset = ptr as usize % PAGE_SIZE;
@@ -68,17 +77,57 @@ pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
         .as_ref()
 }
 
+/// todo delete
 /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的切片
 pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
     let offset: usize = ptr as usize % PAGE_SIZE;
     assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
     let page_table = PageTable::from_token(token);
     let va = ptr as usize;
-    // info!("111");
     page_table
         .translate_va(VirtAddr::from(va))
         .unwrap()
         .as_mut()
+}
+
+/// 以向量的形式返回一组可以在内存空间中直接访问的字节数组切片
+///
+/// - `token`: 某个应用地址空间的 token
+/// - `ptr`: 应用地址空间中的一段缓冲区的起始地址
+/// - `len`: 应用地址空间中的一段缓冲区的长度
+pub fn translated_bytes_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<&'static mut [u8]> {
+    let page_table = PageTable::from_token(token);
+
+    let mut start = VirtAddr::from(ptr as usize);
+    let end = VirtAddr::from(start.0 + len);
+
+    let mut v = Vec::new();
+    while start < end {
+        let mut vpn = start.floor();
+        let ppn = match page_table.translate(vpn) {
+            Some(pte) => pte.ppn(),
+            None => {
+                if block_on(take_current_task().check_lazy_async(start)) != 0 {
+                    panic!("check lazy error");
+                }
+                page_table.translate(vpn).unwrap().ppn()
+            }
+        };
+
+        vpn.step();
+
+        // 避免跨页
+        let in_page_end_va: VirtAddr = min(vpn.into(), end);
+        if in_page_end_va.page_offset() == 0 {
+            v.push(&mut ppn.as_bytes_array()[start.page_offset()..]);
+        } else {
+            v.push(&mut ppn.as_bytes_array()[start.page_offset()..in_page_end_va.page_offset()]);
+        }
+
+        start = in_page_end_va.into();
+    }
+
+    v
 }
 
 pub fn init_bss() {
@@ -93,6 +142,26 @@ pub fn init_bss() {
             .into_iter()
             .for_each(|byte| (byte as *mut u8).write_volatile(0));
     }
+}
+
+/// ## 判断虚拟地址是否超出了用户空间
+///
+/// 如果虚拟地址超出了用户空间，返回Err(SystemError::EFAULT).
+/// 如果end < start，返回Err(SystemError::EOVERFLOW)
+///
+/// 否则返回Ok(())
+pub fn verify_area(addr: VirtAddr, size: usize) -> Result<(), Errno> {
+    let end = addr.add(size);
+    if unlikely(end.0 < addr.0) {
+        // return Err(SystemError::EOVERFLOW);
+        return Err(Errno::EOVERFLOW);
+    }
+
+    if !addr.is_user() || !end.is_user() {
+        return Err(Errno::EFAULT);
+    }
+
+    return Ok(());
 }
 
 pub fn remap_test() {

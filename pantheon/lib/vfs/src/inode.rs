@@ -114,6 +114,7 @@ pub struct InodeMeta {
     pub parent: Option<Weak<dyn Inode>>,
     pub children: BTreeMap<String, Arc<dyn Inode>>,
 }
+
 impl InodeMeta {
     pub fn new(
         parent: Option<Arc<dyn Inode>>,
@@ -192,7 +193,7 @@ pub trait Inode: Sync + Send {
     }
 
     /// operation
-    fn open(self: Arc<Self>, _flags: OpenFlags, _mode: CreateMode) -> Option<Arc<dyn File>> {
+    fn open(self: Arc<Self>, _flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
         panic!("open");
     }
 

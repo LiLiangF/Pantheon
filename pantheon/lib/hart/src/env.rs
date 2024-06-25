@@ -24,13 +24,11 @@ impl EnvContext {
     }
 
     pub fn env_change(new: &Self, old: &Self) {
-        unsafe {
-            if (new.sum > 0) != (old.sum > 0) {
-                if new.sum > 0 {
-                    enable_visit_user_memory();
-                } else {
-                    disable_visit_user_memory()
-                }
+        if (new.sum > 0) != (old.sum > 0) {
+            if new.sum > 0 {
+                enable_visit_user_memory();
+            } else {
+                disable_visit_user_memory()
             }
         }
     }

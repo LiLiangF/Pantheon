@@ -1,11 +1,12 @@
 use alloc::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Weak},
 };
 
 use config::INIT_PROCESS;
 use kernel_sync::SpinMutex;
 use spin::Lazy;
+use utlis::errno::{GernelRes, Result};
 
 use super::task::Task;
 
@@ -41,5 +42,19 @@ impl TaskManager {
 
     pub fn total_num(&self) -> usize {
         self.0.lock().len()
+    }
+
+    pub fn for_each(&self, f: impl Fn(&Arc<Task>) -> GernelRes<()>) -> GernelRes<()> {
+        let mut pids: BTreeSet<usize> = BTreeSet::new();
+        for (_, p) in self.0.lock().iter() {
+            if let Some(p) = p.upgrade() {
+                if pids.get(&p.get_taskid()).is_some() {
+                    continue;
+                }
+                pids.insert(p.get_taskid());
+                f(&p)?
+            }
+        }
+        Ok(())
     }
 }

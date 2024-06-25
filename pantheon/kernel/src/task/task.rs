@@ -1,4 +1,5 @@
 use alloc::{
+    collections::BTreeMap,
     slice,
     string::String,
     sync::{Arc, Weak},
@@ -6,30 +7,34 @@ use alloc::{
 };
 use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
 
-use config::{MMAP_BASE, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{FD_LIMIT, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use kmem::address::{VirtAddr, VirtPageNum};
 use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
-use log::{debug, info, warn};
-use nix::{AuxEntry, CloneFlags, MmapFlags, MmapProts, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM};
+use log::{debug, info, trace, warn};
+use nix::{
+    info, AuxEntry, CloneFlags, IntervalTimer, KSigAction, MmapFlags, MmapProts, RobustList,
+    SigAction, SigInfo, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
+};
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
 use vfs::File;
 
+use super::thread_group::ThreadGroup;
 use crate::{
-    fs::stdio::{Stdin, Stdout},
-    ipc::signal::{PendingSigs, SigHandlerManager, SignalContext, SignalQueue},
+    fs::{
+        fdtable::{FdTable, RLimit},
+        stdio::{Stdin, Stdout},
+    },
+    ipc::signal::{PendingSigs, SigActions, SignalContext},
     kmm::memory_set::{self, LoadedELF, MemorySet},
     task::{
         exit::terminate_all_tasks_except_process,
         manager::{TaskManager, TASK_MANAGER},
         schedule::spawn_utask,
+        time::TimeInfo,
     },
 };
-
-pub const FD_LIMIT: usize = 128;
-
-pub type FDTable = Vec<Option<Arc<dyn File>>>;
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum TaskStatus {
@@ -41,47 +46,70 @@ pub enum TaskStatus {
 pub struct Task {
     pub task_id: TaskId,
 
-    pub process: Option<Weak<Task>>,
-
-    pub signals: Arc<SpinMutex<PendingSigs>>,
+    pub tgid: usize, // thread_group leader id
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
+    pub fd_table: Arc<SpinMutex<FdTable>>,
 
-    pub fd_table: Arc<SpinMutex<FDTable>>,
+    pub pcb: Arc<SpinMutex<ProcessControlBlock>>,
 
-    pub tcb: Arc<SpinMutex<TaskControlBlock>>,
+    pub tcb: SyncUnsafeCell<ThreadInfo>,
 
-    pub inner: SyncUnsafeCell<ThreadControlBlock>,
+    // signal
+    pub pending_signals: Arc<SpinMutex<PendingSigs>>,
+    pub sig_struct: SyncUnsafeCell<SignalStruct>,
 }
 
-pub struct TaskControlBlock {
+pub struct ProcessControlBlock {
     pub task_status: TaskStatus,
 
     pub parent: Option<Weak<Task>>,
 
     pub children: Vec<Arc<Task>>,
 
-    pub exit_code: i8,
-
-    pub tasks: Vec<Weak<Task>>,
+    pub thread_group: ThreadGroup,
 
     pub current_path: AbsolutePath,
+
+    pub interval_timer: Option<IntervalTimer>,
+
+    pub robust_list: RobustList,
+    // process resource
+    pub rlimit_nofile: RLimit,
+
+    pub exit_code: Option<usize>,
 }
 
-pub struct ThreadControlBlock {
+pub struct ThreadInfo {
     pub trap_context: TrapContext,
 
     pub waker: Option<Waker>,
 
-    pub blocked_sigs: SigMask,
+    pub timeinfo: TimeInfo,
 
-    pub sig_handlers: SigHandlerManager,
+    pub clear_child_tid: Option<usize>,
 
-    pub signal_context: Option<UserContext>, // usercontext
+    pub set_child_tid: Option<usize>,
 
-    pub clear_child_tid: usize,
+    pub thread_exit_code: Option<u32>,
+}
 
-    pub set_child_tid: usize,
+pub struct SignalStruct {
+    pub sigmask: SigMask, // 用于表明被阻塞的信号，任务不处理这些信号
+
+    pub sigactions: SigActions,
+
+    pub signal_context: Option<UserContext>,
+}
+
+impl SignalStruct {
+    pub fn new() -> Self {
+        Self {
+            sigmask: SigMask::empty(),
+            sigactions: SigActions::new(),
+            signal_context: None,
+        }
+    }
 }
 
 impl Task {
@@ -93,16 +121,35 @@ impl Task {
         self.task_id.0
     }
 
+    pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
+        let task = &self.lock().thread_group.group_leader;
+        if task.is_none() {
+            self.clone()
+        } else {
+            task.as_ref().unwrap().upgrade().unwrap()
+        }
+    }
+
+    // pub fn get_pid(self: &Arc<Self>) -> usize {}
+
+    pub fn get_tgid(self: &Arc<Self>) -> usize {
+        self.get_leader().get_taskid()
+    }
+
+    pub fn is_group_leader(&self) -> bool {
+        self.lock().thread_group.is_group_leader()
+    }
+
     pub fn is_zombie(&self) -> bool {
-        self.tcb.lock().is_zombie()
+        self.pcb.lock().is_zombie()
     }
 
     pub fn set_zombie(&self) {
-        self.tcb.lock().task_status = TaskStatus::Zombie;
+        self.pcb.lock().task_status = TaskStatus::Zombie;
     }
 
-    pub fn tcb_map<T>(&self, f: impl FnOnce(&mut TaskControlBlock) -> T) -> T {
-        f(&mut self.tcb.lock())
+    pub fn pcb_map<T>(&self, f: impl FnOnce(&mut ProcessControlBlock) -> T) -> T {
+        f(&mut self.pcb.lock())
     }
 
     /// Terminate this task
@@ -111,67 +158,66 @@ impl Task {
     }
 
     pub fn trap_context(&self) -> &TrapContext {
-        unsafe { &(*self.inner.get()).trap_context }
+        unsafe { &(*self.tcb.get()).trap_context }
     }
 
     pub fn trap_context_mut(&self) -> &mut TrapContext {
-        unsafe { &mut (*self.inner.get()).trap_context }
+        unsafe { &mut (*self.tcb.get()).trap_context }
     }
 
     pub fn sig_context(&self) -> &Option<UserContext> {
-        unsafe { &(*self.inner.get()).signal_context }
+        unsafe { &(*self.sig_struct.get()).signal_context }
     }
 
     pub fn sig_context_mut(&self) -> &mut Option<UserContext> {
-        unsafe { &mut (*self.inner.get()).signal_context }
+        unsafe { &mut (*self.sig_struct.get()).signal_context }
     }
 
     pub fn sig_mask(&self) -> &SigMask {
-        unsafe { &(*self.inner.get()).blocked_sigs }
+        unsafe { &(*self.sig_struct.get()).sigmask }
     }
 
     pub fn sig_mask_mut(&self) -> &mut SigMask {
-        unsafe { &mut (*self.inner.get()).blocked_sigs }
+        unsafe { &mut (*self.sig_struct.get()).sigmask }
     }
 
-    pub fn sig_handler(&self) -> &SigHandlerManager {
-        unsafe { &(*self.inner.get()).sig_handlers }
+    pub fn sig_actions(&self) -> &SigActions {
+        unsafe { &(*self.sig_struct.get()).sigactions }
     }
 
-    pub fn sig_handler_mut(&self) -> &mut SigHandlerManager {
-        unsafe { &mut (*self.inner.get()).sig_handlers }
+    pub fn sig_actions_mut(&self) -> &mut SigActions {
+        unsafe { &mut (*self.sig_struct.get()).sigactions }
     }
 
-    pub fn clear_child_tid(&self, tidptr: usize) {
-        unsafe { (*self.inner.get()).clear_child_tid = tidptr };
+    pub fn set_tid_address(&self, tidptr: usize) {
+        unsafe { (*self.tcb.get()).clear_child_tid = Some(tidptr) };
     }
 
     pub fn waker(&self, waker: Waker) {
-        unsafe { (*self.inner.get()).waker = Some(waker) };
-    }
-
-    /// 查找空闲文件描述符下标
-    ///
-    /// 从文件描述符表中 **由低到高**
-    /// 查找空位，返回向量下标，没有空位则在最后插入一个空位
-
-    pub fn alloc_fd(fd_table: &mut FDTable, fd_limit: usize) -> usize {
-        if let Some(fd) = (0..fd_table.len()).find(|fd| fd_table[*fd].is_none()) {
-            fd
-        } else {
-            if fd_table.len() >= fd_limit {
-                return fd_limit;
-            }
-            fd_table.push(None);
-            fd_table.len() - 1
-        }
+        unsafe { (*self.tcb.get()).waker = Some(waker) };
     }
 
     /// Set the signal context for the current task
     pub fn set_signal_context(&self, signal_context: UserContext) {
         unsafe {
-            (*self.inner.get()).signal_context = Some(signal_context);
+            (*self.sig_struct.get()).signal_context = Some(signal_context);
         }
+    }
+
+    ///
+    pub fn proc_recv_siginfo(&self, siginfo: SigInfo) {
+        self.pcb_map(|proc| {
+            for (_, task) in proc.thread_group.tasks.iter() {
+                if let Some(task) = task.upgrade() {
+                    task.thread_recv_siginfo(siginfo);
+                }
+            }
+        });
+    }
+
+    /// todo:: Add signal waker
+    pub fn thread_recv_siginfo(&self, siginfo: SigInfo) {
+        self.pending_signals.lock().push(siginfo);
     }
 }
 
@@ -187,7 +233,7 @@ impl Drop for Task {
     fn drop(&mut self) {}
 }
 
-impl TaskControlBlock {
+impl ProcessControlBlock {
     fn status(&self) -> TaskStatus {
         self.task_status
     }
@@ -207,7 +253,7 @@ impl TaskControlBlock {
             .iter()
             .enumerate()
             .find(|(_, child)| {
-                child.tcb.lock().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
+                child.pcb.lock().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
             })
             .map(|(index, _)| index);
         res
@@ -216,8 +262,8 @@ impl TaskControlBlock {
 
 impl Task {
     ///
-    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<TaskControlBlock, KernelLockAction> {
-        self.tcb.lock()
+    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessControlBlock, KernelLockAction> {
+        self.pcb.lock()
     }
 
     /// 通过 elf 数据新建一个任务控制块，
@@ -232,65 +278,61 @@ impl Task {
         } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
         let taskid = tid_alloc();
+        let tgid = taskid.0;
         let task = Arc::new(Self {
             task_id: taskid,
-            process: None,
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            tgid,
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
-            fd_table: Arc::new(SpinMutex::new(vec![
-                // 0 -> stdin
-                Some(Arc::new(Stdin)),
-                // 1 -> stdout
-                Some(Arc::new(Stdout)),
-                // 2 -> stderr
-                Some(Arc::new(Stdout)),
-            ])),
-            tcb: Arc::new(SpinMutex::new(TaskControlBlock {
+            fd_table: Arc::new(SpinMutex::new(FdTable::new())),
+            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
                 parent: None,
                 children: Vec::new(),
-                exit_code: 0,
-                tasks: Vec::new(),
+                thread_group: ThreadGroup::new(),
+                exit_code: None,
                 current_path: AbsolutePath::from_str("/"), // cwd
+                interval_timer: None,
+                rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
+                robust_list: RobustList::default(),
             })),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            tcb: SyncUnsafeCell::new(ThreadInfo {
                 trap_context: {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
                 },
-                blocked_sigs: SigMask::empty(),
-                sig_handlers: SigHandlerManager::new(),
                 waker: None,
-                signal_context: None,
-                clear_child_tid: 0,
-                set_child_tid: 0,
+                clear_child_tid: None,
+                set_child_tid: None,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
+            sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
         });
-        task.lock().tasks.push(Arc::downgrade(&task));
+        task.lock().thread_group.add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
         spawn_utask(task);
     }
     // todo:
-    pub async fn init_ustack(
+    pub fn init_ustack(
         &self,
         user_sp: usize,
         args: Vec<String>,
         envs: Vec<String>,
         auxs: &mut Vec<AuxEntry>,
-    ) -> (usize, usize, usize, usize) {
+    ) -> (usize, usize, usize, usize, usize) {
         let mut user_sp = user_sp;
 
         // argv is a vector of each arg's addr
         let mut argv = vec![0; args.len()];
         // envp is a vector of each env's addr
         let mut envp = vec![0; envs.len()];
-
         // Copy each env to the newly allocated stack
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            // self.check_lazy(user_sp.into());
+            self.check_lazy(user_sp.into());
             let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
@@ -298,13 +340,10 @@ impl Task {
                 *((p as usize + envs[i].len()) as *mut u8) = 0;
             }
         }
-
         user_sp -= user_sp % core::mem::size_of::<usize>();
-        // self.check_lazy(user_sp.into());
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
-            self.check_lazy(user_sp.into()).await;
             let p = user_sp as *mut u8;
             unsafe {
                 argv[i] = user_sp;
@@ -374,8 +413,7 @@ impl Task {
         unsafe {
             *(user_sp as *mut usize) = args.len();
         }
-        let argc = args.len();
-        (argc, argv_base, envp_base, auxv_base)
+        (user_sp, args.len(), argv_base, envp_base, auxv_base)
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
@@ -388,42 +426,53 @@ impl Task {
             mut auxs,
         } = MemorySet::load_elf(elf_file).await;
         terminate_all_tasks_except_process();
-        memory_set.activate();
+        memory_set.change_pagetable();
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
-        let (argc, argv_base, envp_base, auxv_base) =
-            self.init_ustack(user_sp, args, envs, &mut auxs).await;
-        debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+        let (user_sp, argc, argv_base, envp_base, _auxv_base) =
+            self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
-        self.trap_context_mut().change_user_context(
+        // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
+        debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+        // trap_cx.set_a0(argc);
+        // trap_cx.set_a1(argv_base);
+        // trap_cx.set_a2(envp_base);
+        // trap_cx.set_a3(auxv_base);
+        // *self.trap_context_mut() = trap_cx;
+        self.trap_context_mut().update_user_context(
             entry_point,
             user_sp,
             argc,
             argv_base,
             envp_base,
-            auxv_base,
         );
         debug!(
-            "a0(argc) {:#x}, a1(argv) {:#x}, a2(envp) {:#x} a3(auxv) {:#x}",
-            argc, argv_base, envp_base, auxv_base
+            "a0(argc) {:#x}, a1(argv) {:#x}, a2(envp) {:#x} ",
+            argc, argv_base, envp_base
         );
     }
 
     /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
-    pub fn process_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
-        let mut parent_tcb = self.lock();
+    pub fn process_fork(
+        self: &Arc<Task>,
+        stack: Option<usize>,
+        flags: CloneFlags,
+        ctid: Option<usize>,
+    ) -> Arc<Task> {
+        let mut parent_pcb = self.lock();
 
         let mut trap_context = *self.trap_context_mut();
+        let memory_set;
         // 拷贝用户地址空间
-        let memory_set = if flags.contains(CloneFlags::VM) {
-            self.memory_set.clone()
+        if flags.contains(CloneFlags::VM) {
+            memory_set = self.memory_set.clone();
         } else {
-            Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+            memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
-            )))
-        };
-        unsafe { core::arch::asm!("sfence.vma") }
+            )));
+            unsafe { core::arch::asm!("sfence.vma") }
+        }
         let taskid = tid_alloc();
         info!(
             "[fork]: process fork pid {}, parent process pid {}",
@@ -434,11 +483,11 @@ impl Task {
         }
 
         // copy fd table
-        let fd_table = if flags.contains(CloneFlags::FILES) {
-            self.fd_table.clone()
+        let table = if flags.contains(CloneFlags::FILES) {
+            self.fd_table.lock().table.clone()
         } else {
             let mut new_fd_table = Vec::new();
-            let pfd_table_ref = self.fd_table.lock();
+            let pfd_table_ref = &self.fd_table.lock().table;
             for fd in pfd_table_ref.iter() {
                 if let Some(file) = fd {
                     new_fd_table.push(Some(file.clone()));
@@ -446,51 +495,54 @@ impl Task {
                     new_fd_table.push(None);
                 }
             }
-            Arc::new(SpinMutex::new(new_fd_table))
+            new_fd_table
         };
-
-        let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {
-            (0, 0)
-        } else {
-            (0, 0)
+        let fd_table = FdTable {
+            table,
+            rlimit: self.fd_table.lock().rlimit.clone(),
         };
+        let tgid = taskid.0;
         let child_task = Arc::new(Self {
             task_id: taskid,
-            process: None,
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            tgid,
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
-            fd_table,
-            tcb: Arc::new(SpinMutex::new(TaskControlBlock {
+            fd_table: Arc::new(SpinMutex::new(fd_table)),
+            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
                 task_status: TaskStatus::Ready,
-                tasks: Vec::new(),
+                thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
-                exit_code: 0,
-                current_path: parent_tcb.current_path.clone(),
+                exit_code: Some(0),
+                current_path: parent_pcb.current_path.clone(),
+                interval_timer: None,
+                rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
+                robust_list: RobustList::default(),
             })),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            tcb: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
-                sig_handlers: SigHandlerManager::new(),
-                blocked_sigs: SigMask::empty(),
                 waker: None,
-                signal_context: None,
-                clear_child_tid,
-                set_child_tid,
+                clear_child_tid: ctid,
+                set_child_tid: None,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
+            sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
         });
         // 把新生成的进程加入到子进程向量中
-        child_task
-            .tcb
-            .lock()
-            .tasks
-            .push(Arc::downgrade(&child_task.clone()));
+        child_task.lock().thread_group.add(child_task.clone());
 
-        parent_tcb.children.push(child_task.clone());
-        info!("fork: child cwd {}", parent_tcb.current_path.to_string());
+        parent_pcb.children.push(child_task.clone());
+        info!("fork: child cwd {}", parent_pcb.current_path.to_string());
         child_task
     }
 
-    pub fn thread_fork(self: &Arc<Task>, stack: Option<usize>, flags: CloneFlags) -> Arc<Task> {
+    pub fn thread_fork(
+        self: &Arc<Task>,
+        stack: Option<usize>,
+        flags: CloneFlags,
+        ctid: Option<usize>,
+    ) -> Arc<Task> {
         let mut trap_context = *self.trap_context_mut();
 
         // 拷贝用户地址空间
@@ -508,39 +560,30 @@ impl Task {
             taskid.0, self.task_id.0
         );
         if let Some(stack) = stack {
-            trap_context.set_a0(stack);
+            trap_context.set_sp(stack);
         }
 
-        let (clear_child_tid, set_child_tid) = if flags.contains(CloneFlags::CHILD_CLEARTID) {
-            (0, 0)
-        } else {
-            (0, 0)
-        };
         let child_task = Arc::new(Self {
             task_id: taskid,
-            process: Some(Arc::downgrade(self)),
-            signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            tgid: self.task_id.0,
+            pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: self.fd_table.clone(),
-            tcb: self.tcb.clone(),
-            inner: SyncUnsafeCell::new(ThreadControlBlock {
+            pcb: self.pcb.clone(),
+            tcb: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
-                sig_handlers: SigHandlerManager::new(),
-                blocked_sigs: SigMask::empty(),
                 waker: None,
-                signal_context: None,
-                clear_child_tid,
-                set_child_tid,
+                clear_child_tid: ctid,
+                set_child_tid: None,
+                thread_exit_code: None,
+                timeinfo: TimeInfo::new(),
             }),
+            sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
         });
 
         let child_clone = child_task.clone();
 
-        child_task
-            .tcb
-            .lock()
-            .tasks
-            .push(Arc::downgrade(&child_clone));
+        child_task.lock().thread_group.add_leader(child_clone);
 
         debug!("fork: child cwd {}", self.lock().current_path.to_string());
         child_task
@@ -552,7 +595,7 @@ impl Task {
     /// Used for:
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
-    pub async fn check_lazy(&self, va: VirtAddr) -> isize {
+    pub async fn check_lazy_async(&self, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -577,7 +620,7 @@ impl Task {
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            info!("[check_lazy] lazy_alloc_stack");
+            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
             info!("[check_lazy] lazy_alloc_heap");
@@ -586,6 +629,48 @@ impl Task {
             info!("[check_lazy] lazy_alloc_mmap");
             memory_set.lazy_mmap(vpn).await;
             0
+        } else {
+            warn!("[check_lazy] {:x?}", va);
+            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
+            -2
+        }
+    }
+
+    pub fn check_lazy(&self, va: VirtAddr) -> isize {
+        let mut memory_set = self.memory_set.lock();
+
+        let mmap_start = memory_set.mmap_manager.mmap_start;
+        let mmap_end = memory_set.mmap_manager.mmap_top;
+        let heap_start = VirtAddr::from(memory_set.brk_start);
+        let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        let stack_end = VirtAddr::from(memory_set.user_stack_end);
+        // fork
+        let vpn: VirtPageNum = va.floor();
+        let pte = memory_set.translate(vpn);
+        if pte.is_some() && pte.unwrap().is_cow() {
+            let former_ppn = pte.unwrap().ppn();
+            return memory_set.cow_alloc(vpn, former_ppn);
+        } else {
+            if let Some(pte1) = pte {
+                if pte1.is_valid() {
+                    info!("[check_lazy] pte is valid");
+                    return -4;
+                }
+            }
+        }
+        // lazy map / lazy alloc heap / lazy alloc stack
+        if va >= stack_start && va <= stack_end {
+            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            memory_set.lazy_alloc_stack(va.floor())
+        } else if va >= heap_start && va <= heap_end {
+            info!("[check_lazy] lazy_alloc_heap");
+            memory_set.lazy_alloc_heap(va.floor())
         } else {
             warn!("[check_lazy] {:x?}", va);
             warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
@@ -610,7 +695,7 @@ impl Task {
         if addr % PAGE_SIZE != 0 {
             panic!("mmap: addr not aligned");
         }
-        let fd_table: Vec<Option<Arc<dyn File>>> = self.fd_table.lock().clone();
+        let fd_table: Vec<Option<Arc<dyn File>>> = self.fd_table.lock().table.clone();
         let mut memory_set = self.memory_set.lock();
         let mut start_va = VirtAddr::from(0);
 

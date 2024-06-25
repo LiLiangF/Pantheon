@@ -14,13 +14,16 @@ use crate::{
     trap::{handler::user_trap_handler, trap_return},
 };
 
+
 pub async fn user_loop(task: Arc<Task>) {
     info!("into user_loop");
     task.waker(async_utlis::take_waker().await);
     loop {
         let trap_context = task.trap_context_mut();
         trap_return(trap_context);
-        info!("[user_loop] into user_trap_handler");
+        if task.is_zombie() {
+            break;
+        }
         user_trap_handler().await;
         if task.is_zombie() {
             break;
@@ -90,10 +93,12 @@ impl<F: Future<Output = ()> + Send + 'static> Future for KernelTaskFuture<F> {
 
 pub fn spawn_utask(task: Arc<Task>) {
     let future = UserTaskFuture::new(task.clone(), user_loop(task));
+    info!("spawn_utask");
     executor::spawn(future);
 }
 
 pub fn spawn_ktask<F: Future<Output = ()> + Send + 'static>(ktask: F) {
     let future = KernelTaskFuture::new(ktask);
+    info!("spawn_ktask");
     executor::spawn(future);
 }

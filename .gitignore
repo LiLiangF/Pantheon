@@ -5,6 +5,12 @@
 target/
 .vscode/
 scripts/
+*.img
+knet1/
+knet_package/
+knet_server/
 # *.img
-debug/
-testsuits/
+# debug/
+# testsuits/
+Cargo.lock
+kernel-qemu

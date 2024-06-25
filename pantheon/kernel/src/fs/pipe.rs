@@ -6,10 +6,9 @@ use alloc::{
 
 use nix::Kstat;
 use spin::Mutex;
+use task::ops::yield_now;
 use utlis::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
-
-use crate::task::ops::yield_now;
 
 pub struct Pipe {
     readable: bool,
@@ -131,7 +130,7 @@ impl File for Pipe {
     fn readable(&self) -> bool {
         self.readable
     }
-    fn writeable(&self) -> bool {
+    fn writable(&self) -> bool {
         self.writable
     }
     fn available(&self) -> Result<(), Errno> {
@@ -180,7 +179,7 @@ impl File for Pipe {
 
     fn write<'a>(&'a self, len: usize, buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
-            assert_eq!(self.writeable(), true);
+            assert_eq!(self.writable(), true);
             let mut buf_iter = buf.into_iter();
             let need_write = buf.len();
             let mut write_size = 0usize;

@@ -1,6 +1,7 @@
 //! 内核 fs
 pub mod blk;
 pub mod fat32;
+pub mod fdtable;
 pub mod mount;
 pub mod page;
 pub mod page_cache;
@@ -9,7 +10,6 @@ pub mod stdio;
 use alloc::string::{String, ToString};
 
 use kpath::AbsolutePath;
-use ksync::mutex::Mutex;
 use log::info;
 use nix::{CreateMode, OpenFlags};
 
@@ -105,6 +105,13 @@ pub fn init() {
 
     open("/dev/tty".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
     open("/lat_sig".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
+    // unsafe
+    open(
+        "/ls".into(),
+        OpenFlags::O_RDONLY | OpenFlags::O_CREATE,
+        CreateMode::empty(),
+    )
+    .unwrap();
     println!("======== Pantheon OS Load Files ========");
     list_apps(AbsolutePath::from_string("/".to_string()));
     println!("========================================");

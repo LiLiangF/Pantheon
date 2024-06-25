@@ -4,6 +4,7 @@ compile := cargo build --release
 BUILD_CRATES := \
 	initproc \
 	shell \
+	step1 \
 
 
 build:

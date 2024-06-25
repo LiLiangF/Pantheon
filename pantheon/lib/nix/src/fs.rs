@@ -104,10 +104,11 @@ impl Dirent {
             d_name: [0; NAME_LIMIT],
         }
     }
-    pub fn init(&mut self, name: &str, offset: isize, first_clu: usize) {
+    pub fn init(&mut self, name: &str, offset: isize, first_clu: usize, attr: u8) {
         self.d_ino = first_clu;
         self.d_off = offset;
         self.fill_name(name);
+        self.d_type = attr;
     }
     fn fill_name(&mut self, name: &str) {
         let len = name.len().min(NAME_LIMIT);
@@ -177,6 +178,8 @@ impl OpenFlags {
 }
 
 use alloc::vec::Vec;
+
+use crate::TimeVal;
 
 pub struct FdSet {
     fd_list: [u64; 16],
@@ -311,41 +314,41 @@ bitflags! {
 
 #[derive(Debug, Clone, Copy)]
 pub struct InodeTime {
-    pub create_time: u64,
-    pub access_time: u64,
-    pub modify_time: u64,
+    pub create_time: TimeVal,
+    pub access_time: TimeVal,
+    pub modify_time: TimeVal,
 }
 #[allow(unused)]
 impl InodeTime {
     pub fn empty() -> Self {
         Self {
-            access_time: 0,
-            modify_time: 0,
-            create_time: 0,
+            access_time: TimeVal::new(),
+            modify_time: TimeVal::new(),
+            create_time: TimeVal::new(),
         }
     }
     /// Set the inode time's create time.
-    pub fn set_create_time(&mut self, create_time: u64) {
+    pub fn set_create_time(&mut self, create_time: TimeVal) {
         self.create_time = create_time;
     }
     /// Get a reference to the inode time's create time.
-    pub fn create_time(&self) -> &u64 {
+    pub fn create_time(&self) -> &TimeVal {
         &self.create_time
     }
     /// Set the inode time's access time.
-    pub fn set_access_time(&mut self, access_time: u64) {
+    pub fn set_access_time(&mut self, access_time: TimeVal) {
         self.access_time = access_time;
     }
     /// Get a reference to the inode time's access time.
-    pub fn access_time(&self) -> &u64 {
+    pub fn access_time(&self) -> &TimeVal {
         &self.access_time
     }
     /// Set the inode time's modify time.
-    pub fn set_modify_time(&mut self, modify_time: u64) {
+    pub fn set_modify_time(&mut self, modify_time: TimeVal) {
         self.modify_time = modify_time;
     }
     /// Get a reference to the inode time's modify time.
-    pub fn modify_time(&self) -> &u64 {
+    pub fn modify_time(&self) -> &TimeVal {
         &self.modify_time
     }
 }
@@ -434,3 +437,20 @@ impl Kstat {
         unsafe { core::slice::from_raw_parts(self as *const _ as usize as *const u8, size) }
     }
 }
+
+pub const RLIMIT_CPU: u32 = 0; // CPU 使用时间的最大量
+pub const RLIMIT_FSIZE: u32 = 1; // 可以创建的文件的最大大小
+pub const RLIMIT_DATA: u32 = 2; // 程序的数据段的最大字节长度
+pub const RLIMIT_STACK: u32 = 3; // 栈的最大字节长度
+pub const RLIMIT_CORE: u32 = 4; // 核心文件的最大字节长度
+pub const RLIMIT_RSS: u32 = 5; // 最大驻留集大小
+pub const RLIMIT_NPROC: u32 = 6; // 用户可以拥有的最大进程数
+pub const RLIMIT_NOFILE: u32 = 7; // 用户可以打开的最大文件数
+pub const RLIMIT_MEMLOCK: u32 = 8; // 用户可以锁定的最大内存量
+pub const RLIMIT_AS: u32 = 9; // 进程的最大地址空间字节长度
+pub const RLIMIT_LOCKS: u32 = 10; // 用户可以拥有的最大文件锁数
+pub const RLIMIT_SIGPENDING: u32 = 11; // 用户可以排队的最大信号数
+pub const RLIMIT_MSGQUEUE: u32 = 12; // 用户可以为 POSIX 消息队列分配的最大字节长度
+pub const RLIMIT_NICE: u32 = 13; // 用户可以设置的最大 nice 值
+pub const RLIMIT_RTPRIO: u32 = 14; // 用户可以设置的最大实时优先级
+pub const RLIMIT_RTTIME: u32 = 15; // 用户可以消耗的最大实时 CPU 时间

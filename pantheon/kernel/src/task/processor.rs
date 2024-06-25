@@ -11,7 +11,7 @@ use log::{debug, info};
 use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 
-use super::task::{Task, TaskControlBlock};
+use super::task::Task;
 use crate::kmm::refresh_tlb;
 
 pub struct Processor {
@@ -68,20 +68,18 @@ impl Processor {
         if is_interrupt_enable() {
             interrupt_disable();
         }
-        // interrupt_disable();
         // EnvContext::env_change(env, &self.env);
-        // todo 不刷新页表如果这个任务属于同一个user
+        // 不刷新页表如果这个任务属于同一个user
         // if self.is_idle() || task.process != self.task.as_ref().unwrap().get_taskid()
         // {     unsafe {
         //         (*task.lock().memory_set.page_table.get()).activate();
         //     }
         // }
         self.push_task(Arc::clone(task));
-        unsafe {
-            (*task.memory_set.lock().page_table.get()).activate();
-        }
         // core::mem::swap(self.env_mut(), env);
-        // interrupt_enable();
+
+        task.memory_set.lock().change_pagetable();
+        info!("[push_utask] push user task");
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
@@ -89,17 +87,15 @@ impl Processor {
             interrupt_disable();
         }
         // EnvContext::env_change(env, &self.env);
-        refresh_tlb();
-        core::mem::swap(self.env_mut(), env);
+        // refresh_tlb();
+        // core::mem::swap(self.env_mut(), env);
         self.pop_task();
+        info!("[pop_utask] pop user task");
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        if is_interrupt_enable() {
-            interrupt_disable();
-        }
         info!("switch_ktask");
-        // EnvContext::env_change(env, &self.env);
+        EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
     }
 }
@@ -142,9 +138,9 @@ pub fn take_current_trap_cx() -> &'static mut TrapContext {
     get_current_processor().current_task().trap_context_mut()
 }
 
-pub fn take_local_env() -> &'static mut EnvContext {
-    get_current_processor().env_mut()
-}
+// pub fn take_local_env() -> &'static mut EnvContext {
+//     get_current_processor().env_mut()
+// }
 /// 从全局变量 `PROCESSOR` 中取出当前正在执行任务的用户地址空间 token
 pub fn current_user_token() -> usize {
     let task = take_current_task();

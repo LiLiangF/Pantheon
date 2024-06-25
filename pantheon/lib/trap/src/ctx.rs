@@ -29,8 +29,6 @@
 // 用于函数调用，传递参数和返回值 X18 ~ X27	           s2 ~ s11
 // 用于函数调用 ，被调用函数需要保存的数据
 
-use core::arch::asm;
-
 use arch::regs::get_tp;
 use log::info;
 use riscv::register::sstatus::{self, Sstatus, SPP};
@@ -101,21 +99,21 @@ impl TrapContext {
         cx
     }
 
-    pub fn change_user_context(
+    pub fn update_user_context(
         &mut self,
         entry: usize,
         sp: usize,
         argc: usize,
         argv: usize,
         envp: usize,
-        auxv: usize,
+        // auxv: usize,
     ) {
         self.sepc = entry;
         self.set_sp(sp);
         self.set_a0(argc);
         self.set_a1(argv);
         self.set_a2(envp);
-        self.set_a3(auxv);
+        // self.set_a3(auxv);
     }
 
     /// 通用寄存器 `x0`

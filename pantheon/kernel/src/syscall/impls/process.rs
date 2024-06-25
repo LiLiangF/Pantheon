@@ -1,11 +1,16 @@
 //! 进程相关系统调用
 
-use alloc::{string::String, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec::Vec,
+};
 
 use bitflags::bitflags;
 use klog::sbi::shutdown;
+use kmem::address::VirtAddr;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
+use task::ops::yield_now;
 use utlis::errno::{Errno, Result};
 
 use crate::{
@@ -13,15 +18,15 @@ use crate::{
     kmm::translated_str,
     return_errno,
     task::{
+        exit::terminate_all_tasks,
         manager::TASK_MANAGER,
-        ops::yield_now,
         processor::{take_current_task, take_current_trap_cx},
         schedule::spawn_utask,
     },
 };
 
 // #define SYS_clone 220
-pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid: usize) -> Result {
+pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
     info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
@@ -29,10 +34,16 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
         0 => None,
         _ => Some(stack as usize),
     };
-    let new_task = match flags.contains(CloneFlags::THREAD) {
-        true => current_task.thread_fork(stack, flags),
-        false => current_task.process_fork(stack, flags),
+    let ctid = if flags.contains(CloneFlags::CHILD_CLEARTID) {
+        Some(ctid)
+    } else {
+        None
     };
+    let new_task = match flags.contains(CloneFlags::THREAD) {
+        true => current_task.thread_fork(stack, flags, ctid),
+        false => current_task.process_fork(stack, flags, ctid),
+    };
+
     TASK_MANAGER.add(&new_task);
     let task_id = new_task.get_taskid();
     info!("[sys_do_fork],fork a new task {:x}", task_id);
@@ -41,8 +52,23 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, _ctid:
     Ok(task_id as isize)
 }
 
-// #define SYS_execve 221
-pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
+/// #define SYS_execve 221
+///
+/// 功能：执行一个指定的程序；
+///
+/// 输入：
+///
+/// - path: 待执行程序路径名称，
+/// - argv: 程序的参数，
+/// - envp: 环境变量的数组指针
+///
+/// 返回值：成功不返回，失败返回-1；
+///
+/// ```c
+/// const char *path, char *const argv[], char *const envp[];
+/// int ret = syscall(SYS_execve, path, argv, envp);
+/// ```
+pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     let path = path as *const u8;
     let mut argv = argv as *const usize;
     let mut envp = envp as *const usize;
@@ -50,42 +76,58 @@ pub async fn sys_exec(path: usize, mut argv: usize, mut envp: usize) -> Result {
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path as usize, argv as usize, envp as usize
     );
+    let mut path = translated_str(path);
+
+    let mut args_vec: Vec<String> = Vec::new();
+    let mut envs_vec: Vec<String> = Vec::new();
+    if path.ends_with(".sh") {
+        // if path.contains("iozone") {
+        //     #[cfg(feature = "multi-harts")]
+        //     wake_other_harts_hsm();
+        // }
+        path = "busybox".to_string();
+        args_vec.push("sh".to_string());
+    } else if path.ends_with("sleep") || path.ends_with("ls") {
+        path = "/busybox".to_string();
+        args_vec.push("busybox".to_string());
+    }
     let task = take_current_task();
     let inner = task.lock();
-    let mut args_vec: Vec<String> = Vec::new();
+
     if argv as usize != 0 {
         loop {
             if unsafe { *argv == 0 } {
                 break;
             }
             args_vec.push(translated_str(unsafe { (*argv) as *const u8 }));
-            debug!("exec get an arg {}", args_vec[args_vec.len() - 1]);
+            info!("exec get an arg {}", args_vec[args_vec.len() - 1]);
             unsafe {
                 argv = argv.add(1);
             }
         }
     }
-    let mut envs_vec: Vec<String> = Vec::new();
     if envp as usize != 0 {
         loop {
             if unsafe { *envp == 0 } {
                 break;
             }
             envs_vec.push(translated_str(unsafe { (*envp) as *const u8 }));
-            debug!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
+            info!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
             unsafe {
                 envp = envp.add(1);
             }
         }
     }
-    let path = translated_str(path);
+    envs_vec.push("PATH=/".to_string());
+    envs_vec.push("LD_LIBRARY_PATH=/".to_string());
+
     let new_path = inner.current_path.clone().cd(path);
-    let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty());
-    if app_inode.clone().unwrap().file_size() < 64 {
+    let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+    if app_inode.file_size() < 64 {
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);
-    task.exec(app_inode.unwrap(), args_vec, envs_vec).await;
+    task.exec(app_inode, args_vec, envs_vec).await;
     Ok(0 as isize)
 }
 
@@ -118,7 +160,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
     info!("[sys_wait] begin");
     let process = take_current_task();
     loop {
-        if let Some((found_pid, exit_code)) = process.tcb_map(|proc| {
+        if let Some((found_pid, exit_code)) = process.pcb_map(|proc| {
             // find a child process
             if !proc
                 .children
@@ -135,6 +177,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
+                // shutdown();
                 return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
             }
             let idx = proc.check_child(pid);
@@ -147,7 +190,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 // // confirm that child will be deallocated after removing from children list
                 let found_pid = child.get_taskid();
                 // get child's exit code
-                let exit_code = child.lock().exit_code;
+                let exit_code = child.lock().exit_code.unwrap();
                 info!(
                     "[sys_waitpid]: found pid {} exit code {:?}",
                     found_pid, exit_code
@@ -160,7 +203,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         })? {
             if exit_status_addr != 0 {
                 let task = take_current_task();
-                task.check_lazy(exit_status_addr.into()).await;
+                task.check_lazy(exit_status_addr.into());
                 info!(
                     "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
                     exit_status_addr
@@ -191,8 +234,8 @@ pub fn sys_exit(exit_code: i8) -> Result {
     );
     let task = take_current_task();
     task.terminate();
-    if task.process.is_none() {
-        task.lock().exit_code = exit_code;
+    if task.is_group_leader() {
+        task.lock().exit_code = Some(exit_code as usize);
     }
     // terminate_given_task(tid, exit_code);
     Ok(0)
@@ -218,7 +261,7 @@ pub fn sys_getppid() -> Result {
 
 // #define SYS_getpid 172
 pub fn sys_getpid() -> Result {
-    Ok(take_current_task().get_taskid() as isize)
+    Ok(take_current_task().get_tgid() as isize)
 }
 
 pub async fn sys_sched_yield() -> Result {
@@ -227,8 +270,96 @@ pub async fn sys_sched_yield() -> Result {
 }
 
 // #define set_tid_address 96
-pub fn sys_set_tid_address(tidptr: *mut usize) -> Result {
+pub fn sys_set_tid_address(tidptr: usize) -> Result {
     let task = take_current_task();
-    task.clear_child_tid(tidptr as usize);
+    info!("[sys_set_tid_address] tid_ptr: {:#x}", tidptr);
+    task.set_tid_address(tidptr);
     Ok(task.get_taskid() as isize)
+}
+
+// setpgid 154
+pub fn sys_setpgid(pid: usize, pgid: usize) -> Result {
+    if (pgid as isize) < 0 {
+        return Err(Errno::EINVAL);
+    }
+    info!("set pgid, pid {}, pgid {}", pid, pgid);
+    Ok(0)
+}
+
+// getpgid 155
+// todo add process_group
+pub fn sys_getpgid(pid: usize) -> Result {
+    // if pid == 0 {
+    //     let task = take_current_task();
+    //     let pgid = task.get_leader_id();
+    //     info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
+    //     Ok(pgid as isize)
+    // } else {
+    //     let task = TASK_MANAGER.get(pid);
+    //     if !task.is_none() {
+    //         let pgid = task.unwrap().get_leader_id();
+    //         info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
+    //         Ok(pgid as isize)
+    //     } else {
+    //         Err(Errno::ESRCH)
+    //     }
+    // }
+    Ok(0)
+}
+
+// getuid 174
+pub fn sys_getuid() -> Result {
+    info!("[sys_getuid]: 0");
+    Ok(0)
+}
+
+// geteuid 175
+pub fn sys_geteuid() -> Result {
+    info!("[sys_getuid]: 0");
+    Ok(0)
+}
+
+// get_robust_list 100
+pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize) -> Result {
+    warn!("[sys_get_robust_list]");
+    // let task = if pid == 0 {
+    //     current_task().unwrap()
+    // } else {
+    //     match pid2task(pid) {
+    //         Some(tsk) => tsk,
+    //         None => return_errno!(Errno::ESRCH, "no such pid:{:?}", pid),
+    //     }
+    // };
+    // let token = current_user_token();
+    // let inner = task.inner_ref();
+    // let robust_list = &inner.robust_list;
+    // copyout(token, head_ptr, &robust_list.head);
+    // copyout(token, len_ptr, &robust_list.len);
+    // drop(inner);
+    Ok(0)
+}
+
+pub fn sys_gettid() -> Result {
+    let tid = take_current_task().get_taskid();
+    Ok(tid as isize)
+}
+
+pub fn sys_exit_group(exit_code: i32) -> Result {
+    let task = take_current_task();
+    terminate_all_tasks();
+    Ok(0)
+}
+
+// clock_gettime 113
+pub fn sys_clock_gettime(_clk_id: usize, ts: *mut u64) -> Result {
+    // if ts as usize == 0 {
+    //     return Ok(0);
+    // }
+    // let token = current_user_token();
+    // let ticks = get_time();
+    // let sec = (ticks / CLOCK_FREQ) as u64;
+    // let nsec = ((ticks % CLOCK_FREQ) * (NSEC_PER_SEC / CLOCK_FREQ)) as u64;
+    // *translated_mut(token, ts) = sec;
+    // *translated_mut(token, unsafe { ts.add(1) }) = nsec;
+    Ok(0)
 }

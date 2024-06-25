@@ -1,0 +1,182 @@
+use config::INIT_PROCESS;
+use log::info;
+use nix::{
+    KSigAction, MaskFlags, OtherInfo, SAFlags, SigAction, SigCode, SigInfo, SigMask, SigSet,
+    SigactionType, Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
+};
+use utlis::errno::{Errno, Result};
+
+use crate::{
+    kmm::translated_ref,
+    return_errno,
+    task::{
+        manager::{TaskManager, TASK_MANAGER},
+        processor::{current_user_token, take_current_task},
+    },
+};
+
+// sigaction 134
+pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigAction) -> Result {
+    info!(
+        "[sys_sigaction]: signum {}, new act ptr {:#x}, old act ptr {:#x}, act size {}",
+        signum,
+        act as usize,
+        oldact as usize,
+        core::mem::size_of::<SigAction>()
+    );
+    let task = take_current_task();
+    let signum = signum as i32;
+
+    // signum 超出范围, 返回错误
+    if signum > MAX_SIGNUM as i32
+        || signum == Signal::SIGKILL as i32
+        || signum == Signal::SIGSTOP as i32
+    {
+        info!("[Kernel] syscall/impl/process: sys_sigaction(signum: {}, sigaction = {:#x?}, old_sigaction = {:#x?} ) = {}", signum, act, oldact, Errno::EINVAL);
+        return Err(Errno::EINVAL);
+    }
+
+    // 当 sigaction 存在时,  在 pcb 中注册给定的 signaction
+    if act as usize != 0 {
+        let mut sigaction = unsafe { *act };
+        let old_action = task.sig_actions_mut().get(signum as usize).unwrap();
+        if oldact as usize != 0 {
+            unsafe {
+                match old_action.sa_type {
+                    SigactionType::Customized { handler } => {
+                        oldact.copy_from(&old_action.sig_action as *const SigAction, 1);
+                    }
+                    _ => {
+                        let mut action = old_action.sig_action;
+                        action.sa_handler = SIG_DFL;
+                        oldact.copy_from(&action as *const SigAction, 1);
+                    }
+                }
+                info!("[sys_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}", signum, (*oldact).sa_handler as *const usize as usize, (*oldact).sa_mask, (*oldact).sa_flags);
+            }
+        }
+        // 在 pcb 中注册给定的 signaction
+        // let mut sa = SigAction::new();
+        // copyin(token, &mut sa, act);
+        // kill 和 stop 信号不能被屏蔽
+        // sa.sa_mask.sub(Signal::SIGKILL as u32);
+        // sa.sa_mask.sub(Signal::SIGSTOP as u32);
+        // sa.sa_mask.sub(Signal::SIGILL as u32);
+        // sa.sa_mask.sub(Signal::SIGSEGV as u32);
+        let new_sigaction = match sigaction.sa_handler {
+            SIG_DFL => KSigAction::new(Signal::from(signum as i32)),
+            SIG_IGN => {
+                let actype = SigactionType::Ignore;
+                sigaction.sa_handler = SIG_DFL;
+                KSigAction {
+                    sa_type: actype,
+                    sig_action: sigaction,
+                }
+            }
+            handler => {
+                let actype = SigactionType::Customized { handler };
+                KSigAction {
+                    sa_type: actype,
+                    sig_action: sigaction,
+                }
+            }
+        };
+        info!(
+            "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?}, sa_flags: {:#x}, sa_restorer: {:#x}",
+            signum, new_sigaction.sig_action.sa_handler as *const usize as usize, new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags, new_sigaction.sig_action.sa_restorer,
+        );
+        task.sig_actions_mut()
+            .set_sigaction(signum as usize, new_sigaction);
+    }
+
+    Ok(0)
+}
+
+// sigprocmask 135
+pub fn sys_sigprocmask(
+    how: usize,
+    set: *const usize,
+    old_set: *mut SigSet,
+    sigsetsize: usize,
+) -> Result {
+    let task = take_current_task();
+    // let token = current_user_token();
+    // let old_mask = task.sig_mask_mut();
+
+    if old_set as usize != 0 {
+        unsafe {
+            *old_set = *task.sig_mask_mut();
+        }
+    }
+
+    if set as usize != 0 {
+        let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
+
+        // new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
+        // new_set.sub(Signal::SIGSTOP as u32);
+        // new_set.sub(Signal::SIGILL as u32);
+        // new_set.sub(Signal::SIGSEGV as u32);
+
+        let how = MaskFlags::from_how(how);
+        match how {
+            MaskFlags::SIG_BLOCK => *task.sig_mask_mut() |= new_set,
+            MaskFlags::SIG_UNBLOCK => *task.sig_mask_mut() &= !new_set,
+            MaskFlags::SIG_SETMASK => *task.sig_mask_mut() = new_set,
+            _ => panic!("ENOSYS"),
+        }
+        // task_inner.sigmask = old_mask;
+    }
+
+    info!(
+        "[Kernel] syscall/impls/process: sys_sigprocmask(how: {}, set: {:#x?},old_set: {:#x?}) = 0",
+        how, set, old_set
+    );
+    Ok(0)
+}
+
+/// kill 129
+/// if pid = 0 add process group and send signal to every process in group
+
+pub fn sys_kill(pid: isize, signal: u32) -> Result {
+    info!("[sys_kill] send signal {} to proc {}", signal, pid);
+    if signal == 0 {
+        return Ok(0);
+    }
+    // let signal = 1 << (signal - 1);
+    match pid {
+        0 => {
+            let pid = take_current_task().get_taskid();
+            if let Some(task) = TASK_MANAGER.get(pid) {
+                if task.is_group_leader() {
+                    let siginfo = SigInfo {
+                        si_signo: signal as i32,
+                        si_code: SigCode::User,
+                        si_errno: 0,
+                        otherinfo: OtherInfo::Extend {
+                            si_pid: pid as u32,
+                            si_status: None,
+                            si_utime: None,
+                            si_stime: None,
+                        },
+                    };
+                    task.proc_recv_siginfo(siginfo);
+                }
+            } else {
+                return_errno!(Errno::ESRCH, "could not find task with pid:{}", pid);
+            }
+        }
+        -1 => {
+            TASK_MANAGER.for_each(|t| {
+                if t.get_tgid() == INIT_PROCESS {
+                    return Ok(());
+                }
+                if t.is_group_leader() && signal != 0 {}
+                Ok(())
+            })?;
+        }
+        _ if pid > 0 => {}
+        _ if pid < -1 => {}
+        _ => {}
+    }
+    Ok(0)
+}

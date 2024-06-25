@@ -1,19 +1,24 @@
-use initproc::get_app_shell_data;
+use initproc::{get_busybox_data, get_preliminary_data, get_shell_data};
 use log::info;
 
-use self::task::{Task, TaskControlBlock};
-use crate::task::initproc::get_app_data;
+use self::task::Task;
 pub mod exit;
 pub mod initproc;
 pub mod manager;
-pub mod ops;
 pub mod processor;
 pub mod schedule;
 pub mod task;
+pub mod thread_group;
+pub mod time;
 
 /// 将初始进程 `initproc` 加入任务管理器
 pub async fn add_initproc() {
     info!("begin add initproc");
-    let data = get_app_shell_data().await.unwrap();
+    #[cfg(feature = "busybox")]
+    let data = get_busybox_data().await.unwrap();
+    #[cfg(feature = "customized-sh")]
+    let data = get_shell_data().await.unwrap();
+    #[cfg(feature = "preliminary")]
+    let data = get_preliminary_data().await.unwrap();
     Task::new(data).await;
 }

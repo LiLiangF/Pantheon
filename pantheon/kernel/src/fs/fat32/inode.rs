@@ -1,7 +1,7 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::panic;
+use core::{intrinsics::mir::Return, panic};
 
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
@@ -16,7 +16,10 @@ use vfs::{
     File, FileRet,
 };
 
-use crate::fs::{fat32::file::Fat32File, page_cache::PageCache, CreateMode, OpenFlags};
+use crate::{
+    fs::{fat32::file::Fat32File, page_cache::PageCache, CreateMode, OpenFlags},
+    return_errno,
+};
 
 pub struct FAT32Inode {
     inode_meta: Arc<InodeMeta>,
@@ -81,7 +84,7 @@ impl Inode for FAT32Inode {
     /// Only need to create a new inode.
 
     /// operation
-    fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Option<Arc<dyn File>> {
+    fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
         let file = match self
             .inode_meta()
             .unwrap()
@@ -91,9 +94,9 @@ impl Inode for FAT32Inode {
             .clone()
             .as_ref()
         {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }?;
+            FileData::FAT32File(vfile) => vfile.clone(),
+            _ => return_errno!(Errno::ENOENT),
+        };
         if flags.contains(OpenFlags::O_TRUNC) {
             file.clear();
         }
@@ -101,7 +104,7 @@ impl Inode for FAT32Inode {
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(Fat32File::new(file_meta));
 
-        Some(res.clone())
+        Ok(res.clone())
     }
 
     fn read_at(self: Arc<Self>, offset: usize, len: usize, buf: &mut [u8]) -> FileRet {

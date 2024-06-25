@@ -1,14 +1,3 @@
-#[derive(Clone, Copy, Debug)]
-pub struct RLimit {
-    pub rlim_cur: usize, /* Soft limit */
-    pub rlim_max: usize, /* Hard limit (ceiling for rlim_cur) */
-}
-impl RLimit {
-    pub fn new(rlim_cur: usize, rlim_max: usize) -> Self {
-        Self { rlim_cur, rlim_max }
-    }
-}
-
 #[derive(Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Resource {

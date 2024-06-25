@@ -4,15 +4,13 @@ use klog::sbi::console_getchar;
 use utlis::{errno::Errno, user_buffer::UserBuffer};
 use vfs::{file::FileMeta, File, FileRet};
 
-use crate::task::ops::yield_now;
-
 pub struct Stdin;
 
 impl File for Stdin {
     fn readable(&self) -> bool {
         true
     }
-    fn writeable(&self) -> bool {
+    fn writable(&self) -> bool {
         false
     }
     fn available(&self) -> Result<(), Errno> {
@@ -61,7 +59,7 @@ impl File for Stdout {
     fn readable(&self) -> bool {
         false
     }
-    fn writeable(&self) -> bool {
+    fn writable(&self) -> bool {
         true
     }
     fn available(&self) -> Result<(), Errno> {

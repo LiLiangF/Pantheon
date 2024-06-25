@@ -17,30 +17,54 @@ ifeq ($(MODE),release)
     CARGO_ARGS += --release
 endif
 
-FEATURES := 
+FEATURES :=
 
 MULTICORE := 
 
 VF2 :=
 
-QEMU_RISCV := 1
+PRELIMINARY := 1
+
+BUSYBOX := 
+
+QEMU_RISCV := 
+
+DEV := 1
+
+SH := 
 
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
 endif
 
-ifneq ($(QEMU_RISCV), )
-	FEATURES += qemu_riscv
+ifneq ($(SH), )
+	FEATURES += customized-sh
+endif
+
+ifneq ($(DEV), )
+	FEATURES += dev
 endif
 
 ifneq ($(VF2), )
 	FEATURES += vf2
 endif
 
+ifneq ($(QEMU_RISCV), )
+	FEATURES += qemu_riscv
+endif
+
+
+ifneq ($(BUSYBOX), )
+	FEATURES += busybox
+endif
+
+ifneq ($(PRELIMINARY), )
+	FEATURES += preliminary
+endif
+
 ifneq ($(FEATURES), )
     CARGO_ARGS += --features "$(FEATURES)"
 endif
-
 
 
 

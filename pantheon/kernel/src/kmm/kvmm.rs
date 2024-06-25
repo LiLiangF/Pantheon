@@ -23,6 +23,7 @@ extern "C" {
     fn sbss();
     fn ebss();
     fn ekernel();
+    fn user_sigreturn();
 }
 
 // lazy_static! {
@@ -95,6 +96,7 @@ static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
         ekernel, VIRT_ADDR_END,
             MapPermission::R | MapPermission::W, None, 0
     }
+    info!("[kernel] user_sigreturn [{:#x})", user_sigreturn as usize);
     info!(
         "[kernel].text [{:#x}, {:#x}) [{:#x}, {:#x})",
         stext as usize, strampoline as usize, etrampoline as usize, etext as usize
@@ -103,6 +105,7 @@ static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
         "[kernel].text.trampoline [{:#x}, {:#x})",
         strampoline as usize, etrampoline as usize,
     );
+
     info!(
         "[kernel].rodata [{:#x}, {:#x})",
         srodata as usize, erodata as usize

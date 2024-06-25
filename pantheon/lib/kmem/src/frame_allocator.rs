@@ -29,6 +29,7 @@ impl FrameTracker {
     }
 }
 
+
 impl Debug for FrameTracker {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_fmt(format_args!("FrameTracker:PPN={:#x}", self.ppn.0))
@@ -174,7 +175,7 @@ impl FrameAllocator for StackFrameAllocator {
 
         // clear pages
         let page_addr = PhysAddr::from(PhysPageNum(self.current)).0 + VIRT_ADDR_OFFSET;
-        info!("alloc_seq_pages: {:#x},page_num:{:?}", page_addr, pages_num);
+        // info!("alloc_seq_pages: {:#x},page_num:{:?}", page_addr, pages_num);
         unsafe {
             core::ptr::write_bytes(page_addr as *mut u8, 0, 0x1000 * pages_num);
         }

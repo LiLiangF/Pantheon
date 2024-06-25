@@ -1,15 +1,17 @@
+use log::error;
+
 pub const MAX_SIGNUM: u32 = 64;
+pub const SIG_ERR: usize = usize::MAX;
 pub const SIG_DFL: usize = 0;
 pub const SIG_IGN: usize = 1;
 
 pub const SIG_NUM: usize = 32;
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug)]
+#[repr(usize)]
 #[allow(non_camel_case_types)]
-#[repr(u32)]
 pub enum Signal {
-    EMPTY = 0,
-
+    INVALID = 0,
     SIGHUP = 1,
     SIGINT = 2,
     SIGQUIT = 3,
@@ -20,6 +22,7 @@ pub enum Signal {
     SIGFPE = 8,
     SIGKILL = 9,
     SIGUSR1 = 10,
+
     SIGSEGV = 11,
     SIGUSR2 = 12,
     SIGPIPE = 13,
@@ -30,6 +33,7 @@ pub enum Signal {
     SIGCONT = 18,
     SIGSTOP = 19,
     SIGTSTP = 20,
+
     SIGTTIN = 21,
     SIGTTOU = 22,
     SIGURG = 23,
@@ -43,109 +47,83 @@ pub enum Signal {
     SIGSYS = 31,
     // --- other realtime signals ---
     SIGTIMER = 32,
-    SIGCANCEL = 33,
-    SIGSYNCCALL = 34,
-    SIGRT_3 = 35,
-    SIGRT_4 = 36,
-    SIGRT_5 = 37,
-    SIGRT_6 = 38,
-    SIGRT_7 = 39,
-    SIGRT_8 = 40,
-    SIGRT_9 = 41,
-    SIGRT_10 = 42,
-    SIGRT_11 = 43,
-    SIGRT_12 = 44,
-    SIGRT_13 = 45,
-    SIGRT_14 = 46,
-    SIGRT_15 = 47,
-    SIGRT_16 = 48,
-    SIGRT_17 = 49,
-    SIGRT_18 = 50,
-    SIGRT_19 = 51,
-    SIGRT_20 = 52,
-    SIGRT_21 = 53,
-    SIGRT_22 = 54,
-    SIGRT_23 = 55,
-    SIGRT_24 = 56,
-    SIGRT_25 = 57,
-    SIGRT_26 = 58,
-    SIGRT_27 = 59,
-    SIGRT_28 = 60,
-    SIGRT_29 = 61,
-    SIGRT_30 = 62,
-    SIGRT_31 = 63,
+    // SIGCANCEL = 33,
+    // SIGSYNCCALL = 34,
+    // SIGRT_3 = 35,
+    // SIGRT_4 = 36,
+    // SIGRT_5 = 37,
+    // SIGRT_6 = 38,
+    // SIGRT_7 = 39,
+    // SIGRT_8 = 40,
+    // SIGRT_9 = 41,
+    // SIGRT_10 = 42,
+    // SIGRT_11 = 43,
+    // SIGRT_12 = 44,
+    // SIGRT_13 = 45,
+    // SIGRT_14 = 46,
+    // SIGRT_15 = 47,
+    // SIGRT_16 = 48,
+    // SIGRT_17 = 49,
+    // SIGRT_18 = 50,
+    // SIGRT_19 = 51,
+    // SIGRT_20 = 52,
+    // SIGRT_21 = 53,
+    // SIGRT_22 = 54,
+    // SIGRT_23 = 55,
+    // SIGRT_24 = 56,
+    // SIGRT_25 = 57,
+    // SIGRT_26 = 58,
+    // SIGRT_27 = 59,
+    // SIGRT_28 = 60,
+    // SIGRT_29 = 61,
+    // SIGRT_30 = 62,
+    // SIGRT_31 = 63,
+    SIGRTMAX = 64,
 }
-impl From<u32> for Signal {
-    fn from(value: u32) -> Self {
-        match value {
-            0 => Signal::EMPTY,
-            1 => Signal::SIGHUP,
-            2 => Signal::SIGINT,
-            3 => Signal::SIGQUIT,
-            4 => Signal::SIGILL,
-            5 => Signal::SIGTRAP,
-            6 => Signal::SIGABRT,
-            7 => Signal::SIGBUS,
-            8 => Signal::SIGFPE,
-            9 => Signal::SIGKILL,
-            10 => Signal::SIGUSR1,
-            11 => Signal::SIGSEGV,
-            12 => Signal::SIGUSR2,
-            13 => Signal::SIGPIPE,
-            14 => Signal::SIGALRM,
-            15 => Signal::SIGTERM,
-            16 => Signal::SIGSTKFLT,
-            17 => Signal::SIGCHLD,
-            18 => Signal::SIGCONT,
-            19 => Signal::SIGSTOP,
-            20 => Signal::SIGTSTP,
-            21 => Signal::SIGTTIN,
-            22 => Signal::SIGTTOU,
-            23 => Signal::SIGURG,
-            24 => Signal::SIGXCPU,
-            25 => Signal::SIGXFSZ,
-            26 => Signal::SIGVTALRM,
-            27 => Signal::SIGPROF,
-            28 => Signal::SIGWINCH,
-            29 => Signal::SIGIO,
-            30 => Signal::SIGPWR,
-            31 => Signal::SIGSYS,
-            32 => Signal::SIGTIMER,
-            33 => Signal::SIGCANCEL,
-            34 => Signal::SIGSYNCCALL,
-            35 => Signal::SIGRT_3,
-            36 => Signal::SIGRT_4,
-            37 => Signal::SIGRT_5,
-            38 => Signal::SIGRT_6,
-            39 => Signal::SIGRT_7,
-            40 => Signal::SIGRT_8,
-            41 => Signal::SIGRT_9,
-            42 => Signal::SIGRT_10,
-            43 => Signal::SIGRT_11,
-            44 => Signal::SIGRT_12,
-            45 => Signal::SIGRT_13,
-            46 => Signal::SIGRT_14,
-            47 => Signal::SIGRT_15,
-            48 => Signal::SIGRT_16,
-            49 => Signal::SIGRT_17,
-            50 => Signal::SIGRT_18,
-            51 => Signal::SIGRT_19,
-            52 => Signal::SIGRT_20,
-            53 => Signal::SIGRT_21,
-            54 => Signal::SIGRT_22,
-            55 => Signal::SIGRT_23,
-            56 => Signal::SIGRT_24,
-            57 => Signal::SIGRT_25,
-            58 => Signal::SIGRT_26,
-            59 => Signal::SIGRT_27,
-            60 => Signal::SIGRT_28,
-            61 => Signal::SIGRT_29,
-            62 => Signal::SIGRT_30,
-            63 => Signal::SIGRT_31,
-            _ => Signal::EMPTY,
+
+/// 为Signal实现判断相等的trait
+// impl PartialEq for Signal {
+//     fn eq(&self, other: &Signal) -> bool {
+//         *self as usize == *other as usize
+//     }
+// }
+
+impl From<usize> for Signal {
+    fn from(value: usize) -> Self {
+        if value <= MAX_SIGNUM as usize {
+            let ret: Signal = unsafe { core::mem::transmute(value) };
+            return ret;
+        } else {
+            error!("Try to convert an invalid number to Signal");
+            return Signal::INVALID;
         }
     }
 }
+
+impl Into<usize> for Signal {
+    fn into(self) -> usize {
+        self as usize
+    }
+}
+
+impl From<i32> for Signal {
+    fn from(value: i32) -> Self {
+        if value < 0 {
+            error!("Try to convert an invalid number to Signal");
+            return Signal::INVALID;
+        } else {
+            return Self::from(value as usize);
+        }
+    }
+}
+
+// impl Into<SigMask> for Signal {
+//     fn into(self) -> SigMask {
+//         SigMask {
+//             bits: (1 << (self as usize - 1) as u64),
+//         }
+//     }
+// }
 
 bitflags! {
     #[derive(PartialEq, Eq, Debug, Copy, Clone)]
@@ -215,6 +193,7 @@ bitflags! {
         const   SIGRT_30    = 1 << 61;
         const   SIGRT_31    = 1 << 62;
 
+        // const SIGRTMAX      = 1 << MAX_SIGNUM-1;
     }
 }
 
@@ -289,40 +268,68 @@ impl MaskFlags {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ActionType {
+pub enum SigactionType {
     Ignore,
     Kill,
     Suspend,
     Resume,
-    User { entry: usize },
+    Customized { handler: usize },
 }
 
-impl ActionType {
+impl SigactionType {
     pub const fn default(sig: Signal) -> Self {
-        use ActionType::*;
         match sig {
-            Signal::SIGCHLD | Signal::SIGURG => Ignore,
-            Signal::SIGSTOP => Suspend,
-            Signal::SIGCONT => Resume,
-            _ => ActionType::Kill,
+            Signal::SIGCHLD | Signal::SIGURG | Signal::SIGWINCH => Self::Ignore,
+            Signal::SIGSTOP | Signal::SIGTSTP | Signal::SIGTTIN | Signal::SIGTTOU => Self::Suspend,
+            Signal::SIGCONT => Self::Resume,
+            _ => Self::Kill,
         }
     }
+}
+
+/// 用户态传入的sigaction结构体（符合posix规范）
+/// sys_sigaction函数里面将其转换成内核使用的sigaction结构体
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct UserSigaction {
+    pub handler: *mut core::ffi::c_void,
+    pub flags: SAFlags,
+    pub restorer: *mut core::ffi::c_void,
+    pub mask: SigSet,
 }
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug)]
 pub struct SigAction {
-    pub sa_type: ActionType,
     pub sa_handler: usize,
     pub sa_flags: SAFlags,
     pub sa_restorer: usize,
     pub sa_mask: SigMask,
 }
 
-impl SigAction {
+#[derive(Copy, Clone, Debug)]
+pub struct KSigAction {
+    pub sa_type: SigactionType,
+    pub sig_action: SigAction,
+    // pub sa_handler: usize,
+    // pub sa_flags: SAFlags,
+    // pub sa_restorer: usize,
+    // pub sa_mask: SigMask,
+}
+
+impl KSigAction {
     pub fn new(signal: Signal) -> Self {
         Self {
-            sa_type: ActionType::default(signal),
+            sa_type: SigactionType::default(signal),
+            sig_action: SigAction::new(),
+        }
+    }
+}
+
+impl SigAction {
+    pub fn new() -> Self {
+        Self {
+            // sa_type: ActionType::default(signal),
             sa_handler: SIG_DFL,
             sa_mask: SigMask::empty(),
             sa_flags: SAFlags::empty(),
@@ -333,7 +340,7 @@ impl SigAction {
 
 impl Default for SigAction {
     fn default() -> Self {
-        Self::new(Signal::EMPTY)
+        Self::new()
     }
 }
 
@@ -349,6 +356,8 @@ bitflags! {
         const SA_NODEFER   = 0x40000000; /* Don't automatically block the signal when
                                             its handler is being executed.  */
         const SA_RESETHAND = 0x80000000; /* Reset to SIG_DFL on entry to handler.  */
+        const SA_RESTORER   =0x04000000;
+        const SA_ALL = Self::SA_NOCLDSTOP.bits()|Self::SA_NOCLDWAIT.bits()|Self::SA_NODEFER.bits()|Self::SA_ONSTACK.bits()|Self::SA_RESETHAND.bits()|Self::SA_RESTART.bits()|Self::SA_SIGINFO.bits()|Self::SA_RESTORER.bits();
     }
 }
 
@@ -358,20 +367,38 @@ pub fn is_signal_valid(signum: u32) -> bool {
 }
 
 #[repr(C)]
-#[derive(Copy, Clone, PartialEq, Debug)]
+#[derive(Copy, Clone, Debug)]
 pub struct SigInfo {
-    pub si_signo: i32, // Signal number
-    pub si_errno: i32, // An errno value
-    pub si_code: i32,  // Signal code
-    pub si_trapno: i32, /* Trap number that caused hardware-generated signal (unused on most
-                        * architectures) */
-    pub si_pid: u32,    // Sending process ID
-    pub si_uid: u32,    // Real user ID of sending process
-    pub si_status: i32, // Exit value or signal
-    pub si_utime: i32,  // User time consumed
-    pub si_stime: i32,  // System time consumed
+    pub si_signo: i32,    // Signal number
+    pub si_code: SigCode, // Signal code
+    pub si_errno: i32,    // An errno value
+    pub otherinfo: OtherInfo,
 }
 
+#[derive(Copy, Clone, PartialEq, Debug)]
+pub enum OtherInfo {
+    Basic,
+    Extend {
+        si_pid: u32, // Sending process ID
+        // si_uid: u32,    // Real user ID of sending process
+        si_status: Option<i32>, // Exit value or signal
+        si_utime: Option<i32>,  // User time consumed
+        si_stime: Option<i32>,  // System time consumed
+    },
+}
+// pub struct SigInfo {
+//     pub si_signo: i32, // Signal number
+//     pub si_errno: i32, // An errno value
+//     pub si_code: i32,  // Signal code
+//     // (unused on most architectures)
+//     // Trap number that caused hardware-generated signal
+//     // pub si_trapno: i32,
+//     pub si_pid: u32,    // Sending process ID
+//     pub si_uid: u32,    // Real user ID of sending process
+//     pub si_status: i32, // Exit value or signal
+//     pub si_utime: i32,  // User time consumed
+//     pub si_stime: i32,  // System time consumed
+// }
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct UContext {
@@ -434,3 +461,41 @@ pub struct MContext {
 // struct user_regs_struct sc_regs;
 // union __riscv_fp_state sc_fpregs;
 // };
+
+/// siginfo中的si_code的可选值
+/// 请注意，当这个值小于0时，表示siginfo来自用户态，否则来自内核态
+#[derive(Copy, Debug, Clone)]
+#[repr(i32)]
+pub enum SigCode {
+    /// sent by kill, sigsend, raise
+    User = 0,
+    /// sent by kernel from somewhere
+    Kernel = 0x80,
+    /// 通过sigqueue发送
+    Queue = -1,
+    /// 定时器过期时发送
+    Timer = -2,
+    /// 当实时消息队列的状态发生改变时发送
+    Mesgq = -3,
+    /// 当异步IO完成时发送
+    AsyncIO = -4,
+    /// sent by queued SIGIO
+    SigIO = -5,
+}
+
+impl SigCode {
+    /// 为SigCode这个枚举类型实现从i32转换到枚举类型的转换函数
+    #[allow(dead_code)]
+    pub fn from_i32(x: i32) -> SigCode {
+        match x {
+            0 => Self::User,
+            0x80 => Self::Kernel,
+            -1 => Self::Queue,
+            -2 => Self::Timer,
+            -3 => Self::Mesgq,
+            -4 => Self::AsyncIO,
+            -5 => Self::SigIO,
+            _ => panic!("signal code not valid"),
+        }
+    }
+}

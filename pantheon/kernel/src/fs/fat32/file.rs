@@ -63,9 +63,12 @@ use vfs::{
     File,
 };
 
-use crate::fs::{
-    fat32::{filesystem::FAT32_FS, inode::*},
-    CreateMode, OpenFlags,
+use crate::{
+    fs::{
+        fat32::{filesystem::FAT32_FS, inode::*},
+        CreateMode, OpenFlags,
+    },
+    return_errno,
 };
 
 /// Kernel File
@@ -186,7 +189,11 @@ pub fn list_apps(path: AbsolutePath) {
     ls(path, layer);
 }
 
-pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<Arc<dyn File>> {
+pub fn open(
+    path: AbsolutePath,
+    flags: OpenFlags,
+    _mode: CreateMode,
+) -> Result<Arc<dyn File>, Errno> {
     let mut pathv = path.as_vec_str();
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
@@ -205,8 +212,7 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
             }
             Err(_err) => {
                 if _err == DirError::NotDir {
-                    // return Err(Errno::ENOTDIR);
-                    return None;
+                    return Err(Errno::ENOTDIR);
                 }
                 let mut create_type = VirtFileType::File;
                 let mut file_type = FileType::File;
@@ -227,13 +233,10 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                             );
                             inode.open(flags, _mode)
                         }
-                        // Err(_err) => Err(Errno::DISCARD),
-                        Err(_err) => None,
+                        Err(_err) => Err(Errno::DISCARD),
                     },
                     Err(_err) => {
-                        None
-                        // return_errno!(Errno::ENOENT, "parent path not exist
-                        // path:{:?}", path)
+                        return_errno!(Errno::ENOENT, "parent path not exist path:{:?}", path)
                     }
                 }
             }
@@ -252,8 +255,8 @@ pub fn open(path: AbsolutePath, flags: OpenFlags, _mode: CreateMode) -> Option<A
                 inode.open(flags, _mode)
             }
             // 修改
-            // Err(_err) => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
-            Err(_err) => None,
+            Err(_err) => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
+            // Err(_err) => None,
         }
     }
 }
@@ -285,8 +288,13 @@ impl File for Fat32File {
         }
         let file = self.file();
         let offset = self.offset();
-        if let Some((name, offset, first_cluster, _attr)) = file.dir_info(offset) {
-            dirent.init(name.as_str(), offset as isize, first_cluster as usize);
+        if let Some((name, offset, first_cluster, attr)) = file.dir_info(offset) {
+            dirent.init(
+                name.as_str(),
+                offset as isize,
+                first_cluster as usize,
+                attr as u8,
+            );
             let _ = self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
             // return size of Dirent as read size
             core::mem::size_of::<Dirent>() as isize
@@ -315,9 +323,9 @@ impl File for Fat32File {
             st_mode = S_IFCHR;
         }
         let time_info = self.file_meta.inode.time_info();
-        let atime = time_info.access_time;
-        let mtime = time_info.modify_time;
-        let ctime = time_info.create_time;
+        let atime = time_info.access_time.into_ticks();
+        let mtime = time_info.modify_time.into_ticks();
+        let ctime = time_info.create_time.into_ticks();
         let ino = self.fid();
         kstat.init(
             st_size as i64,

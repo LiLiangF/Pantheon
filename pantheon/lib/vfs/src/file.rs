@@ -9,7 +9,7 @@ use klog::println;
 use kpath::AbsolutePath;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use spin::{Mutex, MutexGuard};
-use utlis::{async_utlis::block_on, errno::Errno};
+use utlis::errno::Errno;
 
 use super::inode::Inode;
 use crate::FileRet;
@@ -22,9 +22,9 @@ pub enum SeekFrom {
     SeekEnd(i64),
     Invalid,
 }
+
 pub struct FileMeta {
     pub offset: AtomicUsize,
-
     pub flags: Mutex<OpenFlags>,
     pub inode: Arc<dyn Inode>,
 }
@@ -63,6 +63,7 @@ pub trait File: Send + Sync {
     ) -> FileRet {
         Box::pin(async move {
             assert_eq!(self.readable(), true);
+            // println!("do_read");
             let len = self
                 .file_meta()
                 .unwrap()
@@ -90,7 +91,7 @@ pub trait File: Send + Sync {
         update_offset: bool,
     ) -> FileRet {
         Box::pin(async move {
-            assert_eq!(self.writeable(), true);
+            assert_eq!(self.writable(), true);
             // 如果文件指针已经超过了文件大小，则需要扩展文件大小
             let file_size = self.file_meta().unwrap().inode.file_size();
             if offset > file_size {
@@ -121,10 +122,6 @@ pub trait File: Send + Sync {
         })
     }
 
-    // fn read_to_vec(&self, offset: usize, len: usize) -> Vec<u8> {
-    //     panic!("{} not implement read_to_vec", self.name());
-    // }
-
     fn readable(&self) -> bool {
         if self.flags().contains(OpenFlags::O_RDONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true
@@ -132,7 +129,7 @@ pub trait File: Send + Sync {
             false
         }
     }
-    fn writeable(&self) -> bool {
+    fn writable(&self) -> bool {
         if self.flags().contains(OpenFlags::O_WRONLY) || self.flags().contains(OpenFlags::O_RDWR) {
             true
         } else {

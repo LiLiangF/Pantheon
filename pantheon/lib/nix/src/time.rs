@@ -1,6 +1,6 @@
 use core::ops::{Add, Sub};
 
-use config::{CLOCK_FREQ, NSEC_PER_SEC, USEC_PER_SEC};
+use config::time::{CLOCK_FREQ, NSEC_PER_SEC, USEC_PER_SEC};
 
 /// Linux 时间格式
 ///

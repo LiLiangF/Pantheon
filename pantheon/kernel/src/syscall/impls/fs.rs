@@ -503,7 +503,7 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
 
     if fd == AT_FDCWD {
         let file = open(open_path.clone(), OpenFlags::O_RDWR, CreateMode::empty())?;
-        file.delete();
+        _ = file.delete();
         Ok(0)
     } else {
         unimplemented!("in sys_unlinkat");

@@ -25,13 +25,13 @@ VF2 :=
 
 PRELIMINARY := 
 
-BUSYBOX := 
+BUSYBOX := 1
 
 QEMU_RISCV := 
 
 DEV := 1
 
-SH := 1
+SH := 
 
 ifneq ($(MULTICORE), )
 	FEATURES += multicore

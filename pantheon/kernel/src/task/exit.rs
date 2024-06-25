@@ -84,7 +84,7 @@ pub fn handle_exit(task: &Arc<Task>) {
             si_code: SigCode::User,
             si_errno: 0,
             otherinfo: OtherInfo::Extend {
-                si_pid: task.get_tgid() as u32,
+                si_pid: task.tgid() as u32,
                 si_status: None,
                 si_utime: None,
                 si_stime: None,

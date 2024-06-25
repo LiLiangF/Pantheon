@@ -19,9 +19,9 @@ impl ThreadGroup {
         }
     }
 
-    pub fn is_group_leader(&self) -> bool {
-        self.group_leader.is_none()
-    }
+    // pub fn is_group_leader(&self) -> bool {
+    //     self.group_leader.is_none()
+    // }
 
     pub fn add(&mut self, task: Arc<Task>) {
         self.tasks.insert(task.get_taskid(), Arc::downgrade(&task));

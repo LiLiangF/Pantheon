@@ -5,7 +5,12 @@ use alloc::{
     sync::{Arc, Weak},
     vec::{self, Vec},
 };
-use core::{cell::SyncUnsafeCell, fmt::Debug, task::Waker};
+use core::{
+    cell::SyncUnsafeCell,
+    fmt::Debug,
+    sync::atomic::{AtomicUsize, Ordering},
+    task::Waker,
+};
 
 use config::{FD_LIMIT, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use kmem::address::{VirtAddr, VirtPageNum};
@@ -46,7 +51,8 @@ pub enum TaskStatus {
 pub struct Task {
     pub task_id: TaskId,
 
-    pub tgid: usize, // thread_group leader id
+    pub tgid: AtomicUsize,
+    pub pgid: AtomicUsize,
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
     pub fd_table: Arc<SpinMutex<FdTable>>,
@@ -121,6 +127,26 @@ impl Task {
         self.task_id.0
     }
 
+    // pub fn get_tgid(self: &Arc<Self>) -> usize {
+    //     self.get_leader().get_taskid()
+    // }
+
+    pub fn get_pgid(&self) -> usize {
+        self.pgid.load(Ordering::SeqCst)
+    }
+
+    pub fn set_pgid(&self, pid: TaskId) {
+        self.pgid.store(pid.0, Ordering::SeqCst);
+    }
+
+    pub fn tgid(&self) -> usize {
+        self.tgid.load(Ordering::SeqCst)
+    }
+
+    // pub fn set_tgid(&self, pid: TaskId) {
+    //     self.tgid.store(pid.0, Ordering::SeqCst);
+    // }
+
     pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
         let task = &self.lock().thread_group.group_leader;
         if task.is_none() {
@@ -130,14 +156,9 @@ impl Task {
         }
     }
 
-    // pub fn get_pid(self: &Arc<Self>) -> usize {}
-
-    pub fn get_tgid(self: &Arc<Self>) -> usize {
-        self.get_leader().get_taskid()
-    }
-
     pub fn is_group_leader(&self) -> bool {
-        self.lock().thread_group.is_group_leader()
+        // self.lock().thread_group.is_group_leader()
+        self.get_taskid() == self.tgid()
     }
 
     pub fn is_zombie(&self) -> bool {
@@ -278,10 +299,12 @@ impl Task {
         } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
         let taskid = tid_alloc();
-        let tgid = taskid.0;
+        let pgid: usize = taskid.0;
+        let tgid: usize = taskid.0;
         let task = Arc::new(Self {
             task_id: taskid,
-            tgid,
+            pgid: AtomicUsize::new(pgid),
+            tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
@@ -463,6 +486,9 @@ impl Task {
         let mut parent_pcb = self.lock();
 
         let mut trap_context = *self.trap_context_mut();
+        if let Some(stack) = stack {
+            trap_context.set_sp(stack);
+        }
         let memory_set;
         // 拷贝用户地址空间
         if flags.contains(CloneFlags::VM) {
@@ -478,9 +504,6 @@ impl Task {
             "[fork]: process fork pid {}, parent process pid {}",
             taskid.0, self.task_id.0
         );
-        if let Some(stack) = stack {
-            trap_context.set_sp(stack);
-        }
 
         // copy fd table
         let table = if flags.contains(CloneFlags::FILES) {
@@ -502,9 +525,11 @@ impl Task {
             rlimit: self.fd_table.lock().rlimit.clone(),
         };
         let tgid = taskid.0;
+        let pgid = self.get_pgid();
         let child_task = Arc::new(Self {
             task_id: taskid,
-            tgid,
+            pgid: AtomicUsize::new(pgid),
+            tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: Arc::new(SpinMutex::new(fd_table)),
@@ -544,28 +569,31 @@ impl Task {
         ctid: Option<usize>,
     ) -> Arc<Task> {
         let mut trap_context = *self.trap_context_mut();
-
+        if let Some(stack) = stack {
+            trap_context.set_sp(stack);
+        }
+        let tgid = self.tgid();
+        let pgid = self.get_pgid();
         // 拷贝用户地址空间
-        let memory_set = if flags.contains(CloneFlags::VM) {
-            self.memory_set.clone()
+        let memory_set;
+        if flags.contains(CloneFlags::VM) {
+            memory_set = self.memory_set.clone();
         } else {
-            Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
+            memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
-            )))
-        };
-        unsafe { core::arch::asm!("sfence.vma") }
+            )));
+            unsafe { core::arch::asm!("sfence.vma") }
+        }
         let taskid = tid_alloc();
         info!(
             "[fork]: child thread tid {}, parent process pid {}",
             taskid.0, self.task_id.0
         );
-        if let Some(stack) = stack {
-            trap_context.set_sp(stack);
-        }
 
         let child_task = Arc::new(Self {
             task_id: taskid,
-            tgid: self.task_id.0,
+            tgid: AtomicUsize::new(tgid),
+            pgid: AtomicUsize::new(pgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: self.fd_table.clone(),

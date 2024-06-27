@@ -1,7 +1,10 @@
 use alloc::collections::VecDeque;
 
-use log::{debug, info};
-use nix::{KSigAction, SigAction, SigInfo, SigMask, SigactionType, Signal, SIG_NUM};
+use log::{debug, error, info};
+use nix::{
+    KSigAction, MContext, SaHandlerType, SigAction, SigInfo, SigMask, Signal, SignalStack,
+    UContext, SIG_NUM,
+};
 use trap::ctx::UserContext;
 
 use crate::task::{
@@ -9,31 +12,30 @@ use crate::task::{
     processor::{take_current_task, take_current_trap_cx},
 };
 
+extern "C" {
+    fn user_sigreturn();
+}
+
 pub struct SignalContext {
     pub blocked_sigs: SigMask,
     pub user_context: UserContext,
 }
 
 pub struct PendingSigs {
+    pub signal: SigMask,
     pub sigs_queue: VecDeque<SigInfo>,
-    pub bitmap: SigMask,
 }
-
-// pub struct SignalQueue {
-//     pub blocked_sigs: SigMask,
-//     pub sig_handlers: SigActionVec,
-// }
 
 impl PendingSigs {
     pub fn new() -> Self {
         Self {
             sigs_queue: VecDeque::new(),
-            bitmap: SigMask::empty(),
+            signal: SigMask::empty(),
         }
     }
     pub fn pop(&mut self) -> Option<SigInfo> {
         if let Some(siginfo) = self.sigs_queue.pop_front() {
-            self.bitmap.sub(siginfo.si_signo as u32);
+            self.signal.sub(siginfo.si_signo as u32);
             Some(siginfo)
         } else {
             None
@@ -42,11 +44,12 @@ impl PendingSigs {
     pub fn push(&mut self, siginfo: SigInfo) {
         self.sigs_queue.push_back(siginfo);
     }
+
     pub fn check_same(&mut self, siginfo: SigInfo) -> bool {
-        if self.bitmap.if_contains(siginfo.si_signo as u32) {
+        if self.signal.if_contains(siginfo.si_signo as u32) {
             return false;
         } else {
-            self.bitmap.add(siginfo.si_signo as u32);
+            self.signal.add(siginfo.si_signo as u32);
         }
         true
     }
@@ -59,15 +62,7 @@ impl PendingSigs {
         self.sigs_queue.len()
     }
 }
-// impl SignalQueue {
-//     pub fn new() -> Self {
-//         Self {
-//             // pending_sigs: PendingSigs::new(),
-//             blocked_sigs: SigMask::from_bits(0).unwrap(),
-//             sig_handlers: SigHandlerManager::new(),
-//         }
-//     }
-// }
+
 pub struct SigActions {
     pub sigactions: [KSigAction; SIG_NUM],
 }
@@ -105,52 +100,44 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
         let mut pending_sig = task.pending_signals.lock();
         let siginfo = pending_sig.pop().unwrap();
         let sig_handler = task.sig_actions_mut();
+        let signo = siginfo.si_signo;
         cnt += 1;
-        if siginfo.si_signo as usize != Signal::SIGKILL.into()
-            && siginfo.si_signo as usize != Signal::SIGSTOP.into()
-            && task.sig_mask_mut().if_contains(siginfo.si_signo as u32)
+        if signo as usize != Signal::SIGKILL.into()
+            && signo as usize != Signal::SIGSTOP.into()
+            && task.sig_mask_mut().if_contains(signo as u32)
         {
-            info!("[check_signal] sig {} has been blocked", siginfo.si_signo);
+            info!("[check_signal] sig {} has been blocked", signo);
             if pending_sig.check_same(siginfo) {
                 pending_sig.push(siginfo);
             }
             continue;
         }
-        info!(
-            "[check_signal] find a unblocked signal {:x}",
-            siginfo.si_signo
-        );
-        let sig_action = sig_handler.get(siginfo.si_signo as usize);
+        info!("[check_signal] find a unblocked signal {:x}", signo);
+        let sig_action = sig_handler.get(signo as usize);
         let action_type = sig_action.unwrap().clone().sa_type;
         match action_type {
-            SigactionType::Ignore => {}
-            SigactionType::Kill => {
-                terminate_all_tasks();
-                continue;
-            }
-            SigactionType::Resume => {
-                resume_task();
-                continue;
-            }
-            SigactionType::Suspend => {
-                stop_task();
-                continue;
-            }
-            SigactionType::Customized { handler } => {
-                let old_blocked_sigs = task.sig_mask_mut();
-                task.sig_mask_mut().add(siginfo.si_signo as u32);
-                *old_blocked_sigs |= sig_action.unwrap().clone().sig_action.sa_mask;
+            SaHandlerType::Ignore => {}
+            SaHandlerType::Default => handle_default(signo),
+            SaHandlerType::Customized { handler } => {
+                let cx = take_current_trap_cx();
+                let old = task.sig_mask_mut();
+                task.sig_mask_mut().add(signo as u32);
+                *old |= sig_action.unwrap().clone().sig_action.sa_mask;
 
                 info!("handle signal , siginfo: {:?}", siginfo);
 
-                save_context_for_sig_handler();
-
-                take_current_trap_cx().sepc = sig_handler.sigactions[siginfo.si_signo as usize]
-                    .sig_action
-                    .sa_handler as *const usize
-                    as usize;
+                save_context(old);
+                // todo add update cx.set_sigcontext()
+                // sepc
+                cx.sepc = handler;
+                // cx.sepc = sig_handler.sigactions[siginfo.si_signo as usize]
+                //     .sig_action
+                //     .sa_handler as *const usize as usize;
                 // a0
-                take_current_trap_cx().x[10] = siginfo.si_signo as usize;
+                cx.set_a0(signo as usize);
+            }
+            SaHandlerType::Error => {
+                unimplemented!()
             }
         }
     }
@@ -158,20 +145,79 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
     None
 }
 
-// pub fn current_add_signal(signal: Signal) {
-//     let task = take_current_task();
-//     task.pending_signals.lock().push(signal);
-// }
-
-fn save_context_for_sig_handler() {
-    let signal_context = UserContext::from_trap_context(take_current_task().trap_context());
-    take_current_task().set_signal_context(signal_context);
+fn save_context(blocked_sigs: &mut SigMask) {
+    // let signal_context =
+    // UserContext::from_trap_context(take_current_task().trap_context());
+    let task = take_current_task();
+    let cx = take_current_trap_cx();
+    let mut ucx = UContext::empty();
+    ucx.uc_mcontext.set_greps(cx.x);
+    task.set_signal_context(ucx);
 }
 
-pub fn resume_task() {
-    log::info!("resume_task");
+pub fn handle_default(signo: i32) {
+    let sig: Signal = signo.into();
+    match sig {
+        Signal::INVALID => {
+            error!("attempting to handler an Invalid");
+        }
+        Signal::SIGHUP => sig_terminate(sig.clone()),
+        Signal::SIGINT => sig_terminate(sig.clone()),
+        Signal::SIGQUIT => sig_terminate_dump(sig.clone()),
+        Signal::SIGILL => sig_terminate_dump(sig.clone()),
+        Signal::SIGTRAP => sig_terminate_dump(sig.clone()),
+        Signal::SIGABRT => sig_terminate_dump(sig.clone()),
+        Signal::SIGBUS => sig_terminate_dump(sig.clone()),
+        Signal::SIGFPE => sig_terminate_dump(sig.clone()),
+        Signal::SIGKILL => sig_terminate(sig.clone()),
+        Signal::SIGUSR1 => sig_terminate(sig.clone()),
+        Signal::SIGSEGV => sig_terminate_dump(sig.clone()),
+        Signal::SIGUSR2 => sig_terminate(sig.clone()),
+        Signal::SIGPIPE => sig_terminate(sig.clone()),
+        Signal::SIGALRM => sig_terminate(sig.clone()),
+        Signal::SIGTERM => sig_terminate(sig.clone()),
+        Signal::SIGSTKFLT => sig_terminate(sig.clone()),
+        Signal::SIGCHLD => sig_ignore(sig.clone()),
+        Signal::SIGCONT => sig_continue(sig.clone()),
+        Signal::SIGSTOP => sig_stop(sig.clone()),
+        Signal::SIGTSTP => sig_stop(sig.clone()),
+        Signal::SIGTTIN => sig_stop(sig.clone()),
+        Signal::SIGTTOU => sig_stop(sig.clone()),
+        Signal::SIGURG => sig_ignore(sig.clone()),
+        Signal::SIGXCPU => sig_terminate_dump(sig.clone()),
+        Signal::SIGXFSZ => sig_terminate_dump(sig.clone()),
+        Signal::SIGVTALRM => sig_terminate(sig.clone()),
+        Signal::SIGPROF => sig_terminate(sig.clone()),
+        Signal::SIGWINCH => sig_ignore(sig.clone()),
+        Signal::SIGIO => sig_terminate(sig.clone()),
+        Signal::SIGPWR => sig_terminate(sig.clone()),
+        Signal::SIGSYS => sig_terminate(sig.clone()),
+        Signal::SIGTIMER => sig_terminate(sig.clone()),
+        Signal::SIGRTMAX => sig_terminate(sig.clone()),
+    }
 }
 
-pub fn stop_task() {
-    log::info!("stop_task");
+/// 信号默认处理函数——终止进程
+fn sig_terminate(sig: Signal) {
+    terminate_all_tasks();
+}
+
+/// 信号默认处理函数——终止进程并生成 core dump
+fn sig_terminate_dump(sig: Signal) {
+    unimplemented!()
+}
+
+/// 信号默认处理函数——暂停进程
+fn sig_stop(sig: Signal) {
+    unimplemented!()
+}
+
+/// 信号默认处理函数——继续进程
+fn sig_continue(sig: Signal) {
+    unimplemented!()
+}
+
+/// 信号默认处理函数——忽略
+fn sig_ignore(_sig: Signal) {
+    return;
 }

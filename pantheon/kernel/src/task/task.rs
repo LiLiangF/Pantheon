@@ -19,7 +19,7 @@ use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
     info, AuxEntry, CloneFlags, IntervalTimer, KSigAction, MmapFlags, MmapProts, RobustList,
-    SigAction, SigInfo, SigMask, AT_EXECFN, AT_NULL, AT_RANDOM,
+    SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::{TrapContext, UserContext};
@@ -105,7 +105,8 @@ pub struct SignalStruct {
 
     pub sigactions: SigActions,
 
-    pub signal_context: Option<UserContext>,
+    pub sigcontext: Option<UContext>,
+    // pub sigstack: Option<SignalStack>,
 }
 
 impl SignalStruct {
@@ -113,7 +114,8 @@ impl SignalStruct {
         Self {
             sigmask: SigMask::empty(),
             sigactions: SigActions::new(),
-            signal_context: None,
+            sigcontext: None,
+            // sigstack: None,
         }
     }
 }
@@ -186,25 +188,25 @@ impl Task {
         unsafe { &mut (*self.tcb.get()).trap_context }
     }
 
-    pub fn sig_context(&self) -> &Option<UserContext> {
-        unsafe { &(*self.sig_struct.get()).signal_context }
+    pub fn sig_context(&self) -> &Option<UContext> {
+        unsafe { &(*self.sig_struct.get()).sigcontext }
     }
 
-    pub fn sig_context_mut(&self) -> &mut Option<UserContext> {
-        unsafe { &mut (*self.sig_struct.get()).signal_context }
+    pub fn sig_context_mut(&self) -> &mut Option<UContext> {
+        unsafe { &mut (*self.sig_struct.get()).sigcontext }
     }
 
-    pub fn sig_mask(&self) -> &SigMask {
-        unsafe { &(*self.sig_struct.get()).sigmask }
-    }
+    // pub fn sig_mask(&self) -> &SigMask {
+    //     unsafe { &(*self.sig_struct.get()).sigmask }
+    // }
 
     pub fn sig_mask_mut(&self) -> &mut SigMask {
         unsafe { &mut (*self.sig_struct.get()).sigmask }
     }
 
-    pub fn sig_actions(&self) -> &SigActions {
-        unsafe { &(*self.sig_struct.get()).sigactions }
-    }
+    // pub fn sig_actions(&self) -> &SigActions {
+    //     unsafe { &(*self.sig_struct.get()).sigactions }
+    // }
 
     pub fn sig_actions_mut(&self) -> &mut SigActions {
         unsafe { &mut (*self.sig_struct.get()).sigactions }
@@ -219,9 +221,9 @@ impl Task {
     }
 
     /// Set the signal context for the current task
-    pub fn set_signal_context(&self, signal_context: UserContext) {
+    pub fn set_signal_context(&self, signal_context: UContext) {
         unsafe {
-            (*self.sig_struct.get()).signal_context = Some(signal_context);
+            (*self.sig_struct.get()).sigcontext = Some(signal_context);
         }
     }
 
@@ -456,8 +458,9 @@ impl Task {
         let (user_sp, argc, argv_base, envp_base, _auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
-        // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
+
         debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+        // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
         // trap_cx.set_a0(argc);
         // trap_cx.set_a1(argv_base);
         // trap_cx.set_a2(envp_base);
@@ -469,10 +472,6 @@ impl Task {
             argc,
             argv_base,
             envp_base,
-        );
-        debug!(
-            "a0(argc) {:#x}, a1(argv) {:#x}, a2(envp) {:#x} ",
-            argc, argv_base, envp_base
         );
     }
 

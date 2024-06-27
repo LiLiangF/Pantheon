@@ -486,13 +486,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "signal"
-version = "0.1.0"
-dependencies = [
- "spin 0.9.8",
-]
-
-[[package]]
 name = "smoltcp"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

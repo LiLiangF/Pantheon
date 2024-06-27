@@ -268,21 +268,18 @@ impl MaskFlags {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SigactionType {
+pub enum SaHandlerType {
+    Default,
     Ignore,
-    Kill,
-    Suspend,
-    Resume,
     Customized { handler: usize },
+    Error, // unused
 }
 
-impl SigactionType {
+impl SaHandlerType {
     pub const fn default(sig: Signal) -> Self {
         match sig {
             Signal::SIGCHLD | Signal::SIGURG | Signal::SIGWINCH => Self::Ignore,
-            Signal::SIGSTOP | Signal::SIGTSTP | Signal::SIGTTIN | Signal::SIGTTOU => Self::Suspend,
-            Signal::SIGCONT => Self::Resume,
-            _ => Self::Kill,
+            _ => Self::Default,
         }
     }
 }
@@ -309,7 +306,7 @@ pub struct SigAction {
 
 #[derive(Copy, Clone, Debug)]
 pub struct KSigAction {
-    pub sa_type: SigactionType,
+    pub sa_type: SaHandlerType,
     pub sig_action: SigAction,
     // pub sa_handler: usize,
     // pub sa_flags: SAFlags,
@@ -320,7 +317,7 @@ pub struct KSigAction {
 impl KSigAction {
     pub fn new(signal: Signal) -> Self {
         Self {
-            sa_type: SigactionType::default(signal),
+            sa_type: SaHandlerType::default(signal),
             sig_action: SigAction::new(),
         }
     }
@@ -403,7 +400,7 @@ pub enum OtherInfo {
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct UContext {
     pub uc_flags: usize,
-    pub uc_link: *mut UContext,
+    pub uc_link: usize,
     pub uc_stack: SignalStack,
     pub sigmask: SigMask,
     pub __unused: [u8; 1024 / 8 - core::mem::size_of::<SigMask>()],
@@ -413,12 +410,8 @@ impl UContext {
     pub fn empty() -> Self {
         Self {
             uc_flags: 0,
-            uc_link: core::ptr::null_mut(),
-            uc_stack: SignalStack {
-                ss_sp: 0,
-                ss_flags: 0,
-                ss_size: 0,
-            },
+            uc_link: 0,
+            uc_stack: SignalStack::new(),
             sigmask: SigMask::empty(),
             __unused: [0; 1024 / 8 - core::mem::size_of::<SigMask>()],
             uc_mcontext: MContext {
@@ -427,6 +420,9 @@ impl UContext {
             },
         }
     }
+    // pub fn set_sigmask(&mut self, mask: SigMask) -> Self {
+    //     self.sigmask = mask;
+    // }
 }
 
 #[repr(C)]
@@ -437,6 +433,16 @@ pub struct SignalStack {
     pub ss_size: usize,
 }
 
+impl SignalStack {
+    pub fn new() -> Self {
+        Self {
+            ss_sp: 0,
+            ss_flags: 0,
+            ss_size: 0,
+        }
+    }
+}
+
 // The mcontext_t type is machine-dependent and opaque.
 // TODO layout musl (You can learn more form musl-libc)
 #[repr(C)]
@@ -444,6 +450,12 @@ pub struct SignalStack {
 pub struct MContext {
     pub greps: [usize; 32],    // general registers
     pub __reserved: [u8; 528], // size of mcontext_t is 784 bytes
+}
+
+impl MContext {
+    pub fn set_greps(&mut self, x: [usize; 32]) {
+        self.greps = x;
+    }
 }
 
 // Reference

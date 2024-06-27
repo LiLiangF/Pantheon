@@ -116,6 +116,21 @@ impl TrapContext {
         // self.set_a3(auxv);
     }
 
+    pub fn update_sig_context(
+        &mut self,
+        entry: usize,
+        sp: usize,
+        argc: usize,
+        argv: usize,
+        envp: usize,
+    ) {
+        self.sepc = entry;
+        self.set_sp(sp);
+        self.set_a0(argc);
+        self.set_a1(argv);
+        self.set_a2(envp);
+    }
+
     /// 通用寄存器 `x0`
     #[allow(unused)]
     #[inline(always)]

@@ -1,8 +1,8 @@
 use config::INIT_PROCESS;
 use log::info;
 use nix::{
-    KSigAction, MaskFlags, OtherInfo, SAFlags, SigAction, SigCode, SigInfo, SigMask, SigSet,
-    SigactionType, Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
+    KSigAction, MaskFlags, OtherInfo, SAFlags, SaHandlerType, SigAction, SigCode, SigInfo, SigMask,
+    SigSet, Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
 };
 use utlis::errno::{Errno, Result};
 
@@ -43,7 +43,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         if oldact as usize != 0 {
             unsafe {
                 match old_action.sa_type {
-                    SigactionType::Customized { handler } => {
+                    SaHandlerType::Customized { handler } => {
                         oldact.copy_from(&old_action.sig_action as *const SigAction, 1);
                     }
                     _ => {
@@ -66,7 +66,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         let new_sigaction = match sigaction.sa_handler {
             SIG_DFL => KSigAction::new(Signal::from(signum as i32)),
             SIG_IGN => {
-                let actype = SigactionType::Ignore;
+                let actype = SaHandlerType::Ignore;
                 sigaction.sa_handler = SIG_DFL;
                 KSigAction {
                     sa_type: actype,
@@ -74,7 +74,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
                 }
             }
             handler => {
-                let actype = SigactionType::Customized { handler };
+                let actype = SaHandlerType::Customized { handler };
                 KSigAction {
                     sa_type: actype,
                     sig_action: sigaction,

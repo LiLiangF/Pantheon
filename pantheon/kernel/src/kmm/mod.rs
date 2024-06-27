@@ -164,6 +164,53 @@ pub fn verify_area(addr: VirtAddr, size: usize) -> Result<(), Errno> {
     return Ok(());
 }
 
+/// Copy data from `src` from memory set indicated by the given token into `dst`
+/// in kernel's memory set.
+pub fn copyin<T>(token: usize, dst: &mut T, src: *const T) {
+    let src_buffer = translated_bytes_buffer(token, src as *const u8, core::mem::size_of::<T>());
+
+    let dst_slice = unsafe {
+        core::slice::from_raw_parts_mut(dst as *mut T as *mut u8, core::mem::size_of::<T>())
+    };
+
+    let mut start_byte = 0;
+    let mut index = 0;
+    loop {
+        let src_slice = &src_buffer[index];
+        index += 1;
+        let src_slice_len = src_slice.len();
+        dst_slice[start_byte..start_byte + src_slice_len].copy_from_slice(src_slice);
+        start_byte += src_slice_len;
+        if src_buffer.len() == index {
+            break;
+        }
+    }
+}
+
+/// Copy data from `src` out of kernel memory set into `dst` which lives in the
+/// given memory set indicated by the given `token`.
+pub fn copyout<T>(token: usize, dst: *mut T, src: &T) {
+    let mut dst_buffer =
+        translated_bytes_buffer(token, dst as *const u8, core::mem::size_of::<T>());
+
+    let src_slice = unsafe {
+        core::slice::from_raw_parts(src as *const T as *const u8, core::mem::size_of::<T>())
+    };
+    let mut index = 0;
+
+    let mut start_byte = 0;
+    loop {
+        let dst_slice = &mut dst_buffer[index];
+        index += 1;
+        let dst_slice_len = dst_slice.len();
+        dst_slice.copy_from_slice(&src_slice[start_byte..start_byte + dst_slice_len]);
+        start_byte += dst_slice_len;
+        if dst_buffer.len() == index {
+            break;
+        }
+    }
+}
+
 pub fn remap_test() {
     info!("remap_test start...");
     let page_table = PageTable::from_token(acquire_kvmm().token());

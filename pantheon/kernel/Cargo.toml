@@ -34,6 +34,7 @@ time_tracer = {path = "../lib/time_tracer" }
 fdt = { git = "https://github.com/repnop/fdt" }
 sbi-rt = { version = "0.0.2", features = ["legacy"] }
 visionfive2-sd = { git = "https://github.com/os-module/visionfive2-sd.git" }
+lwext4-rs = { git = "https://github.com/os-module/lwext4", default-features = false }
 # External crates
 log  = "0"
 spin = "0"
@@ -64,3 +65,4 @@ managed = { version = "0.8.0",default-features = false, features=["map"] }
 
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}
+

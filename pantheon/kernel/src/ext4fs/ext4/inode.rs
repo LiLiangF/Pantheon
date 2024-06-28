@@ -10,7 +10,7 @@ use spin::{Lazy, Mutex, MutexGuard};
 use utlis::errno::Errno;
 use vfs::{
     file::FileMeta,
-    inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
+    inode::{EXTFile, FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
     File, FileRet,
 };
 
@@ -42,7 +42,7 @@ impl Ext4Inode {
             *page_cache = Some(Arc::new(PageCache::new(file.unwrap().clone())));
         }
     }
-    pub fn file_data(&self) -> Arc<Ext4File> {
+    pub fn file_data(&self) -> Arc<EXTFile> {
         let vfile = match self.inode_meta().unwrap().file_data.lock().clone().as_ref() {
             FileData::EXT4FILE(vfile) => Some(vfile.clone()),
             FileData::EXT4DIR(vfile) => Some(vfile.clone()),

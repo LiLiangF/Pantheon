@@ -64,6 +64,7 @@ use vfs::{
     File,
 };
 
+use super::filesystem::EXT4_FS;
 use crate::return_errno;
 
 /// Kernel File
@@ -105,39 +106,13 @@ impl Ext4File {
         };
         is_dir
     }
-
-    pub fn delete_direntry(&self) {
-        let file = self.file();
-        file.clear_direntry();
-    }
-
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
-        let file = self.file();
-        // check file exits
-        let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
-        let new_file = match new_file
-            .file_meta()
-            .unwrap()
-            .inode
-            .inode_meta()
-            .unwrap()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }
-        .unwrap();
-        let first_cluster = file.first_cluster();
-        let file_size = file.file_size();
-        new_file.set_first_cluster(first_cluster);
-        new_file.set_file_size(file_size);
-        drop(file);
-        // clear old direntry
-        self.delete_direntry();
+        let path = self.file_meta.inode.path().to_string();
+        EXT4_FS.ext4_fs.write().rename(path, new_path.to_string());
+        *self.file_meta.inode.inode_meta().unwrap().path.lock() = new_path;
+        INODE_CACHE.remove(path);
+        INODE_CACHE.insert(new_path, self.file_meta.inode.clone());
     }
 }
 
@@ -157,7 +132,7 @@ pub fn list_apps(path: AbsolutePath) {
     let layer: usize = 0;
 
     fn ls(path: AbsolutePath, layer: usize) {
-        let dir = FAT32_FS
+        let dir = EXT4_FS
             .root_inode
             .file_data()
             .find(path.as_vec_str())

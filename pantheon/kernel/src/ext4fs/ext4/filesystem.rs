@@ -14,7 +14,7 @@ use vfs::{
     superblock::{Magic, SuperBlock},
 };
 
-use super::blk::ExtDevice;
+use super::{blk::ExtDevice, inode::Ext4Inode};
 use crate::ext4fs::ext4::blk::{ExtDevice, BLOCKDEVICE};
 
 type EXT4FILESYSTEM = lwext4_rs::FileSystem<ExtDevice>;
@@ -24,7 +24,7 @@ const EXT_MAX_NAMELEN: u64 = 255;
 /// FAT32文件系统的最大的文件大小
 pub const MAX_FILE_SIZE: u64 = 0xffff_ffff;
 
-pub static EXT4_FS: Lazy<Arc<EXT4FileSystem>> = Lazy::new(|| Ext4FileSystem::new('/').unwrap());
+pub static EXT4_FS: Lazy<Arc<Ext4FileSystem>> = Lazy::new(|| Ext4FileSystem::new('/').unwrap());
 
 pub struct Ext4FileSystem {
     /// 当前文件系统所在的分区
@@ -32,7 +32,7 @@ pub struct Ext4FileSystem {
     /// 文件系统信息结构体
     pub fs_info: Arc<Mutex<FSInfo>>,
     /// 文件系统的根inode
-    pub root_inode: Arc<EXT4Inode>,
+    pub root_inode: Arc<Ext4Inode>,
 }
 
 impl Ext4FileSystem {

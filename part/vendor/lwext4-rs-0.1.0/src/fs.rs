@@ -1,20 +1,14 @@
-use alloc::{
-    string::{String, ToString},
-    vec::Vec,
-};
+use crate::block::CName;
+use crate::dir::ReadDir;
+use crate::error::{errno_to_result, Error, Result};
+use crate::file::{raw_metadata, OpenOptions};
+use crate::types::{FileType, Metadata, Permissions};
+use crate::{BlockDeviceInterface, FileTimes, MetaDataExt, MountHandle, Time};
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
 use core::ptr::null_mut;
-
 use log::info;
 use lwext4_sys::ext4::*;
-
-use crate::{
-    block::CName,
-    dir::ReadDir,
-    error::{errno_to_result, Error, Result},
-    file::{raw_metadata, OpenOptions},
-    types::{FileType, Metadata, Permissions},
-    BlockDeviceInterface, FileTimes, MetaDataExt, MountHandle, Time,
-};
 pub struct FileSystem<T: BlockDeviceInterface> {
     mp: MountHandle<T>,
 }
@@ -86,8 +80,7 @@ impl<T: BlockDeviceInterface> FileSystem<T> {
         unsafe { errno_to_result(ext4_fremove(path.as_ptr())) }
     }
 
-    /// Create a hard link at the provided path which points to the original
-    /// file.
+    /// Create a hard link at the provided path which points to the original file.
     pub fn hard_link<P: AsRef<str>, Q: AsRef<str>>(&self, original: P, link: Q) -> Result<()> {
         let original = CName::new(original.as_ref().to_string())?;
         let link = CName::new(link.as_ref().to_string())?;
@@ -118,8 +111,7 @@ impl<T: BlockDeviceInterface> FileSystem<T> {
         self.remove_dir(path)
     }
 
-    /// Rename a file or directory to a new name, replacing the original file if
-    /// to already exists.
+    /// Rename a file or directory to a new name, replacing the original file if to already exists.
     pub fn rename<P: AsRef<str>, Q: AsRef<str>>(&self, from: P, to: Q) -> Result<()> {
         let from_cs = CName::new(from.as_ref().to_string())?;
         let to_cs = CName::new(to.as_ref().to_string())?;
@@ -260,9 +252,8 @@ impl<T: BlockDeviceInterface> FileSystem<T> {
 
     /// Create a device node at the provided path
     ///
-    /// The ty must not be regular file, directory, or unknown type.If filetype
-    /// is char device or block device, the device number will become the
-    /// payload in the inode.
+    /// The ty must not be regular file, directory, or unknown type.If filetype is char device or block device,
+    /// the device number will become the payload in the inode.
     pub fn mknod<P: AsRef<str>>(&self, path: P, ty: FileType, dev: u32) -> Result<()> {
         let path = CName::new(path.as_ref().to_string())?;
         unsafe { errno_to_result(ext4_mknod(path.as_ptr(), ty.to_ext4() as _, dev)) }

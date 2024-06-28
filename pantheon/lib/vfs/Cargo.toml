@@ -14,7 +14,7 @@ klog  = {path = "../klog"}
 kpath = {path = "../kpath"}
 utlis  = {path = "../utlis"}
 fat32 = {path = "../fat32"}
-
+lwext4-rs = { git = "https://github.com/os-module/lwext4", default-features = false }
 # External crates
 log = "0"
 spin = "0.9.2"

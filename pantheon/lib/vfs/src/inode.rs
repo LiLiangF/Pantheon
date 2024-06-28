@@ -17,10 +17,10 @@ use fat32::FATFile;
 #[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
+use lwext4_rs::{File as ExtFile, ReadDir as ExtDir};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utlis::errno::Errno;
-
 #[cfg(not(feature = "no-page-cache"))]
 pub const INODE_CACHE_LIMIT: usize = 1024;
 
@@ -72,11 +72,14 @@ impl InodeCache {
         }
     }
 }
-
+pub enum EXTFile {
+    EXT4FILE(ExtFile),
+    EXT4DIR(ExtDir),
+}
 #[derive(Clone)]
 pub enum FileData {
     FAT32File(Arc<FATFile>),
-
+    EXT4FILE(Arc<EXTFile>),
     Unused,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -24,19 +24,19 @@ const EXT_MAX_NAMELEN: u64 = 255;
 /// FAT32文件系统的最大的文件大小
 pub const MAX_FILE_SIZE: u64 = 0xffff_ffff;
 
-pub static EXT4_FS: Lazy<Arc<EXT4FileSystem>> = Lazy::new(|| EXT4FileSystem::new('/').unwrap());
+pub static EXT4_FS: Lazy<Arc<EXT4FileSystem>> = Lazy::new(|| Ext4FileSystem::new('/').unwrap());
 
-pub struct EXT4FileSystem {
+pub struct Ext4FileSystem {
     /// 当前文件系统所在的分区
-    pub ext4_fs: Arc<RwLock<FileSystem>>,
+    pub ext4_fs: Arc<RwLock<EXT4FILESYSTEM>>,
     /// 文件系统信息结构体
     pub fs_info: Arc<Mutex<FSInfo>>,
     /// 文件系统的根inode
     pub root_inode: Arc<EXT4Inode>,
 }
 
-impl EXT4FileSystem {
-    pub fn new(abs_mnt: &str) -> Result<Arc<EXT4FileSystem>, Errno> {
+impl Ext4FileSystem {
+    pub fn new(abs_mnt: &str) -> Result<Arc<Ext4FileSystem>, Errno> {
         let blk = BlockDevice::new(BLOCKDEVICE.clone());
         let register_handler = RegisterHandle::register(blk, "ext4fs".to_string())?;
         info!("register ext fs");
@@ -45,7 +45,7 @@ impl EXT4FileSystem {
         println!("create ext fs");
         let roo_dir = Arc::new(ext4_fs.readdir(abs_mnt)?);
 
-        let root_inode = EXT4Inode::new(
+        let root_inode = Ext4Inode::new(
             None,
             AbsolutePath::from_str(abs_mnt),
             FileType::Dir,
@@ -63,7 +63,7 @@ impl EXT4FileSystem {
     }
 }
 
-impl FileSystem for EXT4FileSystem {
+impl FileSystem for Ext4FileSystem {
     fn root_inode(&self) -> Arc<dyn Inode> {
         return self.root_inode.clone();
     }
@@ -81,7 +81,7 @@ impl FileSystem for EXT4FileSystem {
             // 张锦轩要修改
             Magic::FAT_MAGIC,
             4096,
-            FAT_MAX_NAMELEN,
+            EXT_MAX_NAMELEN,
         )
     }
 }

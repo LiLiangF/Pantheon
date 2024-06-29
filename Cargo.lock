@@ -614,6 +614,7 @@ name = "trap"
 version = "0.1.0"
 dependencies = [
  "arch",
+ "hart",
  "log",
  "paste",
  "riscv 0.11.1",

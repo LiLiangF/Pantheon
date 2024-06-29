@@ -109,12 +109,16 @@ pub fn check_and_clone_cstr(user: *const u8, max_length: Option<usize>) -> Resul
 /// ## 错误
 ///
 /// - `EFAULT`：用户态地址不合法
-pub fn check_and_clone_cstr_array(user: *const *const u8) -> Result<Vec<String>, Errno> {
+pub fn check_and_clone_cstr_array(
+    buffer: &mut Vec<String>,
+    user: *const *const u8,
+) -> Result<(), Errno> {
     if user.is_null() {
-        Ok(Vec::new())
+        // Ok(Vec::new())
+        Ok(())
     } else {
         // debug!("check_and_clone_cstr_array: {:p}\n", user);
-        let mut buffer = Vec::new();
+        // let mut buffer = Vec::new();
         for i in 0.. {
             let addr = unsafe { user.add(i) };
             let str_ptr: *const u8;
@@ -137,7 +141,7 @@ pub fn check_and_clone_cstr_array(user: *const *const u8) -> Result<Vec<String>,
             // 将字符串放入 buffer 中
             buffer.push(string);
         }
-        return Ok(buffer);
+        return Ok(());
     }
 }
 

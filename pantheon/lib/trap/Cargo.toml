@@ -10,6 +10,7 @@ version = "0.1.0"
 
 # Local crates
 arch = {path = "../arch"}
+hart = {path = "../hart"}
 # External crates
 log = "0"
 spin = "0"

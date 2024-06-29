@@ -362,7 +362,7 @@ pub const S_IFLNK: u32 = 0o0120000;
 pub const S_IFSOCK: u32 = 0o0140000;
 
 #[repr(C)]
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Kstat {
     st_dev: u64,     // 包含文件的设备 ID
     pub st_ino: u64, // 索引节点号

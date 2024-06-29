@@ -8,6 +8,7 @@ use alloc::{
 use core::{
     cell::SyncUnsafeCell,
     fmt::Debug,
+    ptr::null,
     sync::atomic::{AtomicUsize, Ordering},
     task::Waker,
 };
@@ -196,9 +197,9 @@ impl Task {
         unsafe { &mut (*self.sig_struct.get()).sigcontext }
     }
 
-    // pub fn sig_mask(&self) -> &SigMask {
-    //     unsafe { &(*self.sig_struct.get()).sigmask }
-    // }
+    pub fn sig_mask(&self) -> &SigMask {
+        unsafe { &(*self.sig_struct.get()).sigmask }
+    }
 
     pub fn sig_mask_mut(&self) -> &mut SigMask {
         unsafe { &mut (*self.sig_struct.get()).sigmask }
@@ -347,6 +348,16 @@ impl Task {
         envs: Vec<String>,
         auxs: &mut Vec<AuxEntry>,
     ) -> (usize, usize, usize, usize, usize) {
+        fn push_slice<T: Copy>(user_sp: &mut usize, slice: &[T]) {
+            let mut sp = *user_sp;
+            sp -= core::mem::size_of_val(slice);
+            sp -= sp % core::mem::align_of::<T>();
+
+            unsafe { core::slice::from_raw_parts_mut(sp as *mut T, slice.len()) }
+                .copy_from_slice(slice);
+
+            *user_sp = sp
+        }
         let mut user_sp = user_sp;
 
         // argv is a vector of each arg's addr
@@ -408,36 +419,54 @@ impl Task {
                     as *mut usize) = auxs[i].1;
             }
         }
+        // 压入auxv
+        // todo update auxs to BTreeMap
+        // for aux in auxs.iter() {
+        //     push_slice(&mut user_sp, &[&aux.0, &aux.1]);
+        // }
+        // let auxv_base = user_sp;
         // Construct envp
-        let len = (envs.len() + 1) * core::mem::size_of::<usize>();
-        user_sp -= len;
+        // let len = (envs.len() + 1) * core::mem::size_of::<usize>();
+        // user_sp -= len;
+        // let envp_base = user_sp;
+        // for i in 0..envs.len() {
+        //     unsafe {
+        //         *((envp_base + i * core::mem::size_of::<usize>()) as *mut usize) =
+        // envp[i];     }
+        // }
+        // unsafe {
+        //     *((envp_base + envs.len() * core::mem::size_of::<usize>()) as *mut usize)
+        // = 0; }
+
+        // 把环境变量指针压入栈中
+        push_slice(&mut user_sp, &[null::<u8>()]);
+        push_slice(&mut user_sp, envp.as_slice());
         let envp_base = user_sp;
-        for i in 0..envs.len() {
-            unsafe {
-                *((envp_base + i * core::mem::size_of::<usize>()) as *mut usize) = envp[i];
-            }
-        }
-        unsafe {
-            *((envp_base + envs.len() * core::mem::size_of::<usize>()) as *mut usize) = 0;
-        }
         // Construct argv
-        let len = (args.len() + 1) * core::mem::size_of::<usize>();
-        user_sp -= len;
+        // let len = (args.len() + 1) * core::mem::size_of::<usize>();
+        // user_sp -= len;
+        // let argv_base = user_sp;
+        // for i in 0..args.len() {
+        //     unsafe {
+        //         *((argv_base + i * core::mem::size_of::<usize>()) as *mut usize) =
+        // argv[i];     }
+        // }
+        // unsafe {
+        //     *((argv_base + args.len() * core::mem::size_of::<usize>()) as *mut usize)
+        // = 0; }
+
+        // 把参数指针压入栈中
+        push_slice(&mut user_sp, &[null::<u8>()]);
+        push_slice(&mut user_sp, argv.as_slice());
         let argv_base = user_sp;
-        for i in 0..args.len() {
-            unsafe {
-                *((argv_base + i * core::mem::size_of::<usize>()) as *mut usize) = argv[i];
-            }
-        }
-        unsafe {
-            *((argv_base + args.len() * core::mem::size_of::<usize>()) as *mut usize) = 0;
-        }
+
         // We save the argc just below the argv_base.
         // Note that this is required by POSIX
-        user_sp -= core::mem::size_of::<usize>();
-        unsafe {
-            *(user_sp as *mut usize) = args.len();
-        }
+        // user_sp -= core::mem::size_of::<usize>();
+        // unsafe {
+        //     *(user_sp as *mut usize) = args.len();
+        // }
+        push_slice(&mut user_sp, &[args.len()]);
         (user_sp, args.len(), argv_base, envp_base, auxv_base)
     }
 

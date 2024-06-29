@@ -575,12 +575,14 @@ pub fn sys_mount(
 
 /// #define SYS_fstat 80
 pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
-    let token = current_user_token();
+    // let token = current_user_token();
     let task = take_current_task();
-    let buf_vec = translated_bytes_buffer(token, buf, size_of::<Kstat>());
+    let buf_ptr: *mut Kstat = buf as *mut Kstat;
+    let mut writer = UserBufferWriter::new(buf_ptr, size_of::<Kstat>())?;
+    // let buf_vec = translated_bytes_buffer(token, buf, size_of::<Kstat>());
     let fd_table = task.fd_table.lock();
 
-    let mut userbuf = UserBuffer::wrap(buf_vec);
+    // let mut userbuf = UserBuffer::wrap(buf_vec);
     let mut kstat = Kstat::new();
 
     let dirfd = fd as usize;
@@ -598,7 +600,7 @@ pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
     }
     if let Some(file) = &fd_table.table[dirfd] {
         file.fstat(&mut kstat);
-        userbuf.write(kstat.as_bytes());
+        writer.copy_one_to_user(&kstat, 0)?;
         Ok(0)
     } else {
         return_errno!(Errno::EBADF, "could not find fd: {}", dirfd);
@@ -613,7 +615,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
     match cmd {
         FcntlFlags::F_SETFL => {
             if let Some(file) = &fd_table.table[fd as usize] {
-                file.set_flags(OpenFlags::from_bits(arg.unwrap() as u32).unwrap());
+                file.set_flags(OpenFlags::from_bits(arg.unwrap() as u32).unwrap())?;
             } else {
                 return_errno!(Errno::EBADF, "fd {} is found", fd);
             }

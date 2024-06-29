@@ -25,7 +25,7 @@ use xmas_elf::{sections::SectionData, ElfFile};
 use super::{kvmm::acquire_kvmm, mmap::MmapManager};
 use crate::{
     fs::fat32::open,
-    ipc::shared_memory::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
+    ipc::shm::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
 };
 
 /// 虚拟地址空间抽象

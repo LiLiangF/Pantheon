@@ -11,7 +11,7 @@ use nix::{MmapFlags, MmapProts, IPC_PRIVATE, IPC_RMID};
 use utlis::errno::{Errno, Result};
 
 use crate::{
-    ipc::shared_memory::{create_shm, remove_shm},
+    ipc::shm::{create_shm, remove_shm},
     return_errno,
     task::processor::{current_user_token, take_current_task},
 };

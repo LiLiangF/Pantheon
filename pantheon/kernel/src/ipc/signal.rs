@@ -2,23 +2,42 @@ use alloc::collections::VecDeque;
 
 use log::{debug, error, info};
 use nix::{
-    KSigAction, MContext, SaHandlerType, SigAction, SigInfo, SigMask, Signal, SignalStack,
-    UContext, SIG_NUM,
+    KSigAction, MContext, SAFlags, SaHandlerType, SigAction, SigInfo, SigMask, Signal, SignalStack,
+    UContext, UserSigInfo, SIG_NUM,
 };
-use trap::ctx::UserContext;
+use trap::ctx::{TrapContext, UserContext};
+use utlis::errno::Errno;
 
-use crate::task::{
-    exit::terminate_all_tasks,
-    processor::{take_current_task, take_current_trap_cx},
+use crate::{
+    kmm::copyout,
+    syscall::user_access::UserBufferWriter,
+    task::{
+        exit::terminate_all_tasks,
+        processor::{take_current_task, take_current_trap_cx},
+    },
 };
 
-extern "C" {
-    fn user_sigreturn();
+// pub struct SignalContext {
+//     pub blocked_sigs: SigMask,
+//     pub user_context: UserContext,
+// }
+
+// Pushing the signal processing context onto the stack.
+// [man7: 关于 signal context 的要求](https://man7.org/linux/man-pages/man7/signal.7.html)
+#[derive(Debug, Clone)]
+#[repr(C)]
+pub struct SignalContext {
+    pub context: TrapContext,
+    pub mask: SigMask,
 }
 
-pub struct SignalContext {
-    pub blocked_sigs: SigMask,
-    pub user_context: UserContext,
+impl SignalContext {
+    pub fn from_another(cx: &TrapContext, mask: SigMask) -> Self {
+        SignalContext {
+            context: cx.clone(),
+            mask: mask.clone(),
+        }
+    }
 }
 
 pub struct PendingSigs {
@@ -70,7 +89,7 @@ pub struct SigActions {
 impl SigActions {
     pub fn new() -> Self {
         let sigactions: [KSigAction; SIG_NUM] =
-            core::array::from_fn(|signo| KSigAction::new(Signal::from((signo + 1))));
+            core::array::from_fn(|signo| KSigAction::new(Signal::from(signo + 1)));
         Self { sigactions }
     }
 
@@ -87,6 +106,10 @@ impl SigActions {
             self.sigactions[signo] = sigaction;
         }
     }
+}
+
+extern "C" {
+    fn user_sigreturn();
 }
 
 pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
@@ -119,22 +142,54 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
             SaHandlerType::Ignore => {}
             SaHandlerType::Default => handle_default(signo),
             SaHandlerType::Customized { handler } => {
-                let cx = take_current_trap_cx();
-                let old = task.sig_mask_mut();
-                task.sig_mask_mut().add(signo as u32);
-                *old |= sig_action.unwrap().clone().sig_action.sa_mask;
+                let trap_cx = take_current_trap_cx();
+                let old_sigmask = task.sig_mask().clone();
+                // let old = task.sig_mask_mut();
+
+                if !sig_action
+                    .unwrap()
+                    .sig_action
+                    .sa_flags
+                    .contains(SAFlags::SA_NODEFER)
+                {
+                    task.sig_mask_mut().add(signo as u32);
+                }
+                task.sig_mask_mut()
+                    .add_other(sig_action.unwrap().clone().sig_action.sa_mask);
 
                 info!("handle signal , siginfo: {:?}", siginfo);
 
-                save_context(old);
-                // todo add update cx.set_sigcontext()
-                // sepc
-                cx.sepc = handler;
-                // cx.sepc = sig_handler.sigactions[siginfo.si_signo as usize]
-                //     .sig_action
-                //     .sa_handler as *const usize as usize;
+                let sig_context = SignalContext::from_another(trap_cx, old_sigmask);
+
+                let memory_set = task.memory_set.lock();
+                let token = memory_set.token();
+                drop(memory_set);
+                // save_context(old);
+                // todo add update trap_cx.set_sigcontext()
+
+                trap_cx.x[2] -= core::mem::size_of::<UContext>(); // sp -= sizeof(ucontext)
+                let ucontext_ptr = trap_cx.sp();
+                trap_cx.x[2] -= core::mem::size_of::<UserSigInfo>(); // sp -= sizeof(siginfo)
+                let siginfo_ptr = trap_cx.sp();
+
                 // a0
-                cx.set_a0(signo as usize);
+                trap_cx.set_a0(signo as usize);
+                // a1 (args1 = siginfo)
+                trap_cx.set_a1(siginfo_ptr);
+                // a2 (args2 = ucontext)
+                trap_cx.set_a2(ucontext_ptr);
+                let mut ucontext = UContext::empty();
+                ucontext.uc_mcontext.greps[1] = trap_cx.sepc; // pc
+                copyout(token, ucontext_ptr as *mut UContext, &ucontext);
+
+                // sp -= sizeof(sigcontext)
+                trap_cx.x[2] -= core::mem::size_of::<SignalContext>();
+                let sig_context_ptr = trap_cx.sp() as *mut SignalContext;
+                copyout(token, sig_context_ptr, &sig_context);
+                // ra
+                trap_cx.set_ra(user_sigreturn as usize);
+                // sepc
+                trap_cx.sepc = handler;
             }
             SaHandlerType::Error => {
                 unimplemented!()
@@ -220,4 +275,14 @@ fn sig_continue(sig: Signal) {
 /// 信号默认处理函数——忽略
 fn sig_ignore(_sig: Signal) {
     return;
+}
+
+pub fn copy_to_user<T>(dst: *mut T, src: &T) -> Result<(), Errno> {
+    let src_slice = unsafe {
+        core::slice::from_raw_parts(src as *const T as *const u8, core::mem::size_of::<T>())
+    };
+
+    let buffer = UserBufferWriter::new(dst as *mut T, core::mem::size_of::<T>())?
+        .copy_to_user(&src_slice, 0);
+    Ok(())
 }

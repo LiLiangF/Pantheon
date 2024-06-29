@@ -1,2 +1,2 @@
-pub mod shared_memory;
+pub mod shm;
 pub mod signal;

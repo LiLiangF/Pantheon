@@ -1,5 +1,6 @@
 pub mod handler;
 
+use alloc::sync::Arc;
 use core::arch::global_asm;
 
 use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_enable};
@@ -7,7 +8,7 @@ use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, stvec};
 use trap::ctx::TrapContext;
 
-use crate::ipc::signal::check_signal;
+use crate::{ipc::signal::check_signal, task::task::Task};
 
 global_asm!(include_str!("./trap.S"));
 
@@ -36,14 +37,14 @@ fn set_user_trap_entry() {
 
 #[no_mangle]
 /// Back to user mode.
-pub fn trap_return(trap_context: &mut TrapContext) {
+pub fn trap_return(task: &Arc<Task>) {
     set_user_trap_entry();
     check_signal();
-    debug!("trap return sepc {:#x}", trap_context.sepc);
-    debug!("trap return, sp {:#x}", trap_context.x[2]);
-    debug!("trap return, fp {:#x}", trap_context.kernel_fp);
-    // debug!("trap return, tp {:#x}", trap_context.kernel_tp);
+    let cx = task.trap_context_mut();
+    debug!("trap return sepc {:#x}", cx.sepc);
+    debug!("trap return, sp {:#x}", cx.x[2]);
+    debug!("trap return, fp {:#x}", cx.kernel_fp);
     unsafe {
-        user_trapret(trap_context);
+        user_trapret(cx);
     }
 }

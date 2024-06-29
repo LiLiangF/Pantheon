@@ -30,6 +30,7 @@
 // 用于函数调用 ，被调用函数需要保存的数据
 
 use arch::regs::get_tp;
+use hart::hartid;
 use log::info;
 use riscv::register::sstatus::{self, Sstatus, SPP};
 
@@ -53,8 +54,10 @@ pub struct TrapContext {
     pub kernel_s: [usize; 12], // 36 - 47
     ///
     pub kernel_fp: usize, // 48
-    /// kernel hart address
-    pub kernel_tp: usize, // 49
+
+    pub executor_id: usize, // 49
+
+    pub freg: [usize; 32], // Floating point registers
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -83,8 +86,8 @@ impl TrapContext {
     pub fn app_init_context(entry: usize, sp: usize) -> Self {
         let sstatus = sstatus::read();
         unsafe { sstatus::set_spp(SPP::User) };
-        let tp = get_tp();
-        info!("app init context tp {:x}", tp);
+        // let tp = get_tp();
+        // info!("app init context tp {:x}", tp);
         let mut cx = Self {
             x: [0; 32],
             sstatus,
@@ -93,7 +96,8 @@ impl TrapContext {
             kernel_ra: 0,
             kernel_s: [0; 12],
             kernel_fp: 0,
-            kernel_tp: tp,
+            executor_id: hartid!(),
+            freg: [0; 32],
         };
         cx.set_sp(sp);
         cx

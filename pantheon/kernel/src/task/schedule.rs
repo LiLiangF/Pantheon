@@ -14,13 +14,11 @@ use crate::{
     trap::{handler::user_trap_handler, trap_return},
 };
 
-
 pub async fn user_loop(task: Arc<Task>) {
     info!("into user_loop");
     task.waker(async_utlis::take_waker().await);
     loop {
-        let trap_context = task.trap_context_mut();
-        trap_return(trap_context);
+        trap_return(&task);
         if task.is_zombie() {
             break;
         }

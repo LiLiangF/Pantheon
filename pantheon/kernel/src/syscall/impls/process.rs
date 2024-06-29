@@ -19,6 +19,7 @@ use crate::{
     fs::fat32::open,
     kmm::translated_str,
     return_errno,
+    syscall::user_access::check_and_clone_cstr_array,
     task::{
         exit::terminate_all_tasks,
         manager::TASK_MANAGER,
@@ -71,15 +72,15 @@ pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, ctid: 
 /// int ret = syscall(SYS_execve, path, argv, envp);
 /// ```
 pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
-    let path = path as *const u8;
-    let mut argv = argv as *const usize;
-    let mut envp = envp as *const usize;
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
-        path as usize, argv as usize, envp as usize
+        path, argv, envp
     );
-    let mut path = translated_str(path);
+    let path = path as *const u8;
+    let argv = argv as *const *const u8;
+    let envp = envp as *const *const u8;
 
+    let mut path = translated_str(path);
     let mut args_vec: Vec<String> = Vec::new();
     let mut envs_vec: Vec<String> = Vec::new();
     if path.ends_with(".sh") {
@@ -95,31 +96,9 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     }
     let task = take_current_task();
     let inner = task.lock();
+    check_and_clone_cstr_array(&mut args_vec, argv)?;
+    check_and_clone_cstr_array(&mut envs_vec, envp)?;
 
-    if argv as usize != 0 {
-        loop {
-            if unsafe { *argv == 0 } {
-                break;
-            }
-            args_vec.push(translated_str(unsafe { (*argv) as *const u8 }));
-            info!("exec get an arg {}", args_vec[args_vec.len() - 1]);
-            unsafe {
-                argv = argv.add(1);
-            }
-        }
-    }
-    if envp as usize != 0 {
-        loop {
-            if unsafe { *envp == 0 } {
-                break;
-            }
-            envs_vec.push(translated_str(unsafe { (*envp) as *const u8 }));
-            info!("exec get an env {}", envs_vec[envs_vec.len() - 1]);
-            unsafe {
-                envp = envp.add(1);
-            }
-        }
-    }
     envs_vec.push("PATH=/".to_string());
     envs_vec.push("LD_LIBRARY_PATH=/".to_string());
 

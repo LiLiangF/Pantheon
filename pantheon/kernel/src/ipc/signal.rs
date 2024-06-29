@@ -136,18 +136,16 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
             continue;
         }
         info!("[check_signal] find a unblocked signal {:x}", signo);
-        let sig_action = sig_handler.get(signo as usize);
-        let action_type = sig_action.unwrap().clone().sa_type;
+        let ksig_action = sig_handler.get(signo as usize).unwrap().clone();
+        let action_type = ksig_action.sa_type;
         match action_type {
             SaHandlerType::Ignore => {}
             SaHandlerType::Default => handle_default(signo),
             SaHandlerType::Customized { handler } => {
                 let trap_cx = take_current_trap_cx();
                 let old_sigmask = task.sig_mask().clone();
-                // let old = task.sig_mask_mut();
 
-                if !sig_action
-                    .unwrap()
+                if !ksig_action
                     .sig_action
                     .sa_flags
                     .contains(SAFlags::SA_NODEFER)
@@ -155,7 +153,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                     task.sig_mask_mut().add(signo as u32);
                 }
                 task.sig_mask_mut()
-                    .add_other(sig_action.unwrap().clone().sig_action.sa_mask);
+                    .add_other(ksig_action.sig_action.sa_mask);
 
                 info!("handle signal , siginfo: {:?}", siginfo);
 
@@ -207,7 +205,7 @@ fn save_context(blocked_sigs: &mut SigMask) {
     let cx = take_current_trap_cx();
     let mut ucx = UContext::empty();
     ucx.uc_mcontext.set_greps(cx.x);
-    task.set_signal_context(ucx);
+    // task.set_signal_context(ucx);
 }
 
 pub fn handle_default(signo: i32) {

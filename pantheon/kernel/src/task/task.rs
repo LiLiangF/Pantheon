@@ -106,8 +106,9 @@ pub struct SignalStruct {
 
     pub sigactions: SigActions,
 
-    pub sigcontext: Option<UContext>,
-    // pub sigstack: Option<SignalStack>,
+    pub sigucontext_ptr: AtomicUsize,
+
+    pub sigstack: Option<SignalStack>,
 }
 
 impl SignalStruct {
@@ -115,8 +116,8 @@ impl SignalStruct {
         Self {
             sigmask: SigMask::empty(),
             sigactions: SigActions::new(),
-            sigcontext: None,
-            // sigstack: None,
+            sigucontext_ptr: AtomicUsize::new(0),
+            sigstack: None,
         }
     }
 }
@@ -189,13 +190,13 @@ impl Task {
         unsafe { &mut (*self.tcb.get()).trap_context }
     }
 
-    pub fn sig_context(&self) -> &Option<UContext> {
-        unsafe { &(*self.sig_struct.get()).sigcontext }
-    }
+    // pub fn sig_context(&self) -> &Option<UContext> {
+    //     unsafe { &(*self.sig_struct.get()).sigcontext }
+    // }
 
-    pub fn sig_context_mut(&self) -> &mut Option<UContext> {
-        unsafe { &mut (*self.sig_struct.get()).sigcontext }
-    }
+    // pub fn sig_context_mut(&self) -> &mut Option<UContext> {
+    //     unsafe { &mut (*self.sig_struct.get()).sigcontext }
+    // }
 
     pub fn sig_mask(&self) -> &SigMask {
         unsafe { &(*self.sig_struct.get()).sigmask }
@@ -222,9 +223,25 @@ impl Task {
     }
 
     /// Set the signal context for the current task
-    pub fn set_signal_context(&self, signal_context: UContext) {
+    // pub fn set_signal_context(&self, signal_context: UContext) {
+    //     unsafe {
+    //         (*self.sig_struct.get()).sigucontext_ptr = Some(signal_context);
+    //     }
+    // }
+
+    pub fn sig_ucontext_ptr(&self) -> usize {
         unsafe {
-            (*self.sig_struct.get()).sigcontext = Some(signal_context);
+            (*self.sig_struct.get())
+                .sigucontext_ptr
+                .load(Ordering::Relaxed)
+        }
+    }
+
+    pub fn set_sig_ucontext_ptr(&self, ptr: usize) {
+        unsafe {
+            (*self.sig_struct.get())
+                .sigucontext_ptr
+                .store(ptr, Ordering::Relaxed);
         }
     }
 

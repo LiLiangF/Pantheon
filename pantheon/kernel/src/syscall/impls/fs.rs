@@ -757,7 +757,6 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
     if offset as usize != 0 {
         unimplemented!();
     } else {
-        unimplemented!();
         let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
         info!("[sys_sendfile]: read {:x} bytes from inputfile", len);
         let ret = out_file

@@ -123,6 +123,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
 
     let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+    println!("open ok");
     if app_inode.file_size() < 64 {
         return_errno!(Errno::ENOEXEC);
     }

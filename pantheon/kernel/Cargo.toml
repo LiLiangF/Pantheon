@@ -30,11 +30,13 @@ ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
 time_tracer = {path = "../lib/time_tracer" }
+ext4_rs = {path = "../lib/ext4_rs" }
 
 fdt = { git = "https://github.com/repnop/fdt" }
 sbi-rt = { version = "0.0.2", features = ["legacy"] }
 visionfive2-sd = { git = "https://github.com/os-module/visionfive2-sd.git" }
-lwext4-rs = { git = "https://github.com/os-module/lwext4", default-features = false }
+
+
 # External crates
 log  = "0"
 spin = "0"

@@ -17,7 +17,6 @@ use fat32::FATFile;
 #[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
-use lwext4_rs::{File as ExtFile, ReadDir as ExtDir};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utlis::errno::Errno;
@@ -72,14 +71,11 @@ impl InodeCache {
         }
     }
 }
-pub enum EXTFile {
-    EXT4FILE(ExtFile),
-    EXT4DIR(ExtDir),
-}
+
 #[derive(Clone)]
 pub enum FileData {
     FAT32File(Arc<FATFile>),
-    EXT4FILE(Arc<EXTFile>),
+    EXT4File(u32),
     Unused,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,6 +234,9 @@ pub trait Inode: Sync + Send {
     fn set_file_size(&self, len: usize) -> Result<(), Errno> {
         *self.inode_meta().unwrap().file_size.lock() = len;
         Ok(())
+    }
+    fn write_back<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
+        panic!("write_back");
     }
 }
 impl dyn Inode {}

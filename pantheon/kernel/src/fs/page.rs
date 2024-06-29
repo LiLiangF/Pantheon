@@ -12,6 +12,7 @@ use kmem::{
 use log::trace;
 use spin::Mutex;
 use utlis::errno::Errno;
+use vfs::{inode::Inode, File};
 
 // The difference compared to MmapPage is that it does not require a virtual
 // address.
@@ -35,11 +36,11 @@ pub struct FilePageInfo {
     /// Data block state
     pub data_states: [DataState; PAGE_SIZE / BLOCK_SIZE],
     /// Inode that this page related to
-    inode: Weak<FATFile>,
+    inode: Weak<dyn Inode>,
 }
 #[allow(unused)]
 impl FilePage {
-    pub fn new(perm: MapPermission, offset: usize, inode: Arc<FATFile>) -> Self {
+    pub fn new(perm: MapPermission, offset: usize, inode: Arc<dyn Inode>) -> Self {
         let data_frame = alloc_frame().expect("failed to alloc frame");
         assert!(offset % PAGE_SIZE == 0);
         let file_info = FilePageInfo {
@@ -63,7 +64,8 @@ impl FilePage {
 
     /// Read this page.
     /// `offset`: page offset
-    pub fn read(&self, offset: usize, buf: &mut [u8]) -> Result<usize, Errno> {
+    pub async fn read(&self, offset: usize, buf: &mut [u8]) -> Result<usize, Errno> {
+        println!("1111111");
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -71,19 +73,22 @@ impl FilePage {
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
-            self.load_buffer_if_needed(offset, end)?;
+            println!("1121212");
+            self.load_buffer_if_needed(offset, end).await?;
+            println!("222222");
             buf.copy_from_slice(&&self.data_frame.ppn.as_bytes_array()[offset..end]);
             Ok(end - offset)
         }
     }
     /// Write this page.
     /// `offset`: page offset
-    pub fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
+    pub async fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
         // trace!("[Page::write]: page addr {:#x}", self as *const Self as usize);
         trace!(
             "[Page::write]: page addr {:#x}",
             self as *const Self as usize
         );
+        println!("1111111");
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -91,7 +96,7 @@ impl FilePage {
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
-            self.mark_buffer_dirty_if_needed(offset, end)?;
+            self.mark_buffer_dirty_if_needed(offset, end).await?;
             self.data_frame.ppn.as_bytes_array()[offset..end].copy_from_slice(buf);
             Ok(end - offset)
         }
@@ -129,7 +134,7 @@ impl FilePage {
                         .to_vec();
 
                     // inode.write_from_direct(file_offset, data);
-                    inode.write_at(file_offset, &data);
+                    inode.clone().write_back(file_offset, data.len(), data);
                 }
                 _ => {}
             }
@@ -160,7 +165,7 @@ impl FilePage {
         self.data_frame.ppn.as_bytes_array()
     }
 
-    fn load_buffer_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
+    async fn load_buffer_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
 
@@ -188,7 +193,8 @@ impl FilePage {
                     .inode
                     .upgrade()
                     .unwrap()
-                    .read_at(file_offset, &mut src);
+                    .read_at(file_offset, src.len(), &mut src)
+                    .await;
                 dst.copy_from_slice(&src);
                 file_info.data_states[idx] = DataState::Load;
             }
@@ -196,7 +202,11 @@ impl FilePage {
         Ok(())
     }
 
-    fn mark_buffer_dirty_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
+    async fn mark_buffer_dirty_if_needed(
+        &self,
+        start_off: usize,
+        end_off: usize,
+    ) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
         trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
@@ -220,7 +230,8 @@ impl FilePage {
                     .inode
                     .upgrade()
                     .unwrap()
-                    .read_at(file_offset, &mut src);
+                    .read_at(file_offset, src.len(), &mut src)
+                    .await;
                 dst.copy_from_slice(src.as_slice());
                 trace!(
                     "outdated block, idx {}, start_page_off {:#x}",

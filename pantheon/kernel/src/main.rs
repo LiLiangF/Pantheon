@@ -21,7 +21,7 @@ extern crate hart;
 extern crate alloc;
 
 mod entry;
-pub mod ext4fs;
+// pub mod ext4fs2;
 pub mod fs;
 pub mod impls;
 pub mod ipc;

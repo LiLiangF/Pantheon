@@ -36,17 +36,7 @@ impl FAT32Inode {
             let file_data_arc = self.inode_meta().unwrap().file_data.lock().clone();
             let file_data_ref = Arc::as_ref(&file_data_arc); // 从Arc获取引用
 
-            let file = match file_data_ref {
-                FileData::FAT32File(vfile) => {
-                    Some(vfile)
-                    // 在这里处理vfile
-                }
-                _ => {
-                    None
-                    // 处理其他情况
-                }
-            };
-            *page_cache = Some(Arc::new(PageCache::new(file.unwrap().clone())));
+            *page_cache = Some(Arc::new(PageCache::new(self.clone())));
         }
     }
     pub fn file_data(&self) -> Arc<FATFile> {
@@ -103,7 +93,7 @@ impl Inode for FAT32Inode {
         let file_size = file.file_size();
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(Fat32File::new(file_meta));
-
+        println!("open");
         Ok(res.clone())
     }
 
@@ -133,6 +123,7 @@ impl Inode for FAT32Inode {
                 }
                 let read_size = page
                     .read(page_offset, &mut buf[buf_offset..buf_offset_end])
+                    .await
                     .expect("read page error");
                 offset += read_size;
                 buf_offset += read_size;
@@ -160,6 +151,7 @@ impl Inode for FAT32Inode {
                 }
                 let write_size = page
                     .write(page_offset, &buf[slice_offset..slice_offset_end])
+                    .await
                     .expect("read page error");
                 offset += write_size;
                 slice_offset += write_size;

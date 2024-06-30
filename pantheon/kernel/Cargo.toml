@@ -11,6 +11,7 @@ qemu_riscv = []
 busybox = []
 preliminary = []
 customized-sh = []
+runtests = []
 
 [dependencies]
 # Local crates

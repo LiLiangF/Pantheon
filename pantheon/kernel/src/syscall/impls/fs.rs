@@ -738,13 +738,13 @@ pub fn sys_newfstatat(
 
 // sendfile 71
 pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) -> Result {
-    println!(
+    info!(
         "[sys_sendfile]: out fd {} in fd {} offset {:#x} count {:#x}",
         out_fd, in_fd, offset, count
     );
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
-    // let mut total_write_size = 0usize;
+    let mut total_write_size = 0usize;
     let in_file = fd_table.table[in_fd as usize].as_ref().unwrap();
     let out_file = fd_table.table[out_fd as usize].as_ref().unwrap();
     if !in_file.readable() {
@@ -757,24 +757,19 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
     if offset as usize != 0 {
         unimplemented!();
     } else {
-        let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
-        info!("[sys_sendfile]: read {:x} bytes from inputfile", len);
-        let ret = out_file
-            .write(len as usize, &data_buffer[0..len as usize])
-            .await;
-        info!("[sys_sendfile]: return {:x} ", ret);
-        // loop {
-        //     let len = in_file
-        //         .pread(offset, data_buffer.len(), &mut data_buffer)
-        //         .await;
-        //     let len = len as usize;
-        //     if len == 0 {
-        //         break;
-        //     } else {
-        //         out_file.write(len, &data_buffer[0..len as usize]);
-        //         total_write_size += len;
-        //     }
-        // }
-        Ok(ret)
+        loop {
+            let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
+            println!("[sys_sendfile]: read {:x} bytes from input_file", len);
+            if len == 0 {
+                break;
+            } else {
+                out_file
+                    .write(len as usize, &data_buffer[0..len as usize])
+                    .await;
+                total_write_size += len as usize;
+            }
+        }
+        info!("[sys_sendfile]: return {:x} ", total_write_size);
+        Ok(total_write_size as isize)
     }
 }

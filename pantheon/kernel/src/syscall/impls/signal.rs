@@ -112,10 +112,10 @@ pub fn sys_sigprocmask(
     if set as usize != 0 {
         let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
 
-        new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
-        new_set.sub(Signal::SIGSTOP as u32);
-        new_set.sub(Signal::SIGILL as u32);
-        new_set.sub(Signal::SIGSEGV as u32);
+        // new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
+        // new_set.sub(Signal::SIGSTOP as u32);
+        // new_set.sub(Signal::SIGILL as u32);
+        // new_set.sub(Signal::SIGSEGV as u32);
 
         let how = MaskFlags::from_how(how);
         match how {

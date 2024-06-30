@@ -25,7 +25,9 @@ VF2 :=
 
 PRELIMINARY := 
 
-BUSYBOX := 1
+BUSYBOX := 
+
+RUNTESTS := 1
 
 QEMU_RISCV := 
 
@@ -60,6 +62,10 @@ endif
 
 ifneq ($(PRELIMINARY), )
 	FEATURES += preliminary
+endif
+
+ifneq ($(RUNTESTS), )
+	FEATURES += runtests
 endif
 
 ifneq ($(FEATURES), )

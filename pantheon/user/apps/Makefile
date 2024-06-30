@@ -5,6 +5,7 @@ BUILD_CRATES := \
 	initproc \
 	shell \
 	step1 \
+	runtests\
 
 
 build:

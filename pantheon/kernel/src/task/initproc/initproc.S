@@ -1,12 +1,3 @@
-.align 3
-.section .data
-.globl app_num
-app_num:
-	.quad 2
-	.quad initproc_entry
-	.quad shell_entry
-	.quad shell_tail
-
 
 .section .data
 .globl initproc_entry
@@ -31,5 +22,13 @@ shell_tail:
 step1_entry:
 	.incbin "target/riscv64gc-unknown-none-elf/release/step1"
 step1_tail:
+
+.section .data
+.globl test_entry
+.globl test_tail
+.align 3
+test_entry:
+	.incbin "target/riscv64gc-unknown-none-elf/release/runtests"
+test_tail:
 
 

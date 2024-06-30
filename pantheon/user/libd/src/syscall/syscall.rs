@@ -33,6 +33,7 @@ syscall_id!(SYS_UNAME, 160);
 syscall_id!(SYS_SCHED_YIELD, 124);
 syscall_id!(SYS_GETTIMEOFDAY, 169);
 syscall_id!(SYS_NANOSLEEP, 101);
+syscall_id!(SYSCALL_SYSTEMSHUTDOWN, 2003);
 
 #[inline(always)]
 fn syscall(id: usize, args: [usize; 6]) -> isize {
@@ -88,3 +89,5 @@ syscall!(sys_getcwd, SYS_GETCWD, *mut u8, usize);
 syscall!(sys_openat, SYS_OPENAT, isize, *const u8, usize, usize);
 
 syscall!(sys_getdents, SYS_GETDENTS64, usize, *mut u8, usize);
+
+syscall!(__system_shutdown, SYSCALL_SYSTEMSHUTDOWN);

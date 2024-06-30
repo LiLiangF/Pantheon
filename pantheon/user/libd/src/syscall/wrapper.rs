@@ -63,3 +63,8 @@ pub fn open(name: &str, flag: OpenFlags) -> isize {
 pub fn getdents(fd: usize, buf: &mut [u8]) -> isize {
     sys_getdents(fd, buf.as_mut_ptr(), buf.len())
 }
+
+pub fn system_shutdown() -> ! {
+    __system_shutdown();
+    panic!("Shutdown failed!");
+}

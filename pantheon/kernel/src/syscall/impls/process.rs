@@ -171,7 +171,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 // // confirm that child will be deallocated after removing from children list
                 let found_pid = child.get_taskid();
                 // get child's exit code
-                let exit_code = child.lock().exit_code.unwrap();
+                let exit_code = child.exitcode();
                 info!(
                     "[sys_waitpid]: found pid {} exit code {:?}",
                     found_pid, exit_code
@@ -216,7 +216,7 @@ pub fn sys_exit(exit_code: i8) -> Result {
     let task = take_current_task();
     task.terminate();
     if task.is_group_leader() {
-        task.lock().exit_code = Some(exit_code as usize);
+        task.set_exitcode(exit_code as i32);
     }
     // terminate_given_task(tid, exit_code);
     Ok(0)
@@ -326,8 +326,9 @@ pub fn sys_gettid() -> Result {
 }
 
 pub fn sys_exit_group(exit_code: i32) -> Result {
-    // let task = take_current_task();
+    let task = take_current_task();
     terminate_all_tasks();
+    task.set_exitcode(exit_code);
     Ok(0)
 }
 

@@ -1,7 +1,7 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::{intrinsics::mir::Return, panic};
+use core::{intrinsics::mir::Return, mem::min_align_of, panic, u8::MIN};
 
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
@@ -122,7 +122,13 @@ impl Inode for FAT32Inode {
             let page_cache = self.page_cache().as_ref().cloned().unwrap();
             let mut offset = offset;
             let mut buf_offset = 0;
-            let buf_end = len;
+
+            let buf_end;
+            if len > self.file_size() - offset {
+                buf_end = self.file_size() - offset;
+            } else {
+                buf_end = len;
+            }
 
             while buf_offset < buf_end {
                 let page = page_cache.get_page(offset, None).expect("get page error");
@@ -138,7 +144,7 @@ impl Inode for FAT32Inode {
                 buf_offset += read_size;
             }
 
-            buf.len() as isize
+            buf_end as isize
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {

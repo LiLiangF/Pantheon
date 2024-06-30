@@ -5,6 +5,7 @@ members = [
   "pantheon/user/apps/shell",
   "pantheon/user/apps/initproc",
   "pantheon/user/apps/step1",
+  "pantheon/user/apps/runtests",
   "pantheon/user/libd",
   "pantheon/lib/*",
 ]

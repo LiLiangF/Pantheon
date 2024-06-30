@@ -9,7 +9,7 @@ use core::{
     cell::SyncUnsafeCell,
     fmt::Debug,
     ptr::null,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::atomic::{AtomicI32, AtomicUsize, Ordering},
     task::Waker,
 };
 
@@ -58,16 +58,18 @@ pub struct Task {
     pub memory_set: Arc<SpinMutex<MemorySet>>,
     pub fd_table: Arc<SpinMutex<FdTable>>,
 
-    pub pcb: Arc<SpinMutex<ProcessControlBlock>>,
+    pub pcb: Arc<SpinMutex<ProcessInfo>>,
 
     pub tcb: SyncUnsafeCell<ThreadInfo>,
 
     // signal
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
     pub sig_struct: SyncUnsafeCell<SignalStruct>,
+    // exit
+    pub exitcode: AtomicI32,
 }
 
-pub struct ProcessControlBlock {
+pub struct ProcessInfo {
     pub task_status: TaskStatus,
 
     pub parent: Option<Weak<Task>>,
@@ -83,8 +85,7 @@ pub struct ProcessControlBlock {
     pub robust_list: RobustList,
     // process resource
     pub rlimit_nofile: RLimit,
-
-    pub exit_code: Option<usize>,
+    // pub exit_code: Option<usize>,
 }
 
 pub struct ThreadInfo {
@@ -97,8 +98,6 @@ pub struct ThreadInfo {
     pub clear_child_tid: Option<usize>,
 
     pub set_child_tid: Option<usize>,
-
-    pub thread_exit_code: Option<u32>,
 }
 
 pub struct SignalStruct {
@@ -173,7 +172,15 @@ impl Task {
         self.pcb.lock().task_status = TaskStatus::Zombie;
     }
 
-    pub fn pcb_map<T>(&self, f: impl FnOnce(&mut ProcessControlBlock) -> T) -> T {
+    pub fn set_exitcode(&self, exitcode: i32) {
+        self.exitcode.store(exitcode, Ordering::SeqCst);
+    }
+
+    pub fn exitcode(&self) -> i32 {
+        self.exitcode.load(Ordering::SeqCst)
+    }
+
+    pub fn pcb_map<T>(&self, f: impl FnOnce(&mut ProcessInfo) -> T) -> T {
         f(&mut self.pcb.lock())
     }
 
@@ -274,7 +281,7 @@ impl Drop for Task {
     fn drop(&mut self) {}
 }
 
-impl ProcessControlBlock {
+impl ProcessInfo {
     fn status(&self) -> TaskStatus {
         self.task_status
     }
@@ -303,7 +310,7 @@ impl ProcessControlBlock {
 
 impl Task {
     ///
-    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessControlBlock, KernelLockAction> {
+    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessInfo, KernelLockAction> {
         self.pcb.lock()
     }
 
@@ -328,12 +335,12 @@ impl Task {
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
-            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
+            pcb: Arc::new(SpinMutex::new(ProcessInfo {
                 task_status: TaskStatus::Ready,
                 parent: None,
                 children: Vec::new(),
                 thread_group: ThreadGroup::new(),
-                exit_code: None,
+                // exit_code: None,
                 current_path: AbsolutePath::from_str("/"), // cwd
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
@@ -347,10 +354,10 @@ impl Task {
                 waker: None,
                 clear_child_tid: None,
                 set_child_tid: None,
-                thread_exit_code: None,
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            exitcode: AtomicI32::new(0),
         });
         task.lock().thread_group.add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
@@ -578,12 +585,12 @@ impl Task {
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set,
             fd_table: Arc::new(SpinMutex::new(fd_table)),
-            pcb: Arc::new(SpinMutex::new(ProcessControlBlock {
+            pcb: Arc::new(SpinMutex::new(ProcessInfo {
                 task_status: TaskStatus::Ready,
                 thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
-                exit_code: Some(0),
+                // exit_code: Some(0),
                 current_path: parent_pcb.current_path.clone(),
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
@@ -594,10 +601,10 @@ impl Task {
                 waker: None,
                 clear_child_tid: ctid,
                 set_child_tid: None,
-                thread_exit_code: None,
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            exitcode: AtomicI32::new(0),
         });
         // 把新生成的进程加入到子进程向量中
         child_task.lock().thread_group.add(child_task.clone());
@@ -648,10 +655,10 @@ impl Task {
                 waker: None,
                 clear_child_tid: ctid,
                 set_child_tid: None,
-                thread_exit_code: None,
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            exitcode: AtomicI32::new(0),
         });
 
         let child_clone = child_task.clone();

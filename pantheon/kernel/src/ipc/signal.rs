@@ -185,6 +185,7 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                 let sig_context_ptr = trap_cx.sp() as *mut SignalContext;
                 copyout(token, sig_context_ptr, &sig_context);
                 // ra
+                println!("sigreturn {:x}", user_sigreturn as usize);
                 trap_cx.set_ra(user_sigreturn as usize);
                 // sepc
                 trap_cx.sepc = handler;

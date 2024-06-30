@@ -9,9 +9,11 @@ use kmem::{
     frame_allocator::{alloc_frame, FrameTracker},
     permission::MapPermission,
 };
+use ksync::mutex_add::SleepLock;
 use log::trace;
-use spin::Mutex;
 use utlis::errno::Errno;
+use vfs::{inode::Inode, File};
+type Mutex<T> = SleepLock<T>;
 
 // The difference compared to MmapPage is that it does not require a virtual
 // address.
@@ -35,11 +37,11 @@ pub struct FilePageInfo {
     /// Data block state
     pub data_states: [DataState; PAGE_SIZE / BLOCK_SIZE],
     /// Inode that this page related to
-    inode: Weak<FATFile>,
+    inode: Weak<dyn Inode>,
 }
 #[allow(unused)]
 impl FilePage {
-    pub fn new(perm: MapPermission, offset: usize, inode: Arc<FATFile>) -> Self {
+    pub fn new(perm: MapPermission, offset: usize, inode: Arc<dyn Inode>) -> Self {
         let data_frame = alloc_frame().expect("failed to alloc frame");
         assert!(offset % PAGE_SIZE == 0);
         let file_info = FilePageInfo {
@@ -63,7 +65,7 @@ impl FilePage {
 
     /// Read this page.
     /// `offset`: page offset
-    pub fn read(&self, offset: usize, buf: &mut [u8]) -> Result<usize, Errno> {
+    pub async fn read(&self, offset: usize, buf: &mut [u8]) -> Result<usize, Errno> {
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -71,14 +73,15 @@ impl FilePage {
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
-            self.load_buffer_if_needed(offset, end)?;
+            self.load_buffer_if_needed(offset, end).await?;
+
             buf.copy_from_slice(&&self.data_frame.ppn.as_bytes_array()[offset..end]);
             Ok(end - offset)
         }
     }
     /// Write this page.
     /// `offset`: page offset
-    pub fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
+    pub async fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
         // trace!("[Page::write]: page addr {:#x}", self as *const Self as usize);
         trace!(
             "[Page::write]: page addr {:#x}",
@@ -91,15 +94,15 @@ impl FilePage {
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
-            self.mark_buffer_dirty_if_needed(offset, end)?;
+            self.mark_buffer_dirty_if_needed(offset, end).await?;
             self.data_frame.ppn.as_bytes_array()[offset..end].copy_from_slice(buf);
             Ok(end - offset)
         }
     }
 
     /// Sync all buffers if needed
-    pub fn sync(&self) -> Result<(), Errno> {
-        let file_info = self.file_info.as_ref().unwrap().lock();
+    pub async fn sync(&self) -> Result<(), Errno> {
+        let file_info = self.file_info.as_ref().unwrap().lock().await;
         let inode = file_info.inode.upgrade().ok_or(Errno::EBADF)?;
         // let file_size = inode.file_size();
         // log::trace!("[Page::sync] sync page, file offset
@@ -129,7 +132,7 @@ impl FilePage {
                         .to_vec();
 
                     // inode.write_from_direct(file_offset, data);
-                    inode.write_at(file_offset, &data);
+                    inode.clone().write_back(file_offset, data.len(), data);
                 }
                 _ => {}
             }
@@ -138,7 +141,7 @@ impl FilePage {
     }
 
     /// Load all buffers
-    pub fn load_all_buffers(&self) -> Result<(), Errno> {
+    pub async fn load_all_buffers(&self) -> Result<(), Errno> {
         // trace!("[Page::load_all_buffers]: page addr {:#x}", self.bytes_array_ptr() as
         // usize);
         trace!(
@@ -146,7 +149,7 @@ impl FilePage {
             self.as_bytes_array_ptr() as usize
         );
         let len = PAGE_SIZE;
-        self.load_buffer_if_needed(0, len);
+        self.load_buffer_if_needed(0, len).await?;
         Ok(())
     }
 
@@ -160,11 +163,11 @@ impl FilePage {
         self.data_frame.ppn.as_bytes_array()
     }
 
-    fn load_buffer_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
+    async fn load_buffer_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
 
-        let mut file_info = self.file_info.as_ref().unwrap().lock();
+        let mut file_info = self.file_info.as_ref().unwrap().lock().await;
         for idx in start_buffer_idx..end_buffer_idx {
             if file_info.data_states[idx] == DataState::Unload {
                 // trace!("outdated block, idx {}, start_page_off {:#x}",idx,start_off);
@@ -188,7 +191,8 @@ impl FilePage {
                     .inode
                     .upgrade()
                     .unwrap()
-                    .read_at(file_offset, &mut src);
+                    .read_from(file_offset, &mut src)
+                    .await;
                 dst.copy_from_slice(&src);
                 file_info.data_states[idx] = DataState::Load;
             }
@@ -196,12 +200,17 @@ impl FilePage {
         Ok(())
     }
 
-    fn mark_buffer_dirty_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
+    async fn mark_buffer_dirty_if_needed(
+        &self,
+        start_off: usize,
+        end_off: usize,
+    ) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
         trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
 
-        let mut file_info = self.file_info.as_ref().unwrap().lock();
+        println!("mark");
+        let mut file_info = self.file_info.as_ref().unwrap().lock().await;
 
         for idx in start_buffer_idx..end_buffer_idx {
             if file_info.data_states[idx] == DataState::Unload {
@@ -220,7 +229,8 @@ impl FilePage {
                     .inode
                     .upgrade()
                     .unwrap()
-                    .read_at(file_offset, &mut src);
+                    .read_from(file_offset, &mut src)
+                    .await;
                 dst.copy_from_slice(src.as_slice());
                 trace!(
                     "outdated block, idx {}, start_page_off {:#x}",

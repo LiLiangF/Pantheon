@@ -14,18 +14,19 @@ use kmem::permission::MapPermission;
 use ksync::mutex::RwLock;
 use log::trace;
 use utlis::errno::Errno;
+use vfs::{inode::Inode, File};
 
 use super::page::FilePage;
 
 pub struct PageCache {
-    inode: Option<Weak<FATFile>>,
+    inode: Option<Weak<dyn Inode>>,
     // page number -> page
     pub pages: RwLock<BTreeMap<usize, Arc<FilePage>>>,
 }
 
 #[allow(unused)]
 impl PageCache {
-    pub fn new(inode: Arc<FATFile>) -> Self {
+    pub fn new(inode: Arc<dyn Inode>) -> Self {
         Self {
             inode: Some(Arc::downgrade(&inode)),
             pages: RwLock::new(BTreeMap::new()),
@@ -63,13 +64,13 @@ impl PageCache {
         }
     }
     /// Flush all pages to disk if needed
-    pub fn sync(&self) -> Result<(), Errno> {
+    pub async fn sync(&self) -> Result<(), Errno> {
         let mut page_set: Vec<Arc<FilePage>> = Vec::new();
         for (_, page) in self.pages.read().iter() {
             page_set.push(page.clone());
         }
         for page in page_set {
-            page.sync()?;
+            page.sync().await?;
         }
         Ok(())
     }

@@ -23,7 +23,7 @@ pub static EXT4_FS: Lazy<Arc<Ext4FileSystem>> = Lazy::new(|| Ext4FileSystem::new
 
 pub struct Ext4FileSystem {
     /// 当前文件系统所在的分区
-    pub ext4_fs: Arc<RwLock<Ext4>>,
+    pub ext4_fs: Arc<Ext4>,
     /// 文件系统信息结构体
     pub fs_info: Arc<Mutex<FSInfo>>,
     /// 文件系统的根inode

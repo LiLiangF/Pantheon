@@ -14,6 +14,7 @@ use vfs::{
     File, FileRet,
 };
 
+use super::filesystem::EXT4_FS;
 use crate::{ext4fs::page_cache::PageCache, return_errno};
 
 pub struct Ext4Inode {
@@ -166,5 +167,21 @@ impl Inode for Ext4Inode {
             // }
             total_write_size as isize
         })
+    }
+    fn read_from<'a>(self: Arc<Self>, _offset: usize, buf: &'a mut [u8]) -> FileRet {
+        let ino = match self
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone()
+            .as_ref()
+        {
+            FileData::EXT4File(ino) => ino,
+            _ => return 1 as isize,
+        };
+        let read_len = EXT4_FS.ext4_fs.read().read_at(ino, offset, read_buf)?;
+        read_len
     }
 }

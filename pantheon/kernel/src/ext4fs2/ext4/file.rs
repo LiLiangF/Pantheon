@@ -80,7 +80,7 @@ impl Ext4File {
     }
     // Because of the weak pointer, we need to create a page cache after creating
     // KFile.
-    fn file(&self) -> Arc<EXTFile> {
+    fn ext4_inode(&self) -> usize {
         let vfile = match self
             .file_meta
             .inode
@@ -99,12 +99,8 @@ impl Ext4File {
     }
 
     pub fn is_dir(&self) -> bool {
-        let file = self.file();
-        let is_dir = match self.file_meta.inode.inode_meta().unwrap().file_type {
-            FileType::Dir => true,
-            _ => false,
-        };
-        is_dir
+        let inode_num = self.ext4_inode();
+        EXT4_FS.ext4_fs.get_inode_ref(inode_num).inode.is_dir()
     }
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
@@ -244,7 +240,7 @@ pub fn chdir(path: AbsolutePath) -> bool {
     }
 }
 
-impl File for Fat32File {
+impl File for Ext4File {
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         Ok(self.file_meta.clone())
     }

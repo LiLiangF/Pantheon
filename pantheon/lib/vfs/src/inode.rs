@@ -238,6 +238,10 @@ pub trait Inode: Sync + Send {
     fn write_back<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         panic!("write_back");
     }
+
+    fn read_from<'a>(self: Arc<Self>, _offset: usize, buf: &'a mut [u8]) -> FileRet {
+        panic!("read_from");
+    }
 }
 impl dyn Inode {}
 #[cfg(feature = "inode-drop")]

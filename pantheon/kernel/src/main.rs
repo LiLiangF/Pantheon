@@ -10,7 +10,7 @@
 #![feature(sync_unsafe_cell)]
 #![feature(custom_mir)]
 #![feature(core_intrinsics)]
-
+#![feature(negative_impls)]
 #[macro_use]
 extern crate klog;
 

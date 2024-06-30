@@ -65,6 +65,24 @@ impl FAT32Inode {
     }
 }
 impl Inode for FAT32Inode {
+    fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
+        Box::pin(async move {
+            let file = match self
+                .inode_meta()
+                .unwrap()
+                .clone()
+                .file_data
+                .lock()
+                .clone()
+                .as_ref()
+            {
+                FileData::FAT32File(vfile) => vfile.clone(),
+                _ => return 1 as isize,
+            };
+            file.read_at(offset, buf);
+            buf.len() as isize
+        })
+    }
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
         Ok(self.inode_meta.clone())
     }
@@ -128,7 +146,6 @@ impl Inode for FAT32Inode {
                 offset += read_size;
                 buf_offset += read_size;
             }
-
             buf.len() as isize
         })
     }

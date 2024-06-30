@@ -64,13 +64,13 @@ impl PageCache {
         }
     }
     /// Flush all pages to disk if needed
-    pub fn sync(&self) -> Result<(), Errno> {
+    pub async fn sync(&self) -> Result<(), Errno> {
         let mut page_set: Vec<Arc<FilePage>> = Vec::new();
         for (_, page) in self.pages.read().iter() {
             page_set.push(page.clone());
         }
         for page in page_set {
-            page.sync()?;
+            page.sync().await?;
         }
         Ok(())
     }

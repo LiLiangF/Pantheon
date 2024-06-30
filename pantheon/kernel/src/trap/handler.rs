@@ -122,6 +122,7 @@ pub async fn user_trap_handler() {
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc
             );
+
             set_next_trigger();
             yield_now().await
         }

@@ -308,8 +308,11 @@ dependencies = [
  "config",
  "hart",
  "kernel-sync",
+ "klog",
  "log",
+ "riscv 0.11.1",
  "spin",
+ "utlis",
 ]
 
 [[package]]

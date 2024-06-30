@@ -51,7 +51,7 @@ Pantheon
 │  │  ├─ task                                                        
 │  │  ├─ time_tracer                                                 
 │  │  ├─ trap                                                        
-│  │  ├─ utlis                                                       
+│  │  ├─ utils                                                       
 │  │  └─ vfs                                                         
 │  └─ user                                                           
 │     ├─ apps                                                        

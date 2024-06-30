@@ -2,7 +2,7 @@ use libd::{
     println,
     syscall::{
         getdents, open,
-        utlis::{Dirent64, DirentType, OpenFlags},
+        utils::{Dirent64, DirentType, OpenFlags},
     },
 };
 

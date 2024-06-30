@@ -262,7 +262,7 @@ dependencies = [
  "nix",
  "riscv 0.11.1",
  "spin",
- "utlis",
+ "utils",
  "vfs",
  "xmas-elf",
 ]
@@ -402,7 +402,7 @@ dependencies = [
  "task",
  "time_tracer",
  "trap",
- "utlis",
+ "utils",
  "vfs",
  "virtio",
  "virtio-drivers",
@@ -636,11 +636,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3354b9ac3fae1ff6755cb6db53683adb661634f67557942dea4facebec0fee4b"
 
 [[package]]
-name = "utlis"
+name = "utils"
 version = "0.1.0"
 dependencies = [
  "log",
- "riscv 0.11.1",
+ "riscv 0.10.1",
  "thiserror-core",
  "time_tracer",
 ]
@@ -665,7 +665,7 @@ dependencies = [
  "nix",
  "riscv 0.10.1",
  "spin",
- "utlis",
+ "utils",
 ]
 
 [[package]]

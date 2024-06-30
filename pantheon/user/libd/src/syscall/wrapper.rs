@@ -2,7 +2,7 @@
 
 use super::{
     syscall::*,
-    utlis::{FileMode, OpenFlags},
+    utils::{FileMode, OpenFlags},
 };
 
 pub fn fork() -> isize {

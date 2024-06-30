@@ -12,7 +12,7 @@ time_tracer = []
 nix   = {path = "../nix"}
 klog  = {path = "../klog"}
 kpath = {path = "../kpath"}
-utlis  = {path = "../utlis"}
+utils  = {path = "../utils"}
 fat32 = {path = "../fat32"}
 
 # External crates

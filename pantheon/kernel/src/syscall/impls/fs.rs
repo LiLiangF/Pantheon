@@ -1,15 +1,15 @@
 //! 文件相关的系统调用
 
 use alloc::{string::ToString, sync::Arc, vec::Vec};
-use core::{cmp::min, intrinsics::mir::Return, mem::size_of, ops::Add};
+use core::{cmp::min, mem::size_of};
 
 use config::MAX_PATHLEN;
 use log::{debug, info, warn};
 use nix::{
-    CreateMode, Dirent, FcntlFlags, Iovec, Kstat, OpenFlags, SigMask, SyslogAction, TimeSpec,
-    RTC_RD_TIME, TIOCSPGRP,
+    CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, Iovec, Kstat, OpenFlags,
+    SigMask, SyslogAction, TimeSpec, RTC_RD_TIME, TIOCSPGRP,
 };
-use utlis::{
+use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
@@ -33,30 +33,8 @@ use crate::{
 };
 
 const AT_FDCWD: isize = -100;
-const LOG_BUF_LEN: usize = 4096;
-const LOG: &str = r"
-[    0.000000] Linux version 6.5.0-1-riscv64 (debian-kernel@lists.debian.org) (gcc-13 (Debian 13.3.0-1) 13.3.0, GNU ld (GNU Binutils for Debian) 2.40.0) #1 SMP Debian 6.5.10-1 (2024-06-30)
-";
 
-/// #define SYS_getcwd 17
-///
-/// 功能：获取当前工作目录；
-///
-/// 输入：
-///
-/// - char *buf：一块缓存区，用于保存当前工作目录的字符串。当buf设为NULL，
-///   由系统来分配缓存区。
-/// - size：buf 缓存区的大小。
-///
-/// 返回值：
-///
-/// - 成功：返回当前工作目录的字符串的指针。
-/// - 失败：则返回NULL。
-///
-/// ```c
-/// char *buf, size_t size;
-/// long ret = syscall(SYS_getcwd, buf, size);
-/// ```
+// #define SYS_getcwd 17
 pub fn sys_getcwd(buf: *mut u8, size: usize) -> Result {
     if buf as usize == 0 {
         return_errno!(Errno::EFAULT, "buf is NULL");
@@ -322,9 +300,12 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let dent_len = size_of::<Dirent>();
     let mut total_len: usize = 0;
     let fd_table = &task.fd_table.lock().table;
-
     if fd == AT_FDCWD {
-        let file = open(work_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+        let file = open(
+            work_path.clone(),
+            OpenFlags::O_RDONLY | OpenFlags::O_CREATE,
+            CreateMode::empty(),
+        )?;
         loop {
             if total_len + dent_len > len {
                 break;
@@ -701,13 +682,12 @@ pub fn sys_newfstatat(
     let token = current_user_token();
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
-    let path = translated_str(pathname);
+    let mut path = translated_str(pathname);
     info!(
         "[sys_newfstatat] drifd:{}, flags:{}, path {}",
         dirfd, _flags, path
     );
     let inner = task.lock();
-
     let buf_vec = translated_bytes_buffer(token, satabuf as *const u8, size_of::<Kstat>());
     let mut userbuf = UserBuffer::wrap(buf_vec);
     let mut kstat = Kstat::new();
@@ -778,35 +758,15 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
     }
 }
 
-// syslog 116
-pub fn sys_syslog(log_type: u32, buf: usize, len: usize) -> Result {
-    let log_type = SyslogAction::try_from(log_type);
-    if log_type.is_err() {
-        return_errno!(Errno::EINVAL);
-    }
-    let mut user_writer_buffer = UserBufferWriter::new(buf as *mut u8, len)?;
-    let user_buf: &mut [u8] = user_writer_buffer.buffer(0)?;
-    match log_type.unwrap() {
-        SyslogAction::OPEN | SyslogAction::CLOSE => Ok(0),
-        SyslogAction::READ | SyslogAction::ReadAll | SyslogAction::ReadClear => {
-            // let min_len = min(len, LOG_BUF_LEN);
-            let task = take_current_task();
-            let log = LOG.as_bytes();
-            let len = min(len, log.len());
-            // let token = current_user_token();
-            // the buf may be not valid, so we need to check it -- > sbrk heap
-            // let mut buf = translated_bytes_buffer(token, buf as *mut u8, min_len);
-
-            // let mut offset = 0;
-            // buf.iter_mut().for_each(|buf| {
-            //     let copy_len = min(log.len() - offset, buf.len());
-            //     buf[..copy_len].copy_from_slice(&log[offset..offset + copy_len]);
-            //     offset += copy_len;
-            // });
-            user_buf[0..len].copy_from_slice(log);
-            Ok(len as isize)
-        }
-        SyslogAction::Unknown => return_errno!(Errno::EINVAL),
-        _ => Ok(0),
-    }
+pub fn sys_faccessat(dirfd: isize, path: usize, mode: usize, flag: usize) -> Result {
+    info!(
+        "faccessat file: {:?},flag:{:?}, mode:{:?}",
+        path, flag, mode
+    );
+    let task = take_current_task();
+    let _path = check_and_clone_cstr(path as *const u8, Some(MAX_PATHLEN))?;
+    let _mode = FaccessatMode::from_bits_truncate(mode as u32);
+    let _flag = FaccessatFlags::from_bits_truncate(flag as u32);
+    // todo
+    Ok(0)
 }

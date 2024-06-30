@@ -8,22 +8,21 @@ use alloc::{
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
-use kmem::address::VirtAddr;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
 use task::ops::yield_now;
 use time_tracer::get_time;
-use utlis::errno::{Errno, Result};
+use utils::errno::{Errno, Result};
 
 use crate::{
     fs::fat32::open,
-    kmm::translated_str,
+    kmm::{copyout, translated_str},
     return_errno,
     syscall::user_access::check_and_clone_cstr_array,
     task::{
         exit::terminate_all_tasks,
         manager::TASK_MANAGER,
-        processor::{take_current_task, take_current_trap_cx},
+        processor::{current_user_token, take_current_task, take_current_trap_cx},
         schedule::spawn_utask,
     },
 };
@@ -302,18 +301,18 @@ pub fn sys_geteuid() -> Result {
 
 // get_robust_list 100
 pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize) -> Result {
-    warn!("[sys_get_robust_list]");
+    // warn!("[sys_get_robust_list]");
     // let task = if pid == 0 {
-    //     current_task().unwrap()
+    //     take_current_task()
     // } else {
-    //     match pid2task(pid) {
+    //     match TASK_MANAGER.get(pid).as_ref() {
     //         Some(tsk) => tsk,
     //         None => return_errno!(Errno::ESRCH, "no such pid:{:?}", pid),
     //     }
     // };
     // let token = current_user_token();
-    // let inner = task.inner_ref();
-    // let robust_list = &inner.robust_list;
+    // // let inner = task.inner_ref();
+    // let robust_list = task.lock().robust_list;
     // copyout(token, head_ptr, &robust_list.head);
     // copyout(token, len_ptr, &robust_list.len);
     // drop(inner);

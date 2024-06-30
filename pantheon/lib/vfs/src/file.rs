@@ -9,7 +9,7 @@ use klog::println;
 use kpath::AbsolutePath;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use spin::{Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use super::inode::Inode;
 use crate::FileRet;

@@ -6,7 +6,7 @@ use riscv::register::{
     scause::{self, Trap},
     sie, sscratch, sstatus, stval, stvec,
 };
-use utlis::riscv::{
+use utils::riscv::{
     enable_stimer_interrupt, external_interrupt_disable, external_interrupt_enable,
     interrupt_enable, is_interrupt_enable,
 };

@@ -19,7 +19,7 @@ use feature_no_page_cache::*;
 use kpath::AbsolutePath;
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 #[cfg(not(feature = "no-page-cache"))]
 pub const INODE_CACHE_LIMIT: usize = 1024;

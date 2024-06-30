@@ -454,3 +454,16 @@ pub const RLIMIT_MSGQUEUE: u32 = 12; // 用户可以为 POSIX 消息队列分配
 pub const RLIMIT_NICE: u32 = 13; // 用户可以设置的最大 nice 值
 pub const RLIMIT_RTPRIO: u32 = 14; // 用户可以设置的最大实时优先级
 pub const RLIMIT_RTTIME: u32 = 15; // 用户可以消耗的最大实时 CPU 时间
+
+bitflags! {
+    pub struct FaccessatMode: u32 {
+        const F_OK = 0;
+        const R_OK = 4;
+        const W_OK = 2;
+        const X_OK = 1;
+    }
+    pub struct FaccessatFlags: u32 {
+        const AT_SYMLINK_NOFOLLOW = 0x100;
+        const AT_EACCESS = 0x200;
+    }
+}

@@ -7,7 +7,7 @@ use core::{
 };
 
 use kmem::address::VirtAddr;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use crate::kmm::verify_area;
 

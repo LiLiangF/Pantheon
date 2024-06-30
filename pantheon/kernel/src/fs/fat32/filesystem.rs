@@ -4,7 +4,7 @@ use fat32::{root, FATFileSystem};
 use kpath::AbsolutePath;
 use ksync::mutex::Mutex;
 use spin::{Lazy, RwLock};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     filesystem::{FSInfo, FileSystem},
     inode::{FileData, FileType, Inode},

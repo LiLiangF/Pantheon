@@ -9,25 +9,6 @@ use libd::{
     syscall::{execve, exit, fork, system_shutdown, wait, yield_},
 };
 
-const TESTCASES: [&str; 17] = [
-    "cyclictest_testcode.sh",
-    "busybox_testcode.sh",
-    "time-test",
-    "libctest_testcode.sh",
-    "lmbench_testcode.sh",
-    "lua_testcode.sh",
-    "iozone_testcode.sh",
-    "libc-bench",
-    "unixbench_testcode.sh",
-    "netperf_testcode.sh",
-    "iperf_testcode.sh",
-    "interrupts-test-1",
-    "interrupts-test-2",
-    "copy-file-range-test-1",
-    "copy-file-range-test-2",
-    "copy-file-range-test-3",
-    "copy-file-range-test-4",
-];
 #[no_mangle]
 fn main() -> i32 {
     run_tests();

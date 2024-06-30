@@ -1,5 +1,5 @@
 mod macros;
 mod syscall;
-pub mod utlis;
+pub mod utils;
 mod wrapper;
 pub use wrapper::*;

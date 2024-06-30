@@ -10,11 +10,7 @@ use alloc::{
 
 use libd::{
     print, println, read_line,
-    syscall::{
-        chdir, execve, exit, fork, getcwd, getdents, open,
-        utlis::{Dirent64, DirentType, OpenFlags},
-        wait, yield_,
-    },
+    syscall::{chdir, execve, exit, fork, getcwd, open, wait, yield_},
 };
 use other::ls_prase;
 use spin::Mutex;

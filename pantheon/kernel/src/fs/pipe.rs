@@ -7,7 +7,7 @@ use alloc::{
 use nix::Kstat;
 use spin::Mutex;
 use task::ops::yield_now;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
 
 pub struct Pipe {

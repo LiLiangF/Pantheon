@@ -1,7 +1,7 @@
 use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
 use task::ops::yield_now;
 use time_tracer::{get_time_ms, get_timeval};
-use utlis::{
+use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
@@ -38,38 +38,6 @@ pub fn sys_times(buf: *const u8) -> Result {
         }
         .as_bytes(),
     );
-    Ok(0)
-}
-
-/// struct utsname {
-/// 	char sysname\[65\];
-/// 	char nodename\[65\];
-/// 	char release\[65\];
-/// 	char version\[65\];
-/// 	char machine\[65\];
-/// 	char domainname\[65\];
-/// };
-///
-/// #define SYS_uname 160
-///
-/// 功能：打印系统信息；
-///
-/// 输入：utsname结构体指针用于获得系统信息数据；
-///
-/// 返回值：成功返回0，失败返回-1;
-///
-/// ```c
-/// struct utsname *uts;
-/// int ret = syscall(SYS_uname, uts);
-/// ```
-pub fn sys_uname(buf: *const u8) -> Result {
-    let token = current_user_token();
-    let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(
-        token,
-        buf,
-        core::mem::size_of::<Utsname>(),
-    ));
-    userbuf.write(Utsname::get().as_bytes());
     Ok(0)
 }
 

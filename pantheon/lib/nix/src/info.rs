@@ -13,12 +13,12 @@ pub struct Utsname {
 impl Utsname {
     pub fn get() -> Self {
         Self {
-            sysname: Utsname::str2u8("Pantheon-OS"),
-            nodename: Utsname::str2u8("zako-zako~"),
+            sysname: Utsname::str2u8("Linux"),
+            nodename: Utsname::str2u8("Pantheon"),
             release: Utsname::str2u8("5.0"),
             version: Utsname::str2u8("5.13"),
             machine: Utsname::str2u8("riscv64"),
-            domainname: Utsname::str2u8("Jeremy_test"),
+            domainname: Utsname::str2u8("Rust"),
         }
     }
 

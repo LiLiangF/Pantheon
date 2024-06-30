@@ -1,7 +1,7 @@
 use alloc::{collections::BTreeMap, sync::Arc, vec};
 
 use config::{KERNEL_DIRECT_OFFSET, PAGE_SIZE};
-use utlis::async_utlis::block_on;
+use utils::async_utils::block_on;
 use vfs::{file::SeekFrom, File};
 
 use crate::{

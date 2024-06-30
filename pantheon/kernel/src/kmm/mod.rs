@@ -1,7 +1,6 @@
 use alloc::{slice, string::String, vec::Vec};
 use core::{cmp::min, intrinsics::unlikely, mem::size_of, ops::Add};
 
-use arch::interrupt::enable_visit_user_memory;
 use config::PAGE_SIZE;
 use kalloc::{heap_test, init_heap};
 use kmem::{
@@ -11,7 +10,7 @@ use kmem::{
 };
 use log::{debug, info};
 use riscv::register::satp;
-use utlis::{async_utlis::block_on, errno::Errno};
+use utils::{async_utils::block_on, errno::Errno};
 
 use self::kvmm::acquire_kvmm;
 use crate::{return_errno, task::processor::take_current_task};

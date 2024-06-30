@@ -20,7 +20,7 @@ klog   = {path = "../lib/klog"}
 kmem   = {path = "../lib/kmem"}
 hart   = {path = "../lib/hart"}
 kalloc = {path = "../lib/kalloc"}
-utlis  = {path = "../lib/utlis"}
+utils  = {path = "../lib/utils"}
 nix    = {path = "../lib/nix"}
 arch    = {path = "../lib/arch"}
 trap   = {path = "../lib/trap"}

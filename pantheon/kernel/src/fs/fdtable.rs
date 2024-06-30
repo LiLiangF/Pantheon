@@ -2,7 +2,7 @@ use config::USER_STACK_SIZE;
 use log::{debug, info};
 use nix::{CreateMode, OpenFlags, RLIMIT_NOFILE, RLIMIT_STACK};
 use time_tracer::get_timeval;
-use utlis::errno::{Errno, GernelRes, Result};
+use utils::errno::{Errno, GernelRes, Result};
 use vfs::{file::File, inode::Inode};
 extern crate alloc;
 use alloc::{
@@ -89,7 +89,7 @@ impl FdTable {
     /// Open a file according to the inode.
     /// Return file descriptor.
     pub fn open(&mut self, inode: Arc<dyn Inode>, flags: OpenFlags) -> GernelRes<isize> {
-        let mut inner_lock = inode.inode_meta().unwrap();
+        let inner_lock = inode.inode_meta().unwrap();
         inner_lock.time_info.lock().set_access_time(get_timeval()); // 设置inode的access时间
         debug!(
             "[FdTable::open] inode ino: {}, name: {}",

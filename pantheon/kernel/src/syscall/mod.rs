@@ -7,13 +7,13 @@ pub mod impls;
 pub mod user_access;
 // 系统调用号
 use impls::{
-    sys_clock_gettime, sys_exit_group, sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid,
-    sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat, sys_ppoll,
-    sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
-    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_syslog, sys_writev,
+    sys_clock_gettime, sys_exit_group, sys_faccessat, sys_fcntl, sys_get_robust_list, sys_geteuid,
+    sys_getpgid, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat,
+    sys_ppoll, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
+    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sysinfo,
+    sys_syslog, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
-use user_access::UserBufferWriter;
 
 use self::impls::{
     sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,
@@ -78,6 +78,7 @@ gen_syscallid! {
      SYS_LINKAT = 37,
      SYS_UMOUNT2 = 39,
      SYS_MOUNT = 40,
+     SYS_FACCESSAT = 48,
      SYS_CHDIR = 49,
      SYS_OPENAT = 56,
      SYS_CLOSE = 57,
@@ -113,6 +114,7 @@ gen_syscallid! {
      SYS_GETUID = 174,
      SYS_GETEUID = 175,
      SYS_GETTID = 178,
+     SYS_SYSINFO = 179,
      SYS_SHMGET = 194,
      SYS_SHMCTL = 195,
      SYS_SHMAT = 196,
@@ -255,6 +257,13 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         }
         SyscallId::SYS_SIGRETURN => sys_sigreturn(),
         SyscallId::SYS_SYSLOG => sys_syslog(args[0] as u32, args[1] as usize, args[2] as usize),
+        SyscallId::SYS_FACCESSAT => sys_faccessat(
+            args[0] as isize,
+            args[1] as usize,
+            args[2] as usize,
+            args[3] as usize,
+        ),
+        SyscallId::SYS_SYSINFO => sys_sysinfo(args[0] as usize),
     };
 
     match ret {

@@ -19,7 +19,7 @@
 // use tcp::{TcpSocket, TCP_MSS};
 // use udp::UdpSocket;
 // use unix::make_unix_socket_pair;
-// use utlis::errno::{AsyscallRet, Errno, Result};
+// use utils::errno::{AsyscallRet, Errno, Result};
 // use vfs::File;
 
 // use crate::task::processor::take_current_task;

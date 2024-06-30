@@ -6,7 +6,7 @@ use alloc::{
 use config::INIT_PROCESS;
 use kernel_sync::SpinMutex;
 use spin::Lazy;
-use utlis::errno::{GernelRes, Result};
+use utils::errno::{GernelRes, Result};
 
 use super::task::Task;
 

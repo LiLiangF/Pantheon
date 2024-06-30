@@ -1,7 +1,7 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::{intrinsics::mir::Return, mem::min_align_of, panic, u8::MIN};
+use core::{panic, u8::MIN};
 
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
@@ -9,7 +9,7 @@ use fat32::{root, FATFile, FATFileSystem};
 use kpath::AbsolutePath;
 use log::info;
 use spin::{Lazy, Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::FileMeta,
     inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},

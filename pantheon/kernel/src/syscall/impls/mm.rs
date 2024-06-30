@@ -8,7 +8,7 @@ use kmem::{
 };
 use log::info;
 use nix::{MmapFlags, MmapProts, IPC_PRIVATE, IPC_RMID};
-use utlis::errno::{Errno, Result};
+use utils::errno::{Errno, Result};
 
 use crate::{
     ipc::shm::{create_shm, remove_shm},
@@ -81,7 +81,7 @@ pub fn sys_shmget(key: usize, size: usize, shmflg: usize) -> Result {
 }
 
 // shmctl 195
-pub fn sys_shmctl(key: usize, cmd: usize, buf: *const u8) -> Result {
+pub fn sys_shmctl(key: usize, cmd: usize, _buf: *const u8) -> Result {
     if cmd == IPC_RMID {
         remove_shm(key);
     } else {
@@ -91,7 +91,7 @@ pub fn sys_shmctl(key: usize, cmd: usize, buf: *const u8) -> Result {
 }
 
 // shmat 196
-pub fn sys_shmat(key: usize, address: usize, shmflg: usize) -> Result {
+pub fn sys_shmat(key: usize, address: usize, _shmflg: usize) -> Result {
     let task = take_current_task();
     let mut memory_set = task.memory_set.lock();
     let address = if address == 0 {

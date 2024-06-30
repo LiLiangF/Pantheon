@@ -55,8 +55,7 @@ use fat32::{Dir as FatDir, DirError, FATFile, VirtFileType, ATTR_DIRECTORY};
 use kpath::AbsolutePath;
 use log::info;
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
-use spin::MutexGuard;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
     inode::{FileData, FileType, Inode, InodeCache, INODE_CACHE},
@@ -244,6 +243,9 @@ pub fn open(
     } else {
         match FAT32_FS.root_inode.file_data().find(pathv.clone()) {
             Ok(file) => {
+                if flags.contains(OpenFlags::O_TRUNC) {
+                    file.clear();
+                }
                 let name = file.name();
                 info!("OPEN FILE:{}", name);
                 let inode = FAT32Inode::new(

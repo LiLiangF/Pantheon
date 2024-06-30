@@ -13,7 +13,7 @@ config = {path = "../config"}
 ksync = {path = "../ksync"}
 nix =  {path = "../nix"}
 vfs = {path = "../vfs"}
-utlis = {path = "../utlis"}
+utils = {path = "../utils"}
 
 # External crates
 spin = "0"

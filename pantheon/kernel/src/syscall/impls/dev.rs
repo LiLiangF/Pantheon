@@ -1,6 +1,6 @@
 use log::info;
 use nix::{RTC_RD_TIME, TCGETS, TCSETS, TIOCGPGRP, TIOCGWINSZ, TIOCSPGRP};
-use utlis::errno::{Errno, Result};
+use utils::errno::{Errno, Result};
 
 use crate::{
     return_errno,

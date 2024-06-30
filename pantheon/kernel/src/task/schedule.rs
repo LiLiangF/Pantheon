@@ -7,7 +7,7 @@ use core::{
 
 use hart::env::EnvContext;
 use log::info;
-use utlis::async_utlis;
+use utils::async_utils;
 
 use crate::{
     task::{exit::handle_exit, processor::get_current_processor, task::Task},
@@ -16,7 +16,7 @@ use crate::{
 
 pub async fn user_loop(task: Arc<Task>) {
     info!("into user_loop");
-    task.waker(async_utlis::take_waker().await);
+    task.waker(async_utils::take_waker().await);
     loop {
         trap_return(&task);
         if task.is_zombie() {

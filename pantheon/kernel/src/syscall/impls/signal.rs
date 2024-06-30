@@ -4,7 +4,7 @@ use nix::{
     KSigAction, MaskFlags, OtherInfo, SAFlags, SaHandlerType, SigAction, SigCode, SigInfo, SigMask,
     SigSet, Signal, UContext, UserSigInfo, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
 };
-use utlis::errno::{Errno, Result};
+use utils::errno::{Errno, Result};
 
 use crate::{
     ipc::signal::SignalContext,

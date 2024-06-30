@@ -1,4 +1,5 @@
 use alloc::collections::VecDeque;
+use core::ptr;
 
 use log::{debug, error, info};
 use nix::{
@@ -159,36 +160,34 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
 
                 let sig_context = SignalContext::from_another(trap_cx, old_sigmask);
 
-                let memory_set = task.memory_set.lock();
-                let token = memory_set.token();
-                drop(memory_set);
                 // save_context(old);
-                // todo add update trap_cx.set_sigcontext()
+                // todo
+                // add update trap_cx.set_sigcontext()
 
-                trap_cx.x[2] -= core::mem::size_of::<UContext>(); // sp -= sizeof(ucontext)
+                trap_cx.sub_sp(core::mem::size_of::<UContext>()); // sp -= sizeof(ucontext)
                 let ucontext_ptr = trap_cx.sp();
-                trap_cx.x[2] -= core::mem::size_of::<UserSigInfo>(); // sp -= sizeof(siginfo)
+                trap_cx.sub_sp(core::mem::size_of::<UserSigInfo>()); // sp -= sizeof(siginfo)
                 let siginfo_ptr = trap_cx.sp();
 
-                // a0
-                trap_cx.set_a0(signo as usize);
-                // a1 (args1 = siginfo)
-                trap_cx.set_a1(siginfo_ptr);
-                // a2 (args2 = ucontext)
-                trap_cx.set_a2(ucontext_ptr);
                 let mut ucontext = UContext::empty();
                 ucontext.uc_mcontext.greps[1] = trap_cx.sepc; // pc
-                copyout(token, ucontext_ptr as *mut UContext, &ucontext);
+
+                // copyout(token, ucontext_ptr as *mut UContext, &ucontext);
+                unsafe { ptr::write(ucontext_ptr as *mut UContext, ucontext) }
 
                 // sp -= sizeof(sigcontext)
-                trap_cx.x[2] -= core::mem::size_of::<SignalContext>();
+                trap_cx.sub_sp(core::mem::size_of::<SignalContext>());
                 let sig_context_ptr = trap_cx.sp() as *mut SignalContext;
-                copyout(token, sig_context_ptr, &sig_context);
-                // ra
-                info!("sigreturn {:x}", user_sigreturn as usize);
-                trap_cx.set_ra(user_sigreturn as usize);
-                // sepc
-                trap_cx.sepc = handler;
+                // copyout(token, sig_context_ptr, &sig_context);
+                unsafe { ptr::write(sig_context_ptr as *mut SignalContext, sig_context) }
+
+                trap_cx.update_sig_context(
+                    signo as usize,
+                    siginfo_ptr,
+                    ucontext_ptr,
+                    user_sigreturn as usize,
+                    handler,
+                );
             }
             SaHandlerType::Error => {
                 unimplemented!()
@@ -276,12 +275,12 @@ fn sig_ignore(_sig: Signal) {
     return;
 }
 
-pub fn copy_to_user<T>(dst: *mut T, src: &T) -> Result<(), Errno> {
-    let src_slice = unsafe {
-        core::slice::from_raw_parts(src as *const T as *const u8, core::mem::size_of::<T>())
-    };
+// pub fn copy_to_user<T>(dst: *mut T, src: &T) -> Result<(), Errno> {
+//     let src_slice = unsafe {
+//         core::slice::from_raw_parts(src as *const T as *const u8,
+// core::mem::size_of::<T>())     };
 
-    let buffer = UserBufferWriter::new(dst as *mut T, core::mem::size_of::<T>())?
-        .copy_to_user(&src_slice, 0);
-    Ok(())
-}
+//     let buffer = UserBufferWriter::new(dst as *mut T,
+// core::mem::size_of::<T>())?         .copy_to_user(&src_slice, 0);
+//     Ok(())
+// }

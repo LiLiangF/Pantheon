@@ -121,17 +121,27 @@ impl TrapContext {
 
     pub fn update_sig_context(
         &mut self,
-        entry: usize,
-        sp: usize,
-        argc: usize,
-        argv: usize,
-        envp: usize,
+        signo: usize,
+        siginfo_ptr: usize,
+        ucontext_ptr: usize,
+        sigreturn: usize,
+        handler: usize,
     ) {
-        self.sepc = entry;
-        self.set_sp(sp);
-        self.set_a0(argc);
-        self.set_a1(argv);
-        self.set_a2(envp);
+        self.sepc = handler;
+        self.set_a0(signo);
+        self.set_a1(siginfo_ptr);
+        self.set_a2(ucontext_ptr);
+        self.set_ra(sigreturn);
+        // // a0
+        // trap_cx.set_a0(signo as usize);
+        // // a1 (args1 = siginfo)
+        // trap_cx.set_a1(siginfo_ptr);
+        // // a2 (args2 = ucontext)
+        // trap_cx.set_a2(ucontext_ptr);
+        // // ra
+        // trap_cx.set_ra(user_sigreturn as usize);
+        // // sepc
+        // trap_cx.sepc = handler;
     }
 
     /// 通用寄存器 `x0`

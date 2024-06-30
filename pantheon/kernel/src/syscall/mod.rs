@@ -10,7 +10,7 @@ use impls::{
     sys_clock_gettime, sys_exit_group, sys_fcntl, sys_get_robust_list, sys_geteuid, sys_getpgid,
     sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat, sys_ppoll,
     sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
-    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_writev,
+    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_syslog, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 use user_access::UserBufferWriter;
@@ -97,10 +97,12 @@ gen_syscallid! {
      SYS_NANOSLEEP = 101,
      SYS_SETITIMER = 103,
      SYS_CLOCK_GETTIME = 113,
+     SYS_SYSLOG = 116,
      SYS_SCHED_YIELD = 124,
      SYS_KILL = 129,
      SYS_SIGACTION = 134,
      SYS_SIGPROCMASK = 135,
+     SYS_SIGRETURN = 139,
      SYS_TIMES = 153,
      SYS_SETPGID = 154,
      SYS_GETPGID = 155,
@@ -251,6 +253,8 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_SENDFILE => {
             sys_sendfile(args[0] as i32, args[1] as i32, args[2], args[3]).await
         }
+        SyscallId::SYS_SIGRETURN => sys_sigreturn(),
+        SyscallId::SYS_SYSLOG => sys_syslog(args[0] as u32, args[1] as usize, args[2] as usize),
     };
 
     match ret {

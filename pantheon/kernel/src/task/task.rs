@@ -213,6 +213,10 @@ impl Task {
         unsafe { &mut (*self.sig_struct.get()).sigmask }
     }
 
+    pub fn set_sig_mask(&self, sigmask: SigMask) {
+        unsafe { (*self.sig_struct.get()).sigmask = sigmask }
+    }
+
     // pub fn sig_actions(&self) -> &SigActions {
     //     unsafe { &(*self.sig_struct.get()).sigactions }
     // }

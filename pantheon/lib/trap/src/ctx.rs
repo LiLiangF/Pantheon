@@ -154,6 +154,15 @@ macro_rules! gen_register_getter_setter {
                     self.x[$offset] = val;
                 }
 
+                #[inline(always)]
+                pub fn [<add_ $reg>](&mut self, val: usize) {
+                    self.x[$offset] += val;
+                }
+
+                #[inline(always)]
+                pub fn [<sub_ $reg>](&mut self, val: usize) {
+                    self.x[$offset] -= val;
+                }
 
                 #[inline(always)]
                 pub fn [<$reg>](&self) -> usize {

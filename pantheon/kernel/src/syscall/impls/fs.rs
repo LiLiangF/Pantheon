@@ -1,13 +1,13 @@
 //! 文件相关的系统调用
 
 use alloc::{string::ToString, sync::Arc, vec::Vec};
-use core::{mem::size_of, ops::Add};
+use core::{cmp::min, intrinsics::mir::Return, mem::size_of, ops::Add};
 
 use config::MAX_PATHLEN;
 use log::{debug, info, warn};
 use nix::{
-    CreateMode, Dirent, FcntlFlags, Iovec, Kstat, OpenFlags, SigMask, TimeSpec, RTC_RD_TIME,
-    TIOCSPGRP,
+    CreateMode, Dirent, FcntlFlags, Iovec, Kstat, OpenFlags, SigMask, SyslogAction, TimeSpec,
+    RTC_RD_TIME, TIOCSPGRP,
 };
 use utlis::{
     errno::{Errno, Result},
@@ -23,7 +23,7 @@ use crate::{
         pipe::make_pipe,
         stdio::Stdin,
     },
-    kmm::{translated_bytes_buffer, translated_str},
+    kmm::{copyout, translated_bytes_buffer, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -33,6 +33,10 @@ use crate::{
 };
 
 const AT_FDCWD: isize = -100;
+const LOG_BUF_LEN: usize = 4096;
+const LOG: &str = r"
+[    0.000000] Linux version 6.5.0-1-riscv64 (debian-kernel@lists.debian.org) (gcc-13 (Debian 13.3.0-1) 13.3.0, GNU ld (GNU Binutils for Debian) 2.40.0) #1 SMP Debian 6.5.10-1 (2024-06-30)
+";
 
 /// #define SYS_getcwd 17
 ///
@@ -771,5 +775,38 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
         }
         info!("[sys_sendfile]: return {:x} ", total_write_size);
         Ok(total_write_size as isize)
+    }
+}
+
+// syslog 116
+pub fn sys_syslog(log_type: u32, buf: usize, len: usize) -> Result {
+    let log_type = SyslogAction::try_from(log_type);
+    if log_type.is_err() {
+        return_errno!(Errno::EINVAL);
+    }
+    let mut user_writer_buffer = UserBufferWriter::new(buf as *mut u8, len)?;
+    let user_buf: &mut [u8] = user_writer_buffer.buffer(0)?;
+    match log_type.unwrap() {
+        SyslogAction::OPEN | SyslogAction::CLOSE => Ok(0),
+        SyslogAction::READ | SyslogAction::ReadAll | SyslogAction::ReadClear => {
+            // let min_len = min(len, LOG_BUF_LEN);
+            let task = take_current_task();
+            let log = LOG.as_bytes();
+            let len = min(len, log.len());
+            // let token = current_user_token();
+            // the buf may be not valid, so we need to check it -- > sbrk heap
+            // let mut buf = translated_bytes_buffer(token, buf as *mut u8, min_len);
+
+            // let mut offset = 0;
+            // buf.iter_mut().for_each(|buf| {
+            //     let copy_len = min(log.len() - offset, buf.len());
+            //     buf[..copy_len].copy_from_slice(&log[offset..offset + copy_len]);
+            //     offset += copy_len;
+            // });
+            user_buf[0..len].copy_from_slice(log);
+            Ok(len as isize)
+        }
+        SyslogAction::Unknown => return_errno!(Errno::EINVAL),
+        _ => Ok(0),
     }
 }

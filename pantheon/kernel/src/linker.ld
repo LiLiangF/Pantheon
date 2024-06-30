@@ -11,12 +11,12 @@ SECTIONS
     .text : {
         *(.text.entry)
         . = ALIGN(4K);
-        strampoline = .;
-        *(.text.trampoline)
-        . = ALIGN(4K);
+        ssignal = .;
+        /* *(.text.trampoline) */
+        /* . = ALIGN(4K); */
         *(.text.signal);
         . = ALIGN(4K);
-        etrampoline = .;
+        esignal = .;
         *(.text .text.*)
     }
 

@@ -3,7 +3,6 @@ use nix::{RTC_RD_TIME, TCGETS, TCSETS, TIOCGPGRP, TIOCGWINSZ, TIOCSPGRP};
 use utlis::errno::{Errno, Result};
 
 use crate::{
-    kmm::translated_mut,
     return_errno,
     task::processor::{current_user_token, take_current_task},
 };

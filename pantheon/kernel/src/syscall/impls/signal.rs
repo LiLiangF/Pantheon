@@ -2,16 +2,16 @@ use config::INIT_PROCESS;
 use log::info;
 use nix::{
     KSigAction, MaskFlags, OtherInfo, SAFlags, SaHandlerType, SigAction, SigCode, SigInfo, SigMask,
-    SigSet, Signal, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
+    SigSet, Signal, UContext, UserSigInfo, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
 };
 use utlis::errno::{Errno, Result};
 
 use crate::{
-    kmm::translated_ref,
+    ipc::signal::SignalContext,
     return_errno,
     task::{
         manager::{TaskManager, TASK_MANAGER},
-        processor::{current_user_token, take_current_task},
+        processor::{current_user_token, take_current_task, take_current_trap_cx},
     },
 };
 
@@ -178,5 +178,38 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
         _ if pid < -1 => {}
         _ => {}
     }
+    Ok(0)
+}
+
+// 139
+
+pub fn sys_sigreturn() -> Result {
+    let token = current_user_token();
+    let task = take_current_task();
+
+    let trap_cx = take_current_trap_cx();
+
+    // 还原被保存的 signal_context
+    // 函数调用保证了 x[2] 的值是 sig_context 的地址
+    // (user signal handler执行前后x[2] 值不变)
+    let sig_context_ptr = trap_cx.sp();
+    trap_cx.add_sp(core::mem::size_of::<SignalContext>());
+    let siginfo_ptr = trap_cx.sp();
+    trap_cx.add_sp(core::mem::size_of::<UserSigInfo>());
+    let ucontext_ptr = trap_cx.sp();
+    trap_cx.add_sp(core::mem::size_of::<UContext>());
+    let ucx_ptr = ucontext_ptr as *const UContext;
+    let scx_ptr = sig_context_ptr as *mut SignalContext;
+
+    let ucontext = unsafe { &(*ucx_ptr) };
+    let sig_context = unsafe { &(*scx_ptr) };
+
+    let sigmask = sig_context.mask.clone();
+    // 还原 signal handler 之前的 trap context
+    *trap_cx = sig_context.context.clone();
+    // 还原 signal handler 之前的 signal mask
+    task.set_sig_mask(sigmask);
+    trap_cx.sepc = ucontext.uc_mcontext.greps[1];
+
     Ok(0)
 }

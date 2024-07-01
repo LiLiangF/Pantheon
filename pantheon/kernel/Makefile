@@ -31,12 +31,18 @@ RUNTESTS := 1
 
 QEMU_RISCV := 
 
+TIME_TRACER := 
+
 DEV := 1
 
 SH := 
 
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
+endif
+
+ifneq ($(TIME_TRACER), )
+	FEATURES += time_tracer
 endif
 
 ifneq ($(SH), )

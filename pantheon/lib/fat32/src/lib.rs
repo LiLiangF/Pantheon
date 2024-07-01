@@ -13,9 +13,9 @@ pub mod vf;
 use alloc::{string::String, vec::Vec};
 use core::{convert::TryInto, iter::Iterator, str};
 extern crate alloc;
-#[cfg(feature = "time-tracer")]
+#[cfg(feature = "time_tracer")]
 #[macro_use]
-extern crate time_tracer;
+extern crate ktime;
 
 pub use bpb::*;
 pub use cache::*;

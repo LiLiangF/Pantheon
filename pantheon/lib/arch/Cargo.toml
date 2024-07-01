@@ -9,7 +9,7 @@ default = []
 
 [dependencies]
 # Local crates
-time_tracer = {path = "../time_tracer" }
+ktime = {path = "../ktime" }
 # External crates
 riscv = "0.11"
 log = "0.4"

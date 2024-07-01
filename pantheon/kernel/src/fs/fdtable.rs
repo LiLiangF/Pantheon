@@ -1,7 +1,7 @@
 use config::USER_STACK_SIZE;
 use log::{debug, info};
 use nix::{CreateMode, OpenFlags, RLIMIT_NOFILE, RLIMIT_STACK};
-use time_tracer::get_timeval;
+use ktime::get_timeval;
 use utils::errno::{Errno, GernelRes, Result};
 use vfs::{file::File, inode::Inode};
 extern crate alloc;

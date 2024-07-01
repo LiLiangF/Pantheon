@@ -6,7 +6,7 @@ use nix::{
     KSigAction, MContext, SAFlags, SaHandlerType, SigAction, SigInfo, SigMask, Signal, SignalStack,
     UContext, UserSigInfo, SIG_NUM,
 };
-use trap::ctx::{TrapContext, UserContext};
+use trap::ctx::TrapContext;
 use utils::errno::Errno;
 
 use crate::{

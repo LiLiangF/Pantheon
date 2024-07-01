@@ -9,7 +9,7 @@ use riscv::register::{
     sepc, stval,
 };
 use task::ops::yield_now;
-use time_tracer::set_next_trigger;
+use ktime::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{

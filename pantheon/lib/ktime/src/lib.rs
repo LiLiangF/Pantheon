@@ -76,11 +76,6 @@ pub fn get_time_duration() -> Duration {
 //     }
 // }
 
-// lazy_static! {
-//     pub static ref TIME_ALL: Mutex<BTreeMap<String, usize>> =
-// Mutex::new(BTreeMap::new());     pub static ref TIME_STACK:
-// Mutex<Vec<TimeTracer>> = Mutex::new(Vec::new()); }
-
 pub static TIME_ALL: Lazy<Mutex<BTreeMap<String, usize>>> = Lazy::new(|| {
     let map = BTreeMap::new();
     Mutex::new(map)
@@ -117,7 +112,7 @@ impl Drop for TimeTracer {
 macro_rules! time_trace {
     ($msg:literal) => {
         let s = alloc::string::String::from($msg);
-        let time_tracer = $crate::TimeTracer::new(_s, $crate::get_time_ns());
+        let ktime = $crate::TimeTracer::new(_s, $crate::get_time_ns());
     };
 }
 
@@ -125,9 +120,9 @@ macro_rules! time_trace {
 macro_rules! start_trace {
     ($msg:literal) => {
         let s = alloc::string::String::from($msg);
-        let time_tracer = $crate::TimeTracer::new(_s, $crate::get_time_ns());
+        let ktime = $crate::TimeTracer::new(_s, $crate::get_time_ns());
         let mut lock = $crate::TIME_STACK.lock();
-        lock.push(time_tracer);
+        lock.push(ktime);
         drop(lock);
     };
 }

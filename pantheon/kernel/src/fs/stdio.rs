@@ -79,6 +79,8 @@ impl File for Stdout {
         "Stdout".into()
     }
 
+    fn set_cloexec(&self) {}
+
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         todo!()
     }

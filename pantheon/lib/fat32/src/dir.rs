@@ -56,7 +56,7 @@ pub trait Dir {
 
 impl Dir for FATFile {
     fn find(&self, path: Vec<&str>) -> Result<Arc<FATFile>, DirError> {
-        #[cfg(feature = "time-tracer")]
+        #[cfg(feature = "time_tracer")]
         time_trace!("find");
         let len = path.len();
         if len == 0 {

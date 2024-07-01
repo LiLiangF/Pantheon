@@ -5,6 +5,7 @@ use kmem::{
     address::{VPNRange, VirtAddr, VirtPageNum},
     frame_allocator::FrameTracker,
 };
+use ktime::time_trace;
 use log::info;
 use nix::{MmapFlags, MmapProts};
 use utils::user_buffer::UserBuffer;
@@ -119,7 +120,7 @@ impl MmapPage {
         self.valid = true;
     }
     async fn read_from_file(&mut self, token: usize) {
-        #[cfg(feature = "time-tracer")]
+        #[cfg(feature = "time_tracer")]
         time_trace!("mmap_read_from_file");
         let f = self.file.clone().unwrap();
         let old_offset = f.offset();

@@ -37,9 +37,9 @@ use core::{
 };
 
 use fat32::info;
-use klog::logging;
+use klog::logging::{self, early_init_logging};
+use ktime::set_next_trigger;
 use spin::Lazy;
-use time_tracer::set_next_trigger;
 
 use crate::task::{
     processor::{self},
@@ -62,7 +62,7 @@ pub fn rust_main() {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
-        logging::init();
+        early_init_logging();
         kmm::init();
         processor::init(hartid!());
         println!("{}", BANNER);

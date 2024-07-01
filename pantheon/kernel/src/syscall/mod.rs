@@ -9,9 +9,9 @@ pub mod user_access;
 use impls::{
     sys_clock_gettime, sys_exit_group, sys_faccessat, sys_fcntl, sys_get_robust_list, sys_geteuid,
     sys_getpgid, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat,
-    sys_ppoll, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
+    sys_ppoll, sys_readv, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
     sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sysinfo,
-    sys_syslog, sys_writev,
+    sys_syslog, sys_utimensat, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -86,11 +86,13 @@ gen_syscallid! {
      SYS_GETDENTS64 = 61,
      SYS_READ = 63,
      SYS_WRITE = 64,
+     SYS_READV = 65,
      SYS_WRITEV = 66,
      SYS_SENDFILE = 71,
      SYS_PPOLL = 73,
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
+     SYS_UTIMENSAT = 88,
      SYS_EXIT = 93,
      SYS_EXIT_GROUP = 94,
      SYS_SET_TID_ADDRESS = 96,
@@ -264,6 +266,13 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[3] as usize,
         ),
         SyscallId::SYS_SYSINFO => sys_sysinfo(args[0] as usize),
+        SyscallId::SYS_UTIMENSAT => sys_utimensat(
+            args[0] as isize,
+            args[1] as *const u8,
+            args[2] as *const [TimeSpec; 2],
+            args[3],
+        ),
+        SyscallId::SYS_READV => sys_readv(args[0], args[1] as usize, args[2]).await,
     };
 
     match ret {

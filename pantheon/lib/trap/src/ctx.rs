@@ -59,27 +59,27 @@ pub struct TrapContext {
     pub freg: [usize; 32], // Floating point registers
 }
 
-#[derive(Clone, Copy, Debug)]
-#[repr(C)]
-pub struct UserContext {
-    /// 通用寄存器
-    pub x: [usize; 32],
-    /// 提供状态信息
-    sstatus: Sstatus,
-    /// 记录 trap 发生前执行的最后一条指令的地址
-    pub sepc: usize,
-}
+// #[derive(Clone, Copy, Debug)]
+// #[repr(C)]
+// pub struct UserContext {
+//     /// 通用寄存器
+//     pub x: [usize; 32],
+//     /// 提供状态信息
+//     sstatus: Sstatus,
+//     /// 记录 trap 发生前执行的最后一条指令的地址
+//     pub sepc: usize,
+// }
 
-impl UserContext {
-    /// Construct a new user context from trap context
-    pub fn from_trap_context(trap_context: &TrapContext) -> Self {
-        Self {
-            x: trap_context.x,
-            sstatus: trap_context.sstatus,
-            sepc: trap_context.sepc,
-        }
-    }
-}
+// impl UserContext {
+//     /// Construct a new user context from trap context
+//     pub fn from_trap_context(trap_context: &TrapContext) -> Self {
+//         Self {
+//             x: trap_context.x,
+//             sstatus: trap_context.sstatus,
+//             sepc: trap_context.sepc,
+//         }
+//     }
+// }
 
 impl TrapContext {
     pub fn app_init_context(entry: usize, sp: usize) -> Self {

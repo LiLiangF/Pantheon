@@ -1,6 +1,6 @@
 use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
 use task::ops::yield_now;
-use time_tracer::{get_time_ms, get_timeval};
+use ktime::{get_time_ms, get_timeval};
 use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,

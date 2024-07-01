@@ -97,7 +97,7 @@ pub fn sys_sigprocmask(
     how: usize,
     set: *const usize,
     old_set: *mut SigSet,
-    sigsetsize: usize,
+    _sigsetsize: usize,
 ) -> Result {
     let task = take_current_task();
     // let token = current_user_token();
@@ -184,7 +184,7 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
 // 139
 
 pub fn sys_sigreturn() -> Result {
-    let token = current_user_token();
+    // let token = current_user_token();
     let task = take_current_task();
 
     let trap_cx = take_current_trap_cx();
@@ -194,7 +194,7 @@ pub fn sys_sigreturn() -> Result {
     // (user signal handler执行前后x[2] 值不变)
     let sig_context_ptr = trap_cx.sp();
     trap_cx.add_sp(core::mem::size_of::<SignalContext>());
-    let siginfo_ptr = trap_cx.sp();
+    // let siginfo_ptr = trap_cx.sp();
     trap_cx.add_sp(core::mem::size_of::<UserSigInfo>());
     let ucontext_ptr = trap_cx.sp();
     trap_cx.add_sp(core::mem::size_of::<UContext>());

@@ -8,7 +8,7 @@ use nix::{CreateMode, SharedMemoryIdentifierDs};
 // Mutex::new(SharedMemoryManager::new()); }
 use spin::Lazy;
 use spin::Mutex;
-use time_tracer::get_time;
+use ktime::get_time;
 
 use crate::task::processor::take_current_task;
 

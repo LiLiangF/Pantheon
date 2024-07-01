@@ -12,6 +12,7 @@ busybox = []
 preliminary = []
 customized-sh = []
 runtests = []
+time_tracer = []
 
 [dependencies]
 # Local crates
@@ -30,7 +31,7 @@ kpath  = {path = "../lib/kpath" }
 ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
-time_tracer = {path = "../lib/time_tracer" }
+ktime = {path = "../lib/ktime" }
 virtio = {path = "../drivers/virtio" }
 
 

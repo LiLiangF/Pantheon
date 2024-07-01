@@ -23,7 +23,7 @@ use nix::{
     SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
 use task::tid::{tid_alloc, TaskId};
-use trap::ctx::{TrapContext, UserContext};
+use trap::ctx::TrapContext;
 use vfs::File;
 
 use super::thread_group::ThreadGroup;

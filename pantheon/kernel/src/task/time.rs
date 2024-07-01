@@ -1,6 +1,6 @@
 use core::time::Duration;
 
-use time_tracer::get_time_duration;
+use ktime::get_time_duration;
 
 pub struct TimeInfo {
     pub start_time: Duration,

@@ -1,5 +1,5 @@
 use log::debug;
-use time_tracer::set_next_trigger;
+use ktime::set_next_trigger;
 
 /// 检查时钟中断是否被屏蔽
 pub fn check_timer_interrupt_pending() {

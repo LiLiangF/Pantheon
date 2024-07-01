@@ -1,13 +1,15 @@
 //! 文件相关的系统调用
 
 use alloc::{string::ToString, sync::Arc, vec::Vec};
-use core::{cmp::min, mem::size_of};
+use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::MAX_PATHLEN;
+use ktime::{get_time, time_trace};
 use log::{debug, info, warn};
 use nix::{
-    CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, Iovec, Kstat, OpenFlags,
-    SigMask, SyslogAction, TimeSpec, RTC_RD_TIME, TIOCSPGRP,
+    CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
+    OpenFlags, SigMask, SyslogAction, TimeSpec, TimeVal, RTC_RD_TIME, TIOCSPGRP, UTIME_NOW,
+    UTIME_OMIT,
 };
 use utils::{
     errno::{Errno, Result},
@@ -23,7 +25,7 @@ use crate::{
         pipe::make_pipe,
         stdio::Stdin,
     },
-    kmm::{copyout, translated_bytes_buffer, translated_str},
+    kmm::{copyout, translated_bytes_buffer, translated_ref, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -743,7 +745,6 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
     } else {
         loop {
             let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
-            println!("[sys_sendfile]: read {:x} bytes from input_file", len);
             if len == 0 {
                 break;
             } else {
@@ -769,4 +770,130 @@ pub fn sys_faccessat(dirfd: isize, path: usize, mode: usize, flag: usize) -> Res
     let _flag = FaccessatFlags::from_bits_truncate(flag as u32);
     // todo
     Ok(0)
+}
+
+// utimensat 88
+pub fn sys_utimensat(
+    dirfd: isize,
+    pathname: *const u8,
+    times: *const [TimeSpec; 2],
+    _flags: usize,
+) -> Result {
+    // let token = current_user_token();
+    let task = take_current_task();
+    let inner = task.lock();
+    let fd_table = task.fd_table.lock();
+
+    let mut time0 = TimeSpec::empty();
+    let mut time1 = TimeSpec::empty();
+
+    let time = TimeSpec::from_ticks(get_time());
+    let mut time_info = InodeTime::empty();
+
+    if times as usize != 0 {
+        let times = unsafe { &*times };
+        time0 = times[0];
+        time1 = times[1];
+        info!(
+            "utimensat: {:?}, {:?}, {:x?}, {:x?}",
+            dirfd, pathname, time0, time1
+        );
+
+        match time0.tv_nsec {
+            UTIME_NOW => {
+                time_info.access_time.sec = time.tv_sec as usize;
+            }
+            UTIME_OMIT => {
+                time_info.access_time.sec = 0;
+            }
+            _ => {
+                time_info.access_time.sec = time0.tv_sec as usize;
+            }
+        }
+        match time1.tv_nsec {
+            UTIME_NOW => {
+                time_info.modify_time.sec = time.tv_sec as usize;
+            }
+            UTIME_OMIT => {
+                time_info.modify_time.sec = 0;
+            }
+            _ => {
+                time_info.modify_time.sec = time1.tv_sec as usize;
+            }
+        }
+    }
+
+    if dirfd == AT_FDCWD {
+        if pathname as usize == 0 {
+            unimplemented!();
+        } else {
+            let pathname = translated_str(pathname);
+            let path = inner.get_work_path().cd(pathname);
+            let file = open(
+                path,
+                OpenFlags::O_RDWR | OpenFlags::O_CREATE,
+                CreateMode::empty(),
+            );
+            Ok(0)
+        }
+    } else {
+        if pathname as usize == 0 {
+            if dirfd >= fd_table.table.len() as isize || dirfd < 0 {
+                return Ok(0);
+            }
+            if let Some(file) = &fd_table.table[dirfd as usize] {
+                file.set_time(time_info);
+                Ok(0)
+            } else {
+                return_errno!(Errno::DISCARD);
+            }
+        } else {
+            unimplemented!();
+        }
+    }
+}
+
+// readv 65
+pub async fn sys_readv(fd: usize, iovp: usize, iovcnt: usize) -> Result {
+    #[cfg(feature = "time_tracer")]
+    time_trace!("sys_readv");
+    info!(
+        "[sys_readv] fd: {}, iov: {:#x}, iovcnt: {}",
+        fd, iovp, iovcnt
+    );
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    if fd >= fd_table.table.len() {
+        return_errno!(
+            Errno::EBADF,
+            "fd {} out of range: {}",
+            fd,
+            fd_table.table.len()
+        );
+    }
+    if let Some(file) = &fd_table.table[fd] {
+        if !file.readable() {
+            return_errno!(
+                Errno::EINVAL,
+                "fd is not readable, fd: {}, filename: {}",
+                fd,
+                file.name()
+            );
+        }
+        let file = file.clone();
+        drop(fd_table);
+
+        let iovsize = core::mem::size_of::<Iovec>();
+        let mut total_read_len: isize = 0;
+        for i in 0..iovcnt {
+            let addr = iovp.add(iovsize * i);
+            let iov = unsafe { &*(addr as *const Iovec) };
+            let mut user_writer = UserBufferWriter::new(iov.iov_base as *mut u8, iov.iov_len)?;
+            let user_buf: &mut [u8] = user_writer.buffer(0)?;
+            total_read_len += file.read(user_buf.len(), user_buf).await;
+        }
+        Ok(total_read_len)
+    } else {
+        return_errno!(Errno::EBADF, "fd {} is not found", fd);
+    }
 }

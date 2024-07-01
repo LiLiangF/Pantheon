@@ -1,50 +1,53 @@
 use core::fmt;
 
 use crate_interface::call_interface;
-use log::{self, Level, LevelFilter, Log, Metadata, Record};
+use log::{self, info, Level, Log, Metadata, Record};
 
 use crate::console::print;
 
-struct SimpleLogger;
+pub struct Logger;
 
-#[crate_interface::def_interface]
-pub trait LogIf: Send + Sync {
-    fn print_log(record: &Record);
+impl Logger {
+    pub fn log(&self, log_level: usize, message: fmt::Arguments) {
+        // if unsafe { KMSG.is_some() } {
+        //     let timestamp: PosixTimeSpec = PosixTimeSpec::now_cpu_time();
+        //     let log_level = LogLevel::from(log_level);
+
+        //     let log_message = LogMessage::new(timestamp, log_level,
+        // message.to_string());
+
+        //     unsafe { KMSG.as_ref().unwrap().lock_irqsave().push(log_message)
+        // }; }
+        todo!()
+    }
 }
 
-static LOGGER: SimpleLogger = SimpleLogger;
+struct KernelLogger;
 
-impl Log for SimpleLogger {
+#[crate_interface::def_interface]
+pub trait LogInfo: Send + Sync {
+    fn iodisplay(record: &Record);
+    fn kernel_log(record: &Record);
+}
+
+impl Log for KernelLogger {
     fn enabled(&self, metadata: &Metadata) -> bool {
         metadata.level() <= Level::Debug
     }
 
     fn log(&self, record: &Record) {
-        if !self.enabled(record.metadata()) {
-            return;
+        if self.enabled(record.metadata()) {
+            call_interface!(LogInfo::kernel_log(record));
+            call_interface!(LogInfo::iodisplay(record));
         }
-        call_interface!(LogIf::print_log(record));
     }
 
-    fn flush(&self) {
-        unimplemented!("flush in Log trait for SimpleLogger is unimplemented");
-    }
+    fn flush(&self) {}
 }
 
-pub fn init() {
-    log::set_logger(&LOGGER).unwrap();
-
-    log::set_max_level(match option_env!("RUST_LOG") {
-        Some(log_level) => match log_level {
-            "ERROR" | "error" => LevelFilter::Error,
-            "WARN" | "warn" => LevelFilter::Warn,
-            "INFO" | "info" => LevelFilter::Info,
-            "DEBUG" | "debug" => LevelFilter::Debug,
-            "TRACE" | "trace" => LevelFilter::Trace,
-            _ => LevelFilter::Off,
-        },
-        None => LevelFilter::Off,
-    });
+pub fn early_init_logging() {
+    log::set_logger(&KernelLogger).unwrap();
+    log::set_max_level(log::LevelFilter::Off);
 }
 
 /// Add escape sequence to print with color in Linux console
@@ -55,6 +58,6 @@ macro_rules! with_color {
 }
 
 /// Print msg with color
-pub fn print_in_color(args: fmt::Arguments, color_code: u8) {
+pub fn print_color(args: fmt::Arguments, color_code: u8) {
     print(with_color!(args, color_code));
 }

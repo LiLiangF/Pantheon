@@ -9,7 +9,7 @@ time_tracer = []
 [dependencies]
 
 # Local crates
-time_tracer = { path = "../time_tracer" }
+ktime = { path = "../ktime" }
 
 # External crates
 spin = "0.9.2"

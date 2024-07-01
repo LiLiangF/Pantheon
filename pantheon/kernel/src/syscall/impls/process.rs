@@ -8,10 +8,10 @@ use alloc::{
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
+use ktime::get_time;
 use log::{debug, info, warn};
 use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
 use task::ops::yield_now;
-use time_tracer::get_time;
 use utils::errno::{Errno, Result};
 
 use crate::{
@@ -157,8 +157,8 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                     pid,
                     exit_status_addr
                 );
-                // shutdown();
-                return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
+                // return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
+                return_errno!(Errno::ECHILD);
             }
             let idx = proc.check_child(pid);
             if let Some(idx) = idx {
@@ -300,7 +300,7 @@ pub fn sys_geteuid() -> Result {
 }
 
 // get_robust_list 100
-pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize) -> Result {
+pub fn sys_get_robust_list(_pid: usize, _head_ptr: *mut usize, _len_ptr: *mut usize) -> Result {
     // warn!("[sys_get_robust_list]");
     // let task = if pid == 0 {
     //     take_current_task()

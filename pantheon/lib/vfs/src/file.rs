@@ -8,11 +8,12 @@ use fat32::info;
 use klog::println;
 use kpath::AbsolutePath;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
+use riscv::register::sepc;
 use spin::{Mutex, MutexGuard};
 use utils::errno::Errno;
 
 use super::inode::Inode;
-use crate::FileRet;
+use crate::{inode::FileType, FileRet};
 
 #[derive(Debug)]
 #[allow(dead_code)]
@@ -52,6 +53,10 @@ pub trait File: Send + Sync {
     }
     fn inode(&self) -> Result<Arc<dyn Inode>, Errno> {
         Ok(self.file_meta().unwrap().inode.clone())
+    }
+
+    fn is_dir(&self) -> bool {
+        self.inode().unwrap().inode_meta().unwrap().file_type == FileType::Dir
     }
 
     fn do_read<'a>(
@@ -169,14 +174,6 @@ pub trait File: Send + Sync {
     }
     // fn write_kernel_space(&self, data: Vec<u8>) -> usize;
     fn lseek(&self, origin: SeekFrom) -> Result<usize, Errno> {
-        //        let file_type = self.inode.metadata()?.file_type;
-        // match file_type {
-        //     FileType::Pipe  => {
-        //         return Err(SystemError::ESPIPE);
-        //     }
-        //     _ => {}
-        // }
-
         let pos: i64 = match origin {
             SeekFrom::SeekSet(offset) => offset,
             SeekFrom::SeekCurrent(offset) => {
@@ -219,6 +216,10 @@ pub trait File: Send + Sync {
     }
 
     fn name(&self) -> String;
+
+    fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
+        panic!("{} not implement rename", self.name());
+    }
 
     fn fstat(&self, _kstat: &mut Kstat) {
         panic!("{} not implement fstat", self.name());

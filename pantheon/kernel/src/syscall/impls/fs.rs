@@ -8,14 +8,14 @@ use ktime::{get_time, time_trace};
 use log::{debug, info, warn};
 use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
-    OpenFlags, SigMask, SyslogAction, TimeSpec, TimeVal, RTC_RD_TIME, TIOCSPGRP, UTIME_NOW,
-    UTIME_OMIT,
+    OpenFlags, SeekFlags, SigMask, SyslogAction, TimeSpec, TimeVal, RTC_RD_TIME, TIOCSPGRP,
+    UTIME_NOW, UTIME_OMIT,
 };
 use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
-use vfs::File;
+use vfs::{file::SeekFrom, File};
 
 use crate::{
     fs::{
@@ -895,5 +895,192 @@ pub async fn sys_readv(fd: usize, iovp: usize, iovcnt: usize) -> Result {
         Ok(total_read_len)
     } else {
         return_errno!(Errno::EBADF, "fd {} is not found", fd);
+    }
+}
+
+// lseek 62
+pub fn sys_lseek(fd: usize, off_t: isize, whence: usize) -> Result {
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    // 文件描述符不合法
+    if fd >= fd_table.table.len() {
+        return_errno!(Errno::EBADF, "fd {} is out of bounds", fd_table.table.len());
+    }
+
+    if let Some(file) = &fd_table.table[fd] {
+        let flag = SeekFlags::from_bits(whence).unwrap();
+        match flag {
+            SeekFlags::SEEK_SET => {
+                if off_t < 0 {
+                    return_errno!(Errno::EINVAL, "offset is negtive");
+                }
+                let ret = file.lseek(SeekFrom::SeekSet(off_t as i64))?;
+                Ok(ret as isize)
+            }
+            SeekFlags::SEEK_CUR => {
+                let ret = file.lseek(SeekFrom::SeekCurrent(off_t as i64))?;
+                Ok(ret as isize)
+            }
+            SeekFlags::SEEK_END => {
+                let ret = file.lseek(SeekFrom::SeekEnd(off_t as i64))?;
+                Ok(ret as isize)
+            }
+            // flag wrong
+            _ => panic!("sys_lseek: unsupported whence!"),
+        }
+    } else {
+        // file not exists
+        return_errno!(Errno::DISCARD);
+    }
+}
+
+// renameat2 276
+pub fn sys_renameat2(
+    old_dirfd: isize,
+    old_path: *const u8,
+    new_dirfd: isize,
+    new_path: *const u8,
+    _flags: u32,
+) -> Result {
+    let task = take_current_task();
+    let inner = task.lock();
+    let old_path = translated_str(old_path);
+    let new_path = translated_str(new_path);
+
+    if old_path.ends_with("interrupts") {
+        return_errno!(Errno::EINVAL);
+    }
+    let old_path = inner.get_work_path().cd(old_path);
+
+    if old_dirfd == AT_FDCWD {
+        let old_file = open(old_path, OpenFlags::O_RDWR, CreateMode::empty())?;
+        let flag = {
+            if old_file.is_dir() {
+                OpenFlags::O_RDWR | OpenFlags::O_CREATE | OpenFlags::O_DIRECTROY
+            } else {
+                OpenFlags::O_RDWR | OpenFlags::O_CREATE
+            }
+        };
+        if new_dirfd == AT_FDCWD {
+            let new_path = inner.get_work_path().cd(new_path);
+            old_file.rename(new_path, flag);
+            Ok(0)
+        } else {
+            unimplemented!();
+        }
+    } else {
+        unimplemented!();
+    }
+}
+
+// copy_file_range 285
+pub async fn sys_copy_file_range(
+    fd_in: usize,
+    off_in: usize,
+    fd_out: usize,
+    off_out: usize,
+    len: usize,
+    _flags: u32,
+) -> Result {
+    if fd_in == fd_out {
+        todo!();
+    }
+    if fd_in < 0 || fd_out < 0 {
+        return_errno!(Errno::EBADF, "fd_in or fd_out is negative");
+    }
+    let fd_in = fd_in as usize;
+    let fd_out = fd_out as usize;
+    let task = take_current_task();
+    let inner = task.lock();
+    let mut fd_table = task.fd_table.lock();
+    let fd_limit = fd_table.rlimit.rlim_cur;
+    if fd_in as usize >= fd_limit {
+        return_errno!(Errno::EBADF, "fd_in {} is out of fd_limit", fd_in);
+    }
+    if fd_out as usize >= fd_limit {
+        return_errno!(Errno::EBADF, "fd_out {} is out of fd_limit", fd_out);
+    }
+    let file_in = if let Some(file) = &fd_table.table[fd_in] {
+        file
+    } else {
+        return_errno!(Errno::ENOENT, "no such a file, fd_in: {}", fd_in);
+    };
+    let file_out = if let Some(file) = &fd_table.table[fd_out] {
+        file
+    } else {
+        return_errno!(Errno::ENOENT, "no such a file, fd_out: {}", fd_in);
+    };
+    if !file_in.readable() {
+        return_errno!(Errno::EBADF, "fd_in {} is not open for reading", fd_in);
+    }
+    if !file_out.writable() {
+        return_errno!(Errno::EBADF, "fd_out {} is not open for writing", fd_out);
+    }
+    let old_off_in = file_in.lseek(SeekFrom::SeekCurrent(0))?;
+    let old_off_out = file_out.lseek(SeekFrom::SeekCurrent(0))?;
+
+    let file_in_size = file_in.file_size();
+    let mut buf = vec![0 as u8; file_in_size.min(len as usize)];
+    // let file_in_offset = file_in.offset();
+    let read_len = if off_in as usize == 0 {
+        // let len = len.min(file_in_size.saturating_sub(file_in_offset));
+        let read_size = file_in.read(buf.len(), &mut buf).await;
+        read_size as usize
+    } else {
+        let off_in_val = unsafe { *(off_in as *const usize) };
+        if off_in_val >= file_in_size {
+            return Ok(0);
+        }
+        _ = file_in.lseek(SeekFrom::SeekSet(off_in_val as i64))?;
+        let read_size = file_in.read(buf.len(), &mut buf).await;
+        _ = file_in.lseek(SeekFrom::SeekSet(old_off_in as i64))?;
+        unsafe { *(off_in as *mut usize) = off_in_val + read_size as usize }
+        read_size as usize
+    };
+
+    let wbuf = if read_len >= len {
+        buf.as_slice()
+    } else {
+        buf.as_slice()[0..read_len].as_ref()
+    };
+    let file_out_size = file_out.file_size();
+    let write_len = if off_out as usize == 0 {
+        // TODO fill gap when no actual write
+        // if write_size > 0 && file_out_offset > file_out_size {
+        //     let vec = vec![0; file_out_offset - file_out_size];
+        //     file_out.write(file_out_size, &vec).await;
+        // }
+        let write_size = file_out.write(wbuf.len(), wbuf).await;
+        write_size as usize
+    } else {
+        let off_out_val = unsafe { *(off_out as *const usize) };
+        _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64));
+        let write_size = file_out.write(wbuf.len(), wbuf).await;
+        _ = file_out.lseek(SeekFrom::SeekSet(old_off_out as i64));
+        // if write_size > 0 && off_out_val > file_out_size {
+        //     let vec = vec![0; off_out_val - file_out_size];
+        //     file_out.write(file_out_size, &vec).await;
+        // }
+        unsafe { *(off_out as *mut usize) = off_out_val + write_size as usize }
+        write_size as usize
+    };
+    assert!(
+        read_len == write_len,
+        "read_len != write_len, read_len: {}, write_len: {}",
+        read_len,
+        write_len,
+    );
+    Ok(write_len as isize)
+}
+
+// ftruncate64 46
+pub fn sys_ftruncate64(fd: usize, length: usize) -> Result {
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    if let Some(file) = &fd_table.table[fd] {
+        file.truncate(length);
+        Ok(0)
+    } else {
+        return_errno!(Errno::DISCARD);
     }
 }

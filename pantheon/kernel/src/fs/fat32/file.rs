@@ -284,6 +284,36 @@ impl File for Fat32File {
         file.clear();
         Ok(())
     }
+
+    fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
+        // duplicate a new file, and set file cluster and file size
+        let file = self.file();
+        // check file exits
+        let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
+        let new_file = match new_file
+            .file_meta()
+            .unwrap()
+            .inode
+            .inode_meta()
+            .unwrap()
+            .file_data
+            .lock()
+            .clone()
+            .as_ref()
+        {
+            FileData::FAT32File(vfile) => Some(vfile.clone()),
+            _ => None,
+        }
+        .unwrap();
+        let first_cluster = file.first_cluster();
+        let file_size = file.file_size();
+        new_file.set_first_cluster(first_cluster);
+        new_file.set_file_size(file_size);
+        drop(file);
+        // clear old direntry
+        self.delete_direntry();
+    }
+
     fn dirent(&self, dirent: &mut Dirent) -> isize {
         if !self.is_dir() {
             return -1;

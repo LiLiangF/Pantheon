@@ -7,9 +7,10 @@ pub mod impls;
 pub mod user_access;
 // 系统调用号
 use impls::{
-    sys_clock_gettime, sys_exit_group, sys_faccessat, sys_fcntl, sys_get_robust_list, sys_geteuid,
-    sys_getpgid, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_mprotect, sys_newfstatat,
-    sys_ppoll, sys_readv, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
+    sys_clock_gettime, sys_copy_file_range, sys_exit_group, sys_faccessat, sys_fcntl,
+    sys_ftruncate64, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_gettid, sys_getuid,
+    sys_ioctl, sys_kill, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_readv,
+    sys_renameat2, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
     sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sysinfo,
     sys_syslog, sys_utimensat, sys_writev,
 };
@@ -78,12 +79,14 @@ gen_syscallid! {
      SYS_LINKAT = 37,
      SYS_UMOUNT2 = 39,
      SYS_MOUNT = 40,
+     SYS_FTRUNCATE64 = 46,
      SYS_FACCESSAT = 48,
      SYS_CHDIR = 49,
      SYS_OPENAT = 56,
      SYS_CLOSE = 57,
      SYS_PIPE2 = 59,
      SYS_GETDENTS64 = 61,
+     SYS_LSEEK = 62,
      SYS_READ = 63,
      SYS_WRITE = 64,
      SYS_READV = 65,
@@ -128,6 +131,8 @@ gen_syscallid! {
      SYS_MMAP = 222,
      SYS_MPROTECT = 226,
      SYS_WAIT4 = 260,
+     SYS_RENAMEAT2 = 276,
+     SYS_COPY_FILE_RANGE = 285,
 }
 
 /// Syscall dispatcher.
@@ -273,6 +278,26 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[3],
         ),
         SyscallId::SYS_READV => sys_readv(args[0], args[1] as usize, args[2]).await,
+        SyscallId::SYS_LSEEK => sys_lseek(args[0], args[1] as isize, args[2]),
+        SyscallId::SYS_RENAMEAT2 => sys_renameat2(
+            args[0] as isize,
+            args[1] as *const u8,
+            args[2] as isize,
+            args[3] as *const u8,
+            args[4] as u32,
+        ),
+        SyscallId::SYS_COPY_FILE_RANGE => {
+            sys_copy_file_range(
+                args[0],
+                args[1],
+                args[2],
+                args[3],
+                args[4] as usize,
+                args[5] as u32,
+            )
+            .await
+        }
+        SyscallId::SYS_FTRUNCATE64 => sys_ftruncate64(args[0], args[1]),
     };
 
     match ret {

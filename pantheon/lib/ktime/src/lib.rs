@@ -55,27 +55,6 @@ pub fn get_time_duration() -> Duration {
     Duration::from_micros(get_time_us() as u64)
 }
 
-// pub fn check_interval_timer() {
-//     let task = current_task().unwrap();
-//     let mut inner = task.inner_mut();
-//     if inner.interval_timer.is_none() {
-//         return;
-//     }
-
-//     let itimer = inner.interval_timer.as_mut().unwrap();
-//     let duration = get_timeval() - itimer.creation_time;
-//     let itime_value = itimer.timer_value;
-//     // INFO: 现在只处理 ITIMER_REAL
-//     if duration > itime_value.it_value {
-//         if itime_value.it_interval == TimeVal::zero() {
-//             inner.interval_timer = None;
-//         } else {
-//             itimer.timer_value.it_value = itimer.timer_value.it_interval;
-//         }
-//         inner.pending_signals.set(SigMask::SIGALRM, true);
-//     }
-// }
-
 pub static TIME_ALL: Lazy<Mutex<BTreeMap<String, usize>>> = Lazy::new(|| {
     let map = BTreeMap::new();
     Mutex::new(map)

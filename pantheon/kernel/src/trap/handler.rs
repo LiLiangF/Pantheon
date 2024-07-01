@@ -3,13 +3,14 @@
 //! 根据 trap 发生的原因进行分发处理
 
 use kmem::address::VirtAddr;
+use ktime::{get_timeval, set_next_trigger};
 use log::{debug, error, info, warn};
+use nix::TimeVal;
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
     sepc, stval,
 };
 use task::ops::yield_now;
-use ktime::set_next_trigger;
 
 use super::set_kernel_trap_entry;
 use crate::{
@@ -113,7 +114,6 @@ pub async fn user_trap_handler() {
             task.set_zombie();
             panic!();
             // terminate_all_tasks();
-            // exit_and_terminate_all_threads(-2);
         }
 
         // 时间片到了
@@ -131,5 +131,27 @@ pub async fn user_trap_handler() {
             scause.cause(),
             stval
         ),
+    }
+}
+
+// todo
+pub fn check_interval_timer() {
+    let task = take_current_task();
+    let mut inner = task.lock();
+    if inner.interval_timer.is_none() {
+        return;
+    }
+
+    let itimer = inner.interval_timer.as_mut().unwrap();
+    let duration = get_timeval() - itimer.creation_time;
+    let itime_value = itimer.timer_value;
+    // INFO: 现在只处理 ITIMER_REAL
+    if duration > itime_value.it_value {
+        if itime_value.it_interval == TimeVal::zero() {
+            inner.interval_timer = None;
+        } else {
+            itimer.timer_value.it_value = itimer.timer_value.it_interval;
+        }
+        // inner.pending_signals.set(SigMask::SIGALRM, true);
     }
 }

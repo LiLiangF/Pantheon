@@ -47,9 +47,6 @@ pub fn refresh_tlb() {
 }
 
 /// 从内核地址空间之外的某个应用的用户态地址空间中拿到一个字符串
-///
-/// 针对应用的字符串中字符的用户态虚拟地址，查页表，找到对应的内核虚拟地址，
-/// 逐字节地构造字符串，直到发现一个 \0 为止
 pub fn translated_str(ptr: *const u8) -> String {
     let mut ptr = ptr as usize;
     let mut string = String::new();

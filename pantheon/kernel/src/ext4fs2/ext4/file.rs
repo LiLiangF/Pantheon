@@ -105,7 +105,7 @@ impl Ext4File {
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
         let path = self.file_meta.inode.path().to_string();
-        EXT4_FS.ext4_fs.write().rename(path, new_path.to_string());
+        EXT4_FS.ext4_fs.
         *self.file_meta.inode.inode_meta().unwrap().path.lock() = new_path;
         INODE_CACHE.remove(path);
         INODE_CACHE.insert(new_path, self.file_meta.inode.clone());

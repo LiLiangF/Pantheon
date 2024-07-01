@@ -1,8 +1,8 @@
 use alloc::sync::Arc;
 
-use fat32::{root, FATFileSystem};
 use kpath::AbsolutePath;
 use ksync::mutex::Mutex;
+use lwext4_rust::{Ext4BlockWrapper, Ext4File, InodeTypes};
 use spin::{Lazy, RwLock};
 use utlis::errno::Errno;
 use vfs::{
@@ -11,47 +11,53 @@ use vfs::{
     superblock::{Magic, SuperBlock},
 };
 
-use super::FAT32Inode;
-use crate::fs::blk::{self, BLOCKDEVICE};
+use super::{
+    blk::{self, Ext4Block},
+    EXT4Inode,
+};
 
-const FAT_MAX_NAMELEN: u64 = 255;
+const EXT_MAX_NAMELEN: u64 = 255;
 
-/// FAT32文件系统的最大的文件大小
 pub const MAX_FILE_SIZE: u64 = 0xffff_ffff;
 
-pub static FAT32_FS: Lazy<Arc<FAT32FileSystem>> = Lazy::new(|| FAT32FileSystem::new().unwrap());
+pub static EXT4_FS: Lazy<Arc<EXT4FileSystem>> = Lazy::new(|| EXT4FileSystem::new().unwrap());
+unsafe impl Send for EXT4FileSystem {}
+unsafe impl Sync for EXT4FileSystem {}
 
-pub struct FAT32FileSystem {
+pub struct EXT4FileSystem {
     /// 当前文件系统所在的分区
-    pub fat32_fs: Arc<RwLock<FATFileSystem>>,
+    pub ext4_fs: Arc<RwLock<Ext4BlockWrapper<Ext4Block>>>,
     /// 文件系统信息结构体
     pub fs_info: Arc<Mutex<FSInfo>>,
     /// 文件系统的根inode
-    pub root_inode: Arc<FAT32Inode>,
+    pub root_inode: Arc<EXT4Inode>,
 }
 
-impl FAT32FileSystem {
-    pub fn new() -> Result<Arc<FAT32FileSystem>, Errno> {
-        let fat32_fs = FATFileSystem::open(BLOCKDEVICE.clone());
-        let root_file = Arc::new(root(fat32_fs.clone()));
-        let root_inode = FAT32Inode::new(
+impl EXT4FileSystem {
+    pub fn new() -> Result<Arc<EXT4FileSystem>, Errno> {
+        let ext4_fs = Ext4BlockWrapper::<Ext4Block>::new(Ext4Block::new())
+            .expect("failed to initialize EXT4 filesystem");
+
+        let root_file = Arc::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR));
+        let root_inode = EXT4Inode::new(
             None,
-            AbsolutePath::from_str(""),
+            AbsolutePath::from_str("/"),
             FileType::Dir,
-            FileData::FAT32File(root_file),
+            FileData::EXT4File(root_file),
         );
+
         let fs_info = Arc::new(Mutex::new(FSInfo {
             blk_dev_id: None,
-            max_name_len: FAT_MAX_NAMELEN as usize,
+            max_name_len: EXT_MAX_NAMELEN as usize,
         }));
-        Ok(Arc::new(FAT32FileSystem {
-            fat32_fs,
+        Ok(Arc::new(EXT4FileSystem {
+            ext4_fs: Arc::new(RwLock::new(ext4_fs)),
             fs_info,
             root_inode,
         }))
     }
 }
-impl FileSystem for FAT32FileSystem {
+impl FileSystem for EXT4FileSystem {
     fn root_inode(&self) -> Arc<dyn Inode> {
         return self.root_inode.clone();
     }
@@ -61,14 +67,11 @@ impl FileSystem for FAT32FileSystem {
     }
 
     fn name(&self) -> &str {
-        "FAT32"
+        "EXT4"
     }
 
     fn super_block(&self) -> SuperBlock {
-        SuperBlock::new(
-            Magic::FAT_MAGIC,
-            self.fat32_fs.as_ref().read().sector_size() as u64,
-            FAT_MAX_NAMELEN,
-        )
+        // 张锦轩要修改;
+        SuperBlock::new(Magic::FAT_MAGIC, 4096, EXT_MAX_NAMELEN)
     }
 }

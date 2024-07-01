@@ -1,5 +1,4 @@
 //! 内核 fs
-pub mod blk;
 pub mod fat32;
 pub mod fdtable;
 pub mod mount;

@@ -42,13 +42,13 @@ impl EXT4Inode {
             *page_cache = Some(Arc::new(PageCache::new(self.clone())));
         }
     }
-    pub fn file_data(&self) -> Arc<Ext4File> {
+    pub fn file_data(&self) -> Arc<Mutex<Ext4File>> {
         let vfile = match self.inode_meta().unwrap().file_data.lock().clone().as_ref() {
             FileData::EXT4File(vfile) => Some(vfile.clone()),
             _ => None,
         }
         .unwrap();
-        vfile.clone()
+        vfile
     }
     pub fn new(
         parent: Option<Arc<dyn Inode>>,
@@ -70,18 +70,12 @@ impl EXT4Inode {
 impl Inode for EXT4Inode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
-            let file = match self
-                .inode_meta()
-                .unwrap()
-                .clone()
-                .file_data
-                .lock()
-                .clone()
-                .as_ref()
-            {
+            let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+            let x = match temp.as_ref() {
                 FileData::EXT4File(vfile) => vfile.clone(),
                 _ => return 1 as isize,
             };
+            let mut file = x.lock();
 
             file.file_seek(offset as i64, SEEK_SET);
             file.file_read(buf);
@@ -98,18 +92,12 @@ impl Inode for EXT4Inode {
 
     /// operation
     fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
-        let file = match self
-            .inode_meta()
-            .unwrap()
-            .clone()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
+        let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+        let mut x = match temp.as_ref() {
             FileData::EXT4File(vfile) => vfile.clone(),
             _ => return_errno!(Errno::ENOENT),
         };
+        let mut file = x.lock();
         if flags.contains(OpenFlags::O_TRUNC) {
             // 张锦轩可能需要改:截断到0？，原来实现是clear清空
             file.file_truncate(0);
@@ -187,18 +175,12 @@ impl Inode for EXT4Inode {
         })
     }
     fn create(self: Arc<Self>, name: &str, file_type: FileType) -> Result<Arc<dyn Inode>, Errno> {
-        let mut file = match self
-            .inode_meta()
-            .unwrap()
-            .clone()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
+        let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+        let mut x = match temp.as_ref() {
             FileData::EXT4File(vfile) => vfile.clone(),
             _ => return_errno!(Errno::ENOENT),
         };
+        let mut file = x.lock();
         let f_type = match file_type {
             FileType::File => InodeTypes::EXT4_DE_REG_FILE,
             FileType::Dir => InodeTypes::EXT4_DE_DIR,
@@ -215,10 +197,10 @@ impl Inode for EXT4Inode {
                 Some(self.clone()),
                 new_path.clone(),
                 file_type,
-                FileData::EXT4File(Arc::new(Ext4File::new(
+                FileData::EXT4File(Arc::new(Mutex::new(Ext4File::new(
                     new_path.to_string().as_str(),
                     f_type,
-                ))),
+                )))),
             ));
         } else {
             if file_type == FileType::Dir {
@@ -236,10 +218,18 @@ impl Inode for EXT4Inode {
             Some(self.clone()),
             new_path.clone(),
             file_type,
-            FileData::EXT4File(Arc::new(Ext4File::new(
+            FileData::EXT4File(Arc::new(Mutex::new(Ext4File::new(
                 new_path.to_string().as_str(),
                 f_type,
-            ))),
+            )))),
         ))
+    }
+
+    fn name(&self) -> MutexGuard<String> {
+        self.inode_meta().unwrap().name.lock()
+    }
+
+    fn path(&self) -> MutexGuard<AbsolutePath> {
+        self.inode_meta().unwrap().path.lock()
     }
 }

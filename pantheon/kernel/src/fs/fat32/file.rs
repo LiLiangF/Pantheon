@@ -59,7 +59,7 @@ use lwext4_rust::{
     Ext4File, InodeTypes,
 };
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
-use spin::MutexGuard;
+use spin::{mutex::Mutex, MutexGuard};
 use utlis::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
@@ -88,7 +88,7 @@ impl ExtFile {
     }
     // Because of the weak pointer, we need to create a page cache after creating
     // KFile.
-    fn file(&self) -> Arc<Ext4File> {
+    fn file(&self) -> &mut MutexGuard<Ext4File> {
         let vfile = match self
             .file_meta
             .inode
@@ -103,7 +103,7 @@ impl ExtFile {
             _ => None,
         }
         .unwrap();
-        vfile
+        vfile.lock().borrow_mut()
     }
 
     pub fn is_dir(&self) -> bool {
@@ -126,17 +126,25 @@ impl ExtFile {
 
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
-        let file = self.file();
+        let mut file = self.file();
+        let path = file.get_path();
         file.file_rename(
-            file.get_path().into_string().unwrap().as_str(),
-            new_path.to_string().as_str(),
+            path.into_string().unwrap().as_str(),
+            new_path.clone().to_string().as_str(),
         );
-        let old_path = self.file_meta.inode.inode_meta().unwrap().path;
+        let old_path = self
+            .file_meta
+            .inode
+            .inode_meta()
+            .unwrap()
+            .path
+            .lock()
+            .clone();
         let inode = self.inode().unwrap().clone();
         INODE_CACHE.remove(&old_path);
-        self.file_meta.inode.inode_meta().unwrap().path = new_path;
-        self.file_meta.inode.inode_meta().unwrap().name = new_path.name();
-        INODE_CACHE.insert(new_path, inode);
+        *self.file_meta.inode.inode_meta().unwrap().path.lock() = new_path.clone();
+        *self.file_meta.inode.inode_meta().unwrap().name.lock() = new_path.name();
+        INODE_CACHE.insert(new_path.clone(), inode);
     }
 }
 
@@ -194,8 +202,10 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     if flags.contains(OpenFlags::O_CREATE) {
-        let res = EXT4_FS.root_inode.file_data().check_inode_exist(
-            AbsolutePath::from_vec_str(pathv).to_string().as_str(),
+        let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+            AbsolutePath::from_vec_str(pathv.clone())
+                .to_string()
+                .as_str(),
             InodeTypes::EXT4_DE_REG_FILE,
         );
         match res {
@@ -205,7 +215,7 @@ pub fn open(
                     None,
                     path.clone(),
                     FileType::File,
-                    FileData::EXT4File(Arc::new(file)),
+                    FileData::EXT4File(Arc::new(Mutex::new(file))),
                 );
                 inode.open(flags, _mode)
             }
@@ -218,14 +228,18 @@ pub fn open(
                 }
                 let name = pathv.pop().unwrap();
                 info!("CREATE FILE IN DIR ,THE file name is {} ", name);
-                let res = EXT4_FS.root_inode.file_data().check_inode_exist(
-                    AbsolutePath::from_vec_str(pathv).to_string().as_str(),
+                let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+                    AbsolutePath::from_vec_str(pathv.clone())
+                        .to_string()
+                        .as_str(),
                     InodeTypes::EXT4_DE_DIR,
                 );
                 match res {
                     true => {
-                        let parent = Ext4File::new(
-                            AbsolutePath::from_vec_str(pathv).to_string().as_str(),
+                        let mut parent = Ext4File::new(
+                            AbsolutePath::from_vec_str(pathv.clone())
+                                .to_string()
+                                .as_str(),
                             InodeTypes::EXT4_DE_DIR,
                         );
                         if create_type == InodeTypes::EXT4_DE_DIR {
@@ -241,7 +255,7 @@ pub fn open(
                             None,
                             path.clone(),
                             file_type,
-                            FileData::EXT4File(Arc::new(file)),
+                            FileData::EXT4File(Arc::new(Mutex::new(file))),
                         );
                         inode.open(flags, _mode)
                     }
@@ -258,18 +272,22 @@ pub fn open(
             file_type = FileType::Dir;
             create_type = InodeTypes::EXT4_DE_DIR;
         }
-        let file = Arc::new(Ext4File::new(path.to_string().as_str(), create_type));
-        match EXT4_FS.root_inode.file_data().check_inode_exist(
+        let file = Arc::new(Mutex::new(Ext4File::new(
+            path.to_string().as_str(),
+            create_type.clone(),
+        )));
+        match EXT4_FS.root_inode.file_data().lock().check_inode_exist(
             AbsolutePath::from_vec_str(pathv).to_string().as_str(),
-            create_type,
+            create_type.clone(),
         ) {
             true => {
-                let name = AbsolutePath::from_string(file.get_path().into_string().unwrap()).name();
+                let name =
+                    AbsolutePath::from_string(file.lock().get_path().into_string().unwrap()).name();
                 info!("OPEN FILE:{}", name);
                 let inode = EXT4Inode::new(
                     None,
                     path.clone(),
-                    file_type,
+                    file_type.clone(),
                     FileData::EXT4File(file.clone()),
                 );
                 inode.open(flags, _mode)
@@ -286,11 +304,13 @@ pub fn chdir(path: AbsolutePath) -> bool {
     let mut chdir = EXT4_FS
         .root_inode
         .file_data()
+        .lock()
         .check_inode_exist(path.to_string().as_str(), InodeTypes::EXT4_DE_DIR);
 
     chdir |= EXT4_FS
         .root_inode
         .file_data()
+        .lock()
         .check_inode_exist(path.to_string().as_str(), InodeTypes::EXT4_DE_REG_FILE);
     chdir
 }

@@ -1,9 +1,8 @@
 use alloc::sync::Arc;
 
 use kpath::AbsolutePath;
-use ksync::mutex::Mutex;
 use lwext4_rust::{Ext4BlockWrapper, Ext4File, InodeTypes};
-use spin::{Lazy, RwLock};
+use spin::{Lazy, Mutex, RwLock};
 use utlis::errno::Errno;
 use vfs::{
     filesystem::{FSInfo, FileSystem},
@@ -38,7 +37,7 @@ impl EXT4FileSystem {
         let ext4_fs = Ext4BlockWrapper::<Ext4Block>::new(Ext4Block::new())
             .expect("failed to initialize EXT4 filesystem");
 
-        let root_file = Arc::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR));
+        let root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
         let root_inode = EXT4Inode::new(
             None,
             AbsolutePath::from_str("/"),

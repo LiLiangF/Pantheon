@@ -76,7 +76,7 @@ impl InodeCache {
 #[derive(Clone)]
 pub enum FileData {
     FAT32File(Arc<FATFile>),
-    EXT4File(Arc<Ext4File>),
+    EXT4File(Arc<Mutex<Ext4File>>),
     Unused,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,9 +103,10 @@ pub enum FileType {
 
 // You can see the introduction at the beginning of this file.
 pub struct InodeMeta {
-    pub name: String,
+    pub name: Mutex<String>,
     pub available: Mutex<bool>,
-    pub path: AbsolutePath, // It contains the file name, so the name field is not needed actually.
+    pub path: Mutex<AbsolutePath>, /* It contains the file name, so the name field is not needed
+                                    * actually. */
     pub time_info: Mutex<InodeTime>,
     pub fid: u64,
     pub file_size: Mutex<usize>,
@@ -134,9 +135,9 @@ impl InodeMeta {
         };
         let file_size = vfile.file_size();
         Self {
-            name: path.name(),
+            name: Mutex::new(path.name()),
             available: Mutex::new(available),
-            path,
+            path: Mutex::new(path),
             time_info: Mutex::new(InodeTime::empty()),
             fid: ino_alloc(),
             file_size: Mutex::new(file_size),
@@ -204,17 +205,16 @@ pub trait Inode: Sync + Send {
     fn write_at<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         panic!("write_at");
     }
-    #[inline]
-    fn name(&self) -> String {
-        self.inode_meta().unwrap().name.clone()
+    fn name(&self) -> MutexGuard<String> {
+        self.inode_meta().unwrap().name.lock()
+    }
+
+    fn path(&self) -> MutexGuard<AbsolutePath> {
+        self.inode_meta().unwrap().path.lock()
     }
     #[inline]
     fn available(&self) -> bool {
         true
-    }
-    #[inline]
-    fn path(&self) -> AbsolutePath {
-        self.inode_meta().unwrap().path.clone()
     }
     #[inline]
     fn time_info(&self) -> InodeTime {

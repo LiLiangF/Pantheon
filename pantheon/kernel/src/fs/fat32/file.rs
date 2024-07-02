@@ -55,7 +55,7 @@ use ext4_rs::{ext4_defs::Ext4Inode, InodeFileType};
 use kpath::AbsolutePath;
 use log::info;
 use lwext4_rust::{
-    bindings::{O_CREAT, O_TRUNC, O_WRONLY, SEEK_SET},
+    bindings::{O_CREAT, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
 };
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
@@ -226,6 +226,7 @@ pub fn open(
                     FileType::File,
                     FileData::EXT4File(Arc::new(Mutex::new(file))),
                 );
+                println!("11111111111111111");
                 inode.open(flags, _mode)
             }
             false => {
@@ -291,6 +292,7 @@ pub fn open(
             }
         }
     } else {
+        println!("exit file ");
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
         if flags.contains(OpenFlags::O_DIRECTROY) {
@@ -308,7 +310,10 @@ pub fn open(
             true => {
                 let name =
                     AbsolutePath::from_string(file.lock().get_path().into_string().unwrap()).name();
-                info!("OPEN FILE:{}", name);
+                println!("OPEN FILE:{}", name);
+                file.lock().file_open(path.to_string().as_str(), O_RDONLY);
+                println!("file size : {:?}", file.lock().file_size());
+                file.lock().file_close();
                 let inode = EXT4Inode::new(
                     None,
                     path.clone(),

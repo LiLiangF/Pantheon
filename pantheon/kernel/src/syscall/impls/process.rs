@@ -125,6 +125,9 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
     println!("open ok");
     if app_inode.file_size() < 64 {
+        println!("name : {}", app_inode.name());
+        println!("file_size : {}", app_inode.file_size());
+        panic!("1");
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);

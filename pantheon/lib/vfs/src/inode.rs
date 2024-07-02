@@ -17,7 +17,7 @@ use fat32::FATFile;
 #[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
-use lwext4_rust::Ext4File;
+use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utlis::errno::Errno;
@@ -129,12 +129,13 @@ impl InodeMeta {
             _ => None,
         }
         .unwrap();
-        let mut vfile = file_d.lock();
+        file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
         let parent = match parent {
             Some(parent) => Some(Arc::downgrade(&parent)),
             None => None,
         };
-        let file_size = vfile.file_size();
+        let file_size = file_d.lock().file_size();
+        file_d.lock().file_close();
         Self {
             name: path.name(),
             available: Mutex::new(available),

@@ -9,7 +9,7 @@ use fat32::{root, FATFile, FATFileSystem};
 use kpath::AbsolutePath;
 use log::info;
 use lwext4_rust::{
-    bindings::{O_CREAT, O_TRUNC, O_WRONLY, SEEK_SET},
+    bindings::{O_CREAT, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
 };
 use spin::{Lazy, Mutex, MutexGuard};
@@ -70,6 +70,7 @@ impl EXT4Inode {
 impl Inode for EXT4Inode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
+            println!("read from start");
             let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
             let x = match temp.as_ref() {
                 FileData::EXT4File(vfile) => vfile.clone(),
@@ -77,8 +78,12 @@ impl Inode for EXT4Inode {
             };
             let mut file = x.lock();
 
+            file.file_open(self.path().to_string().as_str(), O_RDONLY);
             file.file_seek(offset as i64, SEEK_SET);
+            println!("read seek");
             file.file_read(buf);
+            println!("read fromend");
+            let _ = file.file_close();
             buf.len() as isize
         })
     }
@@ -223,13 +228,5 @@ impl Inode for EXT4Inode {
                 f_type,
             )))),
         ))
-    }
-
-    fn name(&self) -> MutexGuard<String> {
-        self.inode_meta().unwrap().name.lock()
-    }
-
-    fn path(&self) -> MutexGuard<AbsolutePath> {
-        self.inode_meta().unwrap().path.lock()
     }
 }

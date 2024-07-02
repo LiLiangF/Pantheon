@@ -93,8 +93,7 @@ impl FdTable {
         inner_lock.time_info.lock().set_access_time(get_timeval()); // 设置inode的access时间
         debug!(
             "[FdTable::open] inode ino: {}, name: {}",
-            inner_lock.fid,
-            inner_lock.name.lock()
+            inner_lock.fid, inner_lock.name
         );
         // todo:inode.state
         // TODO: add to fs's dirty list

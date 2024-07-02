@@ -63,7 +63,7 @@ use spin::{mutex::Mutex, MutexGuard};
 use utlis::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
-    inode::{FileData, FileType, Inode, InodeCache, INODE_CACHE},
+    inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
     File,
 };
 
@@ -88,26 +88,22 @@ impl ExtFile {
     }
     // Because of the weak pointer, we need to create a page cache after creating
     // KFile.
-    fn file(&self) -> &mut MutexGuard<Ext4File> {
-        let vfile = match self
-            .file_meta
-            .inode
-            .inode_meta()
-            .unwrap()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::EXT4File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }
-        .unwrap();
-        vfile.lock().borrow_mut()
-    }
 
     pub fn is_dir(&self) -> bool {
-        let mut file = self.file();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
         let is_dir = match file.file_type_get() {
             InodeTypes::EXT4_DE_DIR => true,
             _ => false,
@@ -116,35 +112,48 @@ impl ExtFile {
     }
 
     pub fn delete_direntry(&self) {
-        let file = self.file();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
         let dir_entries = file.lwext4_dir_entries().unwrap();
         for dir_name in dir_entries.0 {
-            let dir_name = String::from_utf8(dir_name).unwrap().as_str();
-            file.dir_rm(dir_name);
+            let dir_name = String::from_utf8(dir_name).unwrap();
+            let name = dir_name.as_str();
+            file.dir_rm(name);
         }
     }
 
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
-        let mut file = self.file();
-        let path = file.get_path();
-        file.file_rename(
-            path.into_string().unwrap().as_str(),
-            new_path.clone().to_string().as_str(),
-        );
-        let old_path = self
-            .file_meta
-            .inode
-            .inode_meta()
-            .unwrap()
-            .path
-            .lock()
-            .clone();
-        let inode = self.inode().unwrap().clone();
-        INODE_CACHE.remove(&old_path);
-        *self.file_meta.inode.inode_meta().unwrap().path.lock() = new_path.clone();
-        *self.file_meta.inode.inode_meta().unwrap().name.lock() = new_path.name();
-        INODE_CACHE.insert(new_path.clone(), inode);
+        // let mut file = self.file();
+        // let path = file.get_path();
+        // file.file_rename(
+        //     path.into_string().unwrap().as_str(),
+        //     new_path.clone().to_string().as_str(),
+        // );
+        // let old_path =
+        // self.file_meta.inode.inode_meta().unwrap().path.clone();
+        // let inode = self.inode().unwrap().clone();
+        // INODE_CACHE.remove(&old_path);
+        // let file_type =
+        // self.inode().unwrap().inode_meta().unwrap().file_type;
+        // let file = Arc::new(file);
+        // let inode_meta = InodeMeta::new(None, new_path.clone(),file_type
+        // ,FileData::EXT4File()) let new_inode =
+        // *self.file_meta.inode.inode_meta().unwrap().path = new_path.clone();
+        // *self.file_meta.inode.inode_meta().unwrap().name = new_path.name();
+        // INODE_CACHE.insert(new_path.clone(), inode);
     }
 }
 
@@ -202,7 +211,7 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     if flags.contains(OpenFlags::O_CREATE) {
-        let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+        let mut res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
             AbsolutePath::from_vec_str(pathv.clone())
                 .to_string()
                 .as_str(),
@@ -227,7 +236,7 @@ pub fn open(
                     create_type = InodeTypes::EXT4_DE_DIR;
                 }
                 let name = pathv.pop().unwrap();
-                info!("CREATE FILE IN DIR ,THE file name is {} ", name);
+                println!("CREATE FILE IN DIR ,THE file name is {} ", name);
                 let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
                     AbsolutePath::from_vec_str(pathv.clone())
                         .to_string()
@@ -242,11 +251,27 @@ pub fn open(
                                 .as_str(),
                             InodeTypes::EXT4_DE_DIR,
                         );
+                        if parent.check_inode_exist(name, InodeTypes::EXT4_DE_DIR) {
+                            println!("The DIR IN DIR EXIST ,THE DIR name is {}", &name);
+                            let file = Ext4File::new(path.to_string().as_str(), create_type);
+                            let inode = EXT4Inode::new(
+                                None,
+                                path.clone(),
+                                file_type,
+                                FileData::EXT4File(Arc::new(Mutex::new(file))),
+                            );
+                            return inode.open(flags, _mode);
+                        }
                         if create_type == InodeTypes::EXT4_DE_DIR {
-                            parent.dir_mk(name);
+                            println!(
+                                "CREATE DIR IN DIR {:?} ,THE DIR name is {}",
+                                parent.get_path(),
+                                &name
+                            );
+                            parent.dir_mk(path.to_string().as_str()).unwrap();
                         } else {
                             parent
-                                .file_open(name, O_WRONLY | O_CREAT | O_TRUNC)
+                                .file_open(path.to_string().as_str(), O_WRONLY | O_CREAT | O_TRUNC)
                                 .expect("create file failed");
                             parent.file_close();
                         }
@@ -321,7 +346,20 @@ impl File for ExtFile {
     }
 
     fn delete(&self) -> Result<(), Errno> {
-        let mut file = self.file();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return Ok(()),
+        };
+        let mut file = x.lock();
         let path = self.path();
         INODE_CACHE.remove(&path);
         file.file_remove(path.to_string().as_str());
@@ -332,8 +370,20 @@ impl File for ExtFile {
         if !self.is_dir() {
             return -1;
         }
-        let file = self.file().lwext4_dir_entries();
-        let offset = self.offset();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return 1 as isize,
+        };
+        let mut file = x.lock();
         panic!("dirent ");
     }
     fn fstat(&self, kstat: &mut Kstat) {
@@ -383,7 +433,20 @@ impl File for ExtFile {
     }
 
     fn truncate(&self, new_length: usize) {
-        let mut file = self.file().borrow_mut();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return,
+        };
+        let mut file = x.lock();
         #[cfg(not(feature = "no-page-cache"))]
         {
             let _ = self.file_meta.inode.set_file_size(new_length);

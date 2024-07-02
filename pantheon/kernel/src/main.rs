@@ -11,6 +11,7 @@
 #![feature(custom_mir)]
 #![feature(core_intrinsics)]
 #![feature(negative_impls)]
+#![feature(ascii_char)]
 #[macro_use]
 extern crate klog;
 

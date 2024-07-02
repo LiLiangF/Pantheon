@@ -6,7 +6,7 @@ export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 export DEBUG_DIR   	:= $(ROOT)/debug
 
-export ROOTFS  ?= $(ROOT)/part/img/fat32.img
+export ROOTFS  ?= $(ROOT)/part/img/sdcard.img
 
 
 export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin

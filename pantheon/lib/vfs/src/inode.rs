@@ -103,10 +103,10 @@ pub enum FileType {
 
 // You can see the introduction at the beginning of this file.
 pub struct InodeMeta {
-    pub name: Mutex<String>,
+    pub name: String,
     pub available: Mutex<bool>,
-    pub path: Mutex<AbsolutePath>, /* It contains the file name, so the name field is not needed
-                                    * actually. */
+    pub path: AbsolutePath, /* It contains the file name, so the name field is not needed
+                             * actually. */
     pub time_info: Mutex<InodeTime>,
     pub fid: u64,
     pub file_size: Mutex<usize>,
@@ -124,23 +124,24 @@ impl InodeMeta {
         file_data: FileData,
     ) -> Self {
         let available = true;
-        let vfile = match file_data.clone() {
-            FileData::FAT32File(file) => Some(file.clone()),
+        let mut file_d = match file_data.clone() {
+            FileData::EXT4File(file) => Some(file.clone()),
             _ => None,
         }
         .unwrap();
+        let mut vfile = file_d.lock();
         let parent = match parent {
             Some(parent) => Some(Arc::downgrade(&parent)),
             None => None,
         };
         let file_size = vfile.file_size();
         Self {
-            name: Mutex::new(path.name()),
+            name: path.name(),
             available: Mutex::new(available),
-            path: Mutex::new(path),
+            path,
             time_info: Mutex::new(InodeTime::empty()),
             fid: ino_alloc(),
-            file_size: Mutex::new(file_size),
+            file_size: Mutex::new(file_size as usize),
             file_type,
             file_data: Mutex::new(Arc::new(file_data)),
             parent,
@@ -205,13 +206,14 @@ pub trait Inode: Sync + Send {
     fn write_at<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         panic!("write_at");
     }
-    fn name(&self) -> MutexGuard<String> {
-        self.inode_meta().unwrap().name.lock()
+    fn name(&self) -> String {
+        self.inode_meta().unwrap().name.clone()
     }
 
-    fn path(&self) -> MutexGuard<AbsolutePath> {
-        self.inode_meta().unwrap().path.lock()
+    fn path(&self) -> AbsolutePath {
+        self.inode_meta().unwrap().path.clone()
     }
+
     #[inline]
     fn available(&self) -> bool {
         true

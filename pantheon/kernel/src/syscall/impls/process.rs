@@ -10,12 +10,12 @@ use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
 use ktime::get_time;
 use log::{debug, info, warn};
-use nix::{CloneFlags, CreateMode, OpenFlags, Signal};
+use nix::{CloneFlags, CreateMode, OpenFlags, Resource, Signal, RLIMIT_NOFILE};
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
 use crate::{
-    fs::fat32::open,
+    fs::{fat32::open, fdtable::RLimit},
     kmm::{copyout, translated_str},
     return_errno,
     syscall::user_access::check_and_clone_cstr_array,
@@ -347,4 +347,44 @@ pub fn sys_clock_gettime(_clk_id: usize, ts: *mut u64) -> Result {
     // *translated_mut(token, ts) = sec;
     // *translated_mut(token, unsafe { ts.add(1) }) = nsec;
     Ok(0)
+}
+
+// prlimit64 261
+pub fn sys_prlimit64(
+    pid: usize,
+    resource: u32,
+    new_limit: *const RLimit,
+    old_limit: *mut RLimit,
+) -> Result {
+    if pid == 0 {
+        let task = take_current_task();
+        let resource = if resource == 7 {
+            Resource::NOFILE
+        } else {
+            Resource::ILLEAGAL
+        };
+        if !old_limit.is_null() {
+            match resource {
+                Resource::NOFILE => {
+                    let rlimit_nofile = RLimit::get_rlimit(RLIMIT_NOFILE);
+                    unsafe {
+                        *old_limit = rlimit_nofile;
+                    }
+                }
+                _ => (),
+            }
+        }
+        if !new_limit.is_null() {
+            let new_limit = unsafe { &*new_limit };
+            match resource {
+                Resource::NOFILE => {
+                    RLimit::set_rlimit(new_limit);
+                }
+                _ => (),
+            }
+        }
+        Ok(0)
+    } else {
+        todo!()
+    }
 }

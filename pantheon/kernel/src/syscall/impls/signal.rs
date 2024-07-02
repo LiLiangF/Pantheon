@@ -184,7 +184,6 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
 // 139
 
 pub fn sys_sigreturn() -> Result {
-    // let token = current_user_token();
     let task = take_current_task();
 
     let trap_cx = take_current_trap_cx();
@@ -211,5 +210,10 @@ pub fn sys_sigreturn() -> Result {
     task.set_sig_mask(sigmask);
     trap_cx.sepc = ucontext.uc_mcontext.greps[1];
 
+    Ok(0)
+}
+
+// sys_sigtimedwait 137
+pub fn sys_sigtimedwait(_set: *const u32, _info: *const u8, _timeout: *const u8) -> Result {
     Ok(0)
 }

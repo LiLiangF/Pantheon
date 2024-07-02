@@ -9,10 +9,10 @@ pub mod user_access;
 use impls::{
     sys_clock_gettime, sys_copy_file_range, sys_exit_group, sys_faccessat, sys_fcntl,
     sys_ftruncate64, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_gettid, sys_getuid,
-    sys_ioctl, sys_kill, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_readv,
-    sys_renameat2, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
-    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sysinfo,
-    sys_syslog, sys_utimensat, sys_writev,
+    sys_ioctl, sys_kill, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_prlimit64,
+    sys_readv, sys_renameat2, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid,
+    sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn,
+    sys_sigtimedwait, sys_sysinfo, sys_syslog, sys_utimensat, sys_writev,
 };
 use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -22,6 +22,7 @@ use self::impls::{
     sys_mmap, sys_mount, sys_munmap, sys_nanosleep, sys_openat, sys_pipe2, sys_read,
     sys_sched_yield, sys_times, sys_umount2, sys_uname, sys_unlinkat, sys_wait4, sys_write,
 };
+use crate::fs::fdtable::RLimit;
 
 macro_rules! gen_syscallid {
     ($($id:ident = $v:expr),*$(,)?) => {
@@ -108,6 +109,7 @@ gen_syscallid! {
      SYS_KILL = 129,
      SYS_SIGACTION = 134,
      SYS_SIGPROCMASK = 135,
+     SYS_SIGTIMEDWAIT = 137,
      SYS_SIGRETURN = 139,
      SYS_TIMES = 153,
      SYS_SETPGID = 154,
@@ -131,6 +133,7 @@ gen_syscallid! {
      SYS_MMAP = 222,
      SYS_MPROTECT = 226,
      SYS_WAIT4 = 260,
+     SYS_PRLIMIT64 = 261,
      SYS_RENAMEAT2 = 276,
      SYS_COPY_FILE_RANGE = 285,
 }
@@ -298,6 +301,17 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             .await
         }
         SyscallId::SYS_FTRUNCATE64 => sys_ftruncate64(args[0], args[1]),
+        SyscallId::SYS_SIGTIMEDWAIT => sys_sigtimedwait(
+            args[0] as *const u32,
+            args[1] as *const u8,
+            args[2] as *const u8,
+        ),
+        SyscallId::SYS_PRLIMIT64 => sys_prlimit64(
+            args[0],
+            args[1] as u32,
+            args[2] as *const RLimit,
+            args[3] as *mut RLimit,
+        ),
     };
 
     match ret {

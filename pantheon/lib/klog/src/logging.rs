@@ -18,7 +18,7 @@ impl Logger {
 
         //     unsafe { KMSG.as_ref().unwrap().lock_irqsave().push(log_message)
         // }; }
-        todo!()
+        // todo!()
     }
 }
 
@@ -45,11 +45,6 @@ impl Log for KernelLogger {
     fn flush(&self) {}
 }
 
-pub fn early_init_logging() {
-    log::set_logger(&KernelLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Off);
-}
-
 /// Add escape sequence to print with color in Linux console
 macro_rules! with_color {
     ($args:ident, $color_code:ident) => {{
@@ -60,4 +55,9 @@ macro_rules! with_color {
 /// Print msg with color
 pub fn print_color(args: fmt::Arguments, color_code: u8) {
     print(with_color!(args, color_code));
+}
+
+pub fn early_init_logging() {
+    log::set_logger(&KernelLogger).unwrap();
+    log::set_max_level(log::LevelFilter::Off);
 }

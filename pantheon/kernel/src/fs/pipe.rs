@@ -32,6 +32,10 @@ impl Pipe {
             buffer,
         }
     }
+
+    fn inner_handler<T>(&self, f: impl FnOnce(&mut PipeRingBuffer) -> T) -> T {
+        f(&mut self.buffer.lock())
+    }
 }
 
 #[derive(Copy, Clone, PartialEq)]
@@ -140,38 +144,37 @@ impl File for Pipe {
     fn read<'a>(&'a self, len: usize, buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
             assert_eq!(self.readable(), true);
-            let need_read = buf.len();
+            // let need_read = buf.len();
             let mut buf_iter = buf.into_iter();
             let mut read_size = 0usize;
             loop {
-                let ret = loop {
-                    let mut ring_buffer = self.buffer.lock();
+                if let Some(ret) = self.inner_handler(|ring_buffer| {
+                    // let mut ring_buffer = self.buffer.lock();
                     let loop_read = ring_buffer.available_read();
                     if loop_read == 0 {
                         if ring_buffer.all_write_ends_closed() {
-                            return read_size as isize;
+                            return Some(read_size);
                         }
-                        break -1;
+                        drop(ring_buffer);
+                        return None;
                     }
                     // read at most loop_read bytes
                     for _ in 0..loop_read {
                         if let Some(byte_ref) = buf_iter.next() {
                             *byte_ref = ring_buffer.read_byte();
                             read_size += 1;
-                            if read_size == need_read {
-                                return read_size as isize;
-                            }
+                            // if read_size == need_read {
+                            //     return Some(read_size);
+                            // }
                         } else {
-                            return read_size as isize;
+                            return Some(read_size);
                         }
                     }
-                    break -1;
-                };
-                match ret {
-                    -1 => {
-                        yield_now().await;
-                    }
-                    _ => return ret,
+                    return Some(read_size);
+                }) {
+                    return ret as isize;
+                } else {
+                    yield_now().await;
                 }
             }
         })

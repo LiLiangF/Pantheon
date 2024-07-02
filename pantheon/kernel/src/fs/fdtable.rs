@@ -1,7 +1,7 @@
 use config::USER_STACK_SIZE;
+use ktime::get_timeval;
 use log::{debug, info};
 use nix::{CreateMode, OpenFlags, RLIMIT_NOFILE, RLIMIT_STACK};
-use ktime::get_timeval;
 use utils::errno::{Errno, GernelRes, Result};
 use vfs::{file::File, inode::Inode};
 extern crate alloc;
@@ -33,12 +33,8 @@ impl RLimit {
         }
     }
     /// Set RLimit
-    pub fn set_rlimit(resource: u32, rlimit: &RLimit) -> Result {
-        log::info!("[set_rlimit] try to set limit: {:?}", resource);
-        match resource {
-            RLIMIT_NOFILE => take_current_task().fd_table.lock().set_rlimit(*rlimit),
-            _ => {}
-        }
+    pub fn set_rlimit(rlimit: &RLimit) -> Result {
+        take_current_task().fd_table.lock().set_rlimit(*rlimit);
         Ok(0)
     }
     /// Get RLimit

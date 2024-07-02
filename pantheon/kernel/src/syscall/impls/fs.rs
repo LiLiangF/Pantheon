@@ -3,7 +3,8 @@
 use alloc::{string::ToString, sync::Arc, vec::Vec};
 use core::{cmp::min, mem::size_of, ops::Add};
 
-use config::MAX_PATHLEN;
+use config::{MAX_PATHLEN, PAGE_SIZE};
+use kmem::address::VirtAddr;
 use ktime::{get_time, time_trace};
 use log::{debug, info, warn};
 use nix::{
@@ -346,26 +347,29 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
     let token = current_user_token();
     let task = take_current_task();
     let buf = buf as *const u8;
-    let fd_table = &task.fd_table.lock().table;
+    if len == 0 {
+        return Ok(0);
+    }
+    let fd_table = task.fd_table.lock();
     // 文件描述符不合法
-    if fd >= fd_table.len() {
+    if fd >= fd_table.table.len() {
         warn!("[WARNING] sys_read: fd >= fd_table.len, return -1");
         return_errno!(
             Errno::EBADF,
             "fd is out of range, fd: {}, fd_table.len(): {}",
             fd,
-            fd_table.len()
+            fd_table.table.len()
         );
     }
-    if let Some(file) = &fd_table[fd] {
+    if let Some(file) = &fd_table.table[fd] {
         // 文件不可读
         if !file.readable() {
             warn!("[WARNING] sys_read: file can't read, return -1");
             return_errno!(Errno::EINVAL, "fd is not readable, fd: {}", fd);
         }
         let file: Arc<dyn File> = file.clone();
-
-        // drop(fd_table);
+        info!("file_name {}", file.name());
+        drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里
         if file.name() == "zero" || file.name() == "ZERO" {
@@ -393,8 +397,8 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             warn!("[WARNING] sys_read: file_size is zero!");
         }
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
-        let readsize = file.read(buf.len(), buf).await as isize;
-        debug!("[DEBUG] sys_read: return readsize: {}", readsize);
+        let readsize = file.read(len, buf).await as isize;
+        info!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {
         return_errno!(Errno::EBADF, "fd is not exist, fd: {}", fd);
@@ -842,7 +846,7 @@ pub fn sys_utimensat(
                 return Ok(0);
             }
             if let Some(file) = &fd_table.table[dirfd as usize] {
-                file.set_time(time_info);
+                _ = file.set_time(time_info)?;
                 Ok(0)
             } else {
                 return_errno!(Errno::DISCARD);
@@ -982,8 +986,15 @@ pub async fn sys_copy_file_range(
     len: usize,
     _flags: u32,
 ) -> Result {
-    if fd_in == fd_out {
-        todo!();
+    println!(
+        "[sys_copy_file_range] fd_in: {}, fd_out: {}, off_in: {:#x}, off_out: {:#x}, len: {}",
+        fd_in, fd_out, off_in, off_out, len
+    );
+    // if fd_in == fd_out {
+    //     todo!();
+    // }
+    if len == 0 {
+        return Ok(0);
     }
     if fd_in < 0 || fd_out < 0 {
         return_errno!(Errno::EBADF, "fd_in or fd_out is negative");
@@ -1016,26 +1027,26 @@ pub async fn sys_copy_file_range(
     if !file_out.writable() {
         return_errno!(Errno::EBADF, "fd_out {} is not open for writing", fd_out);
     }
+    let file_in_size = file_in.file_size();
     let old_off_in = file_in.lseek(SeekFrom::SeekCurrent(0))?;
     let old_off_out = file_out.lseek(SeekFrom::SeekCurrent(0))?;
 
-    let file_in_size = file_in.file_size();
+    // println!("file size {}", file_in_size);
     let mut buf = vec![0 as u8; file_in_size.min(len as usize)];
     // let file_in_offset = file_in.offset();
     let read_len = if off_in as usize == 0 {
         // let len = len.min(file_in_size.saturating_sub(file_in_offset));
-        let read_size = file_in.read(buf.len(), &mut buf).await;
-        read_size as usize
+        file_in.read(buf.len(), &mut buf).await as usize
     } else {
         let off_in_val = unsafe { *(off_in as *const usize) };
         if off_in_val >= file_in_size {
             return Ok(0);
         }
         _ = file_in.lseek(SeekFrom::SeekSet(off_in_val as i64))?;
-        let read_size = file_in.read(buf.len(), &mut buf).await;
+        let read_size = file_in.read(buf.len(), &mut buf).await as usize;
         _ = file_in.lseek(SeekFrom::SeekSet(old_off_in as i64))?;
-        unsafe { *(off_in as *mut usize) = off_in_val + read_size as usize }
-        read_size as usize
+        unsafe { *(off_in as *mut usize) = off_in_val + read_size }
+        read_size
     };
 
     let wbuf = if read_len >= len {
@@ -1043,15 +1054,14 @@ pub async fn sys_copy_file_range(
     } else {
         buf.as_slice()[0..read_len].as_ref()
     };
-    let file_out_size = file_out.file_size();
+    // let file_out_size = file_out.file_size();
     let write_len = if off_out as usize == 0 {
         // TODO fill gap when no actual write
         // if write_size > 0 && file_out_offset > file_out_size {
         //     let vec = vec![0; file_out_offset - file_out_size];
         //     file_out.write(file_out_size, &vec).await;
         // }
-        let write_size = file_out.write(wbuf.len(), wbuf).await;
-        write_size as usize
+        file_out.write(wbuf.len(), wbuf).await as usize
     } else {
         let off_out_val = unsafe { *(off_out as *const usize) };
         _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64));
@@ -1064,6 +1074,7 @@ pub async fn sys_copy_file_range(
         unsafe { *(off_out as *mut usize) = off_out_val + write_size as usize }
         write_size as usize
     };
+    println!("write_len :{} read_len: {}", read_len, write_len);
     assert!(
         read_len == write_len,
         "read_len != write_len, read_len: {}, write_len: {}",

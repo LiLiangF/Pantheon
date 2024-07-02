@@ -67,12 +67,15 @@ impl FilePage {
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
+            // println!("8888888888");
             let mut end = offset + buf.len();
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
             self.load_buffer_if_needed(offset, end)?;
-            buf.copy_from_slice(&&self.data_frame.ppn.as_bytes_array()[offset..end]);
+            // println!("8888888888");
+            buf.copy_from_slice(&self.data_frame.ppn.as_bytes_array()[offset..end]);
+            // println!("8888888888");
             Ok(end - offset)
         }
     }

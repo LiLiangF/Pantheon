@@ -18,21 +18,19 @@ fn main() -> i32 {
 
 pub fn run_tests() {
     let commands = [
-        // "./time-test\0",
+        "./time-test\0",
         // "./lua_testcode.sh\0",
-        "./run-static.sh\0",
-        "./run-dynamic.sh\0",
+        // "./run-dynamic.sh\0",
+        // "./run-static.sh\0",
         // "./copy-file-range-test-1\0",
         // "./copy-file-range-test-2\0",
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
-        // "./busybox_testcode.sh\0",
-
+        "./busybox_testcode.sh\0",
         // "./interrupts-test-1\0",
         // "./interrupts-test-2\0",
-
         // "./libc-bench\0",
-        // "./cyclictest_testcode.sh\0",
+        "./cyclictest_testcode.sh\0",
         // "./netperf_testcode.sh\0",
         // "./iperf_testcode.sh\0",
         // "./lmbench_testcode.sh\0",

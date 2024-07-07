@@ -7,10 +7,7 @@ use utils::{
 };
 
 use crate::{
-    kmm::translated_bytes_buffer,
-    return_errno,
-    syscall::user_access::UserBufferWriter,
-    task::processor::{current_user_token, take_current_task},
+    return_errno, syscall::user_access::UserBufferWriter, task::processor::take_current_task,
 };
 
 const LINUX_SYSINFO_LOADS_SCALE: usize = 65536;

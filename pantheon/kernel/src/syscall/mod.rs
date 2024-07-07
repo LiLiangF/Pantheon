@@ -3,18 +3,21 @@
 //! About syscall id in RISC-V: https://marcin.juszkiewicz.com.pl/download/tables/syscalls.html
 //! About syscall detail: [1](https://man7.org/linux/man-pages/index.html) [2](https://man7.org/linux/man-pages/dir_section_2.html)
 
+pub mod futex;
 pub mod impls;
 pub mod user_access;
 // 系统调用号
 use impls::{
-    sys_clock_gettime, sys_copy_file_range, sys_exit_group, sys_faccessat, sys_fcntl,
-    sys_ftruncate64, sys_get_robust_list, sys_geteuid, sys_getpgid, sys_gettid, sys_getuid,
-    sys_ioctl, sys_kill, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_prlimit64,
-    sys_readv, sys_renameat2, sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid,
-    sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn,
-    sys_sigtimedwait, sys_sysinfo, sys_syslog, sys_utimensat, sys_writev,
+    sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep, sys_copy_file_range, sys_exit_group,
+    sys_faccessat, sys_fcntl, sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid,
+    sys_getpgid, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek, sys_mprotect,
+    sys_newfstatat, sys_ppoll, sys_prlimit64, sys_readv, sys_renameat2, sys_sched_getaffinity,
+    sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
+    sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
+    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigtimedwait,
+    sys_socketpair, sys_sysinfo, sys_syslog, sys_utimensat, sys_writev,
 };
-use nix::{itimerval, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
+use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
 use self::impls::{
     sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,
@@ -100,11 +103,19 @@ gen_syscallid! {
      SYS_EXIT = 93,
      SYS_EXIT_GROUP = 94,
      SYS_SET_TID_ADDRESS = 96,
+     SYS_FUTEX = 98,
      SYS_GET_ROBUST_LIST = 100,
      SYS_NANOSLEEP = 101,
      SYS_SETITIMER = 103,
      SYS_CLOCK_GETTIME = 113,
+     SYS_CLOCK_GETRES = 114,
+     SYS_CLOCK_NANOSLEEP = 115,
      SYS_SYSLOG = 116,
+     SYS_SCHED_SETSCHEDULER = 119,
+     SYS_SCHEED_GETSCHEDULER = 120,
+     SYS_SCHED_GETPARAM = 121,
+     SYS_SCHED_SETAFFINITY = 122,
+     SYS_SCHED_GETAFFINITY = 123,
      SYS_SCHED_YIELD = 124,
      SYS_KILL = 129,
      SYS_SIGACTION = 134,
@@ -126,15 +137,18 @@ gen_syscallid! {
      SYS_SHMCTL = 195,
      SYS_SHMAT = 196,
      SYS_SHMDT = 197,
+     SYS_SOCKETPAIR = 199,
      SYS_BRK = 214,
      SYS_MUNMAP = 215,
      SYS_CLONE = 220,
      SYS_EXECVE = 221,
      SYS_MMAP = 222,
      SYS_MPROTECT = 226,
+     SYS_MADVISE = 233,
      SYS_WAIT4 = 260,
      SYS_PRLIMIT64 = 261,
      SYS_RENAMEAT2 = 276,
+     SYS_MEMBARRIER = 283,
      SYS_COPY_FILE_RANGE = 285,
 }
 
@@ -311,6 +325,50 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[1] as u32,
             args[2] as *const RLimit,
             args[3] as *mut RLimit,
+        ),
+        SyscallId::SYS_FUTEX => {
+            sys_futex(
+                args[0] as u32,
+                args[1] as usize,
+                args[2] as u32,
+                args[3] as u32,
+                args[4] as u32,
+                args[5] as u32,
+            )
+            .await
+        }
+        SyscallId::SYS_MEMBARRIER => Ok(0),
+        SyscallId::SYS_MADVISE => Ok(0),
+        SyscallId::SYS_SCHED_GETAFFINITY => {
+            sys_sched_getaffinity(args[0] as usize, args[1] as usize, args[2] as usize)
+        }
+        SyscallId::SYS_SCHED_SETAFFINITY => {
+            sys_sched_setaffinity(args[0] as usize, args[1] as usize, args[2] as usize)
+        }
+        SyscallId::SYS_SCHEED_GETSCHEDULER => sys_sched_getscheduler(args[0] as usize),
+        SyscallId::SYS_SCHED_GETPARAM => {
+            sys_sched_getparam(args[0] as usize, args[1] as *mut SchedParam)
+        }
+        SyscallId::SYS_SCHED_SETSCHEDULER => sys_sched_setscheduler(
+            args[0] as usize,
+            args[1] as isize,
+            args[2] as *const SchedParam,
+        ),
+        SyscallId::SYS_CLOCK_GETRES => sys_clock_getres(args[0] as usize, args[1] as *mut TimeSpec),
+        SyscallId::SYS_CLOCK_NANOSLEEP => {
+            sys_clock_nanosleep(
+                args[0] as usize,
+                args[1] as isize,
+                args[2] as usize,
+                args[3] as usize,
+            )
+            .await
+        }
+        SyscallId::SYS_SOCKETPAIR => sys_socketpair(
+            args[0] as isize,
+            args[1] as isize,
+            args[2] as isize,
+            args[3] as usize,
         ),
     };
 

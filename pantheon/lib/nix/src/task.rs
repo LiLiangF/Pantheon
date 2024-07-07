@@ -63,6 +63,8 @@ impl SchedParam {
 #[repr(C)]
 pub struct SchedPolicy(isize);
 
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct CpuMask {
     mask: [u8; 1024 / (8 * core::mem::size_of::<u8>())],
 }

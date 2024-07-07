@@ -10,10 +10,13 @@ use task::ops::yield_now;
 use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
 
+use crate::return_errno;
+
 pub struct Pipe {
     readable: bool,
     writable: bool,
     buffer: Arc<Mutex<PipeRingBuffer>>,
+    // meta: FileMeta,
 }
 impl Pipe {
     /// Create the read end of a pipe.
@@ -155,7 +158,6 @@ impl File for Pipe {
                         if ring_buffer.all_write_ends_closed() {
                             return Some(read_size);
                         }
-                        drop(ring_buffer);
                         return None;
                     }
                     // read at most loop_read bytes
@@ -240,5 +242,9 @@ impl File for Pipe {
 
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         todo!()
+    }
+
+    fn lseek(&self, origin: vfs::file::SeekFrom) -> Result<usize, Errno> {
+        return Ok(0);
     }
 }

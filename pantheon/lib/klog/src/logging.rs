@@ -1,10 +1,13 @@
-use core::fmt;
+use core::{
+    fmt,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use crate_interface::call_interface;
 use log::{self, info, Level, Log, Metadata, Record};
 
 use crate::console::print;
-
+pub static mut LOG_INITIALIZED: AtomicBool = AtomicBool::new(false);
 pub struct Logger;
 
 impl Logger {
@@ -37,7 +40,7 @@ impl Log for KernelLogger {
 
     fn log(&self, record: &Record) {
         if self.enabled(record.metadata()) {
-            call_interface!(LogInfo::kernel_log(record));
+            // call_interface!(LogInfo::kernel_log(record));
             call_interface!(LogInfo::iodisplay(record));
         }
     }
@@ -60,4 +63,5 @@ pub fn print_color(args: fmt::Arguments, color_code: u8) {
 pub fn early_init_logging() {
     log::set_logger(&KernelLogger).unwrap();
     log::set_max_level(log::LevelFilter::Off);
+    unsafe { LOG_INITIALIZED.store(true, Ordering::SeqCst) };
 }

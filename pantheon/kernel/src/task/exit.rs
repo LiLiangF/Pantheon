@@ -1,5 +1,6 @@
 use alloc::{sync::Arc, vec::Vec};
 
+use config::INIT_PROCESS;
 use klog::sbi::shutdown;
 use log::{debug, info};
 use nix::{OtherInfo, SigCode, SigInfo, Signal};
@@ -60,15 +61,15 @@ pub fn terminate_all_tasks_except_process() {
 pub fn handle_exit(task: &Arc<Task>) {
     info!("[handle_exit]: into handle");
     let tid = task.get_taskid();
-    if tid == 1 {
+    if tid == INIT_PROCESS {
         shutdown();
     }
-    let tcb = task.lock();
+    let tcb = task.pcb();
 
     for child in tcb.children.iter() {
         let proc = TASK_MANAGER.init_proc();
-        child.lock().parent = Some(Arc::downgrade(&proc));
-        proc.lock().children.push(child.clone());
+        child.pcb().parent = Some(Arc::downgrade(&proc));
+        proc.pcb().children.push(child.clone());
     }
     // // todo 1.change to push signalinfo  2.lock 3.group leader
     // if !task.is_group_leader() {

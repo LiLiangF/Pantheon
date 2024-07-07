@@ -4,13 +4,11 @@ use alloc::{string::ToString, sync::Arc, vec::Vec};
 use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
-use kmem::address::VirtAddr;
 use ktime::{get_time, time_trace};
 use log::{debug, info, warn};
 use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
-    OpenFlags, SeekFlags, SigMask, SyslogAction, TimeSpec, TimeVal, RTC_RD_TIME, TIOCSPGRP,
-    UTIME_NOW, UTIME_OMIT,
+    OpenFlags, SeekFlags, SigMask, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
 };
 use utils::{
     errno::{Errno, Result},
@@ -46,7 +44,7 @@ pub fn sys_getcwd(buf: *mut u8, size: usize) -> Result {
         return_errno!(Errno::EINVAL, "buf is not NULL but size is zero");
     }
 
-    let inner = take_current_task().lock();
+    let inner = take_current_task().pcb();
     let cwd = inner.current_path.clone().to_string();
     let cwd_str = cwd.as_bytes();
 
@@ -187,7 +185,7 @@ pub fn sys_dup3(old_fd: usize, new_fd: usize) -> Result {
 pub fn sys_chdir(path: *const u8) -> Result {
     // let token = current_user_token();
     let task = take_current_task();
-    let mut inner = task.lock();
+    let mut inner = task.pcb();
     let path = translated_str(path);
     let current_path = inner.current_path.clone();
     let new_path = current_path.cd(path.clone());
@@ -237,7 +235,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     let mode = CreateMode::from_bits(mode).unwrap_or(CreateMode::empty());
     let flags = OpenFlags::from_bits(flags).unwrap_or(OpenFlags::empty());
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     let mut fd_table = task.fd_table.lock();
 
     let fd_limit = fd_table.rlimit.rlim_cur;
@@ -295,7 +293,7 @@ pub fn sys_close(fd: usize) -> Result {
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let token = current_user_token();
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     let work_path = inner.current_path.clone();
     let buf_vec = translated_bytes_buffer(token, buf, len);
     let mut userbuf = UserBuffer::wrap(buf_vec);
@@ -486,7 +484,7 @@ pub fn sys_linkat(
 /// #define SYS_unlinkat 35
 pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     // TODO
     _ = flags;
     let path = translated_str(path);
@@ -504,7 +502,7 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
 /// #define SYS_mkdirat 34
 pub fn sys_mkdirat(dirfd: isize, path: *const u8, _mode: u32) -> Result {
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     let fd_table = task.fd_table.lock();
     let path = translated_str(path);
     let fd_limit = fd_table.rlimit.rlim_cur;
@@ -693,7 +691,7 @@ pub fn sys_newfstatat(
         "[sys_newfstatat] drifd:{}, flags:{}, path {}",
         dirfd, _flags, path
     );
-    let inner = task.lock();
+    let inner = task.pcb();
     let buf_vec = translated_bytes_buffer(token, satabuf as *const u8, size_of::<Kstat>());
     let mut userbuf = UserBuffer::wrap(buf_vec);
     let mut kstat = Kstat::new();
@@ -785,7 +783,7 @@ pub fn sys_utimensat(
 ) -> Result {
     // let token = current_user_token();
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     let fd_table = task.fd_table.lock();
 
     let mut time0 = TimeSpec::empty();
@@ -947,7 +945,7 @@ pub fn sys_renameat2(
     _flags: u32,
 ) -> Result {
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     let old_path = translated_str(old_path);
     let new_path = translated_str(new_path);
 
@@ -996,14 +994,13 @@ pub async fn sys_copy_file_range(
     if len == 0 {
         return Ok(0);
     }
-    if fd_in < 0 || fd_out < 0 {
-        return_errno!(Errno::EBADF, "fd_in or fd_out is negative");
-    }
+    // if fd_in < 0 || fd_out < 0 {
+    //     return_errno!(Errno::EBADF, "fd_in or fd_out is negative");
+    // }
     let fd_in = fd_in as usize;
     let fd_out = fd_out as usize;
     let task = take_current_task();
-    let inner = task.lock();
-    let mut fd_table = task.fd_table.lock();
+    let fd_table = task.fd_table.lock();
     let fd_limit = fd_table.rlimit.rlim_cur;
     if fd_in as usize >= fd_limit {
         return_errno!(Errno::EBADF, "fd_in {} is out of fd_limit", fd_in);

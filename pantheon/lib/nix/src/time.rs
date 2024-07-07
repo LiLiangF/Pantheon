@@ -1,4 +1,7 @@
-use core::ops::{Add, Sub};
+use core::{
+    ops::{Add, Sub},
+    time::Duration,
+};
 
 use config::time::{CLOCK_FREQ, NSEC_PER_SEC, USEC_PER_SEC};
 
@@ -206,5 +209,35 @@ impl IntervalTimer {
             creation_time,
             timer_value,
         }
+    }
+}
+
+impl From<Duration> for TimeSpec {
+    fn from(duration: Duration) -> Self {
+        Self {
+            tv_sec: duration.as_secs() as u64,
+            tv_nsec: duration.subsec_nanos() as u64,
+        }
+    }
+}
+
+impl From<TimeSpec> for Duration {
+    fn from(time_spec: TimeSpec) -> Self {
+        Duration::new(time_spec.tv_sec as u64, time_spec.tv_nsec as u32)
+    }
+}
+
+impl From<Duration> for TimeVal {
+    fn from(duration: Duration) -> Self {
+        Self {
+            sec: duration.as_secs() as usize,
+            usec: duration.subsec_micros() as usize,
+        }
+    }
+}
+
+impl Into<Duration> for TimeVal {
+    fn into(self) -> Duration {
+        Duration::new(self.sec as u64, (self.usec * 1000) as u32)
     }
 }

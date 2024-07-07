@@ -33,7 +33,7 @@ QEMU_RISCV :=
 
 TIME_TRACER := 
 
-DEV := 1
+DEV := 
 
 SH := 
 

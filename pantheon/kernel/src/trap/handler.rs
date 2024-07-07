@@ -135,9 +135,10 @@ pub async fn user_trap_handler() {
 }
 
 // todo
+#[allow(unused)]
 pub fn check_interval_timer() {
     let task = take_current_task();
-    let mut inner = task.lock();
+    let mut inner = task.pcb();
     if inner.interval_timer.is_none() {
         return;
     }

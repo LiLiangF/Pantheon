@@ -11,7 +11,9 @@ edition = "2021"
 config = {path = "../config"}
 klog   = {path = "../klog"}
 nix    = {path = "../nix"}
+ksync   = {path = "../ksync"}
 #External crates
+log = "0"
 spin = "0.9.6"
 riscv = "0.10.1"
 lazy_static = { version = "1.4.0", features = ["spin_no_std"] }

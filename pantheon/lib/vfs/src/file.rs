@@ -1,4 +1,9 @@
-use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
+use alloc::{
+    boxed::Box,
+    string::{String, ToString},
+    sync::Arc,
+    vec::Vec,
+};
 use core::{
     fmt::{self, Debug, Formatter},
     sync::atomic::{AtomicUsize, Ordering},
@@ -174,6 +179,9 @@ pub trait File: Send + Sync {
     }
     // fn write_kernel_space(&self, data: Vec<u8>) -> usize;
     fn lseek(&self, origin: SeekFrom) -> Result<usize, Errno> {
+        // if self.name() == "pipe".to_string() {
+        //     return Ok(0);
+        // }
         let pos: i64 = match origin {
             SeekFrom::SeekSet(offset) => offset,
             SeekFrom::SeekCurrent(offset) => {

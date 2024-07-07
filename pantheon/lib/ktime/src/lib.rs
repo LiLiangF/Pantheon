@@ -2,17 +2,20 @@
 
 extern crate alloc;
 extern crate spin;
-// #[macro_use]
-// extern crate lazy_static;
 
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use core::time::Duration;
 
 use config::time::{CLOCK_FREQ, MSEC_PER_SEC, TIME_SLICE, USEC_PER_SEC};
 use klog::sbi::set_timer;
+use log::debug;
 use nix::TimeVal;
 use riscv::register::time;
 use spin::{Lazy, Mutex};
+
+pub mod time_tracer;
+pub mod timeout;
+pub mod timer;
 
 /// 取得当前 `mtime` 计数器的值
 ///
@@ -55,62 +58,15 @@ pub fn get_time_duration() -> Duration {
     Duration::from_micros(get_time_us() as u64)
 }
 
-pub static TIME_ALL: Lazy<Mutex<BTreeMap<String, usize>>> = Lazy::new(|| {
-    let map = BTreeMap::new();
-    Mutex::new(map)
-});
-
-pub static TIME_STACK: Lazy<Mutex<Vec<TimeTracer>>> = Lazy::new(|| {
-    let vec = Vec::new();
-    Mutex::new(vec)
-});
-
-pub struct TimeTracer {
-    tag: String,
-    time: usize,
-}
-impl TimeTracer {
-    pub fn new(tag: String, time: usize) -> Self {
-        Self { tag, time }
+/// 检查时钟中断是否被屏蔽
+pub fn check_timer_interrupt_pending() {
+    let sip = riscv::register::sip::read();
+    if sip.stimer() {
+        debug!("timer interrupt pending");
+        set_next_trigger();
     }
-}
-impl Drop for TimeTracer {
-    fn drop(&mut self) {
-        let mut lock = TIME_ALL.lock();
-        let new_time = get_time_ns() - self.time;
-        let old_time = if lock.get(&self.tag).is_none() {
-            0
-        } else {
-            *lock.get(&self.tag).unwrap()
-        };
-        lock.insert(self.tag.clone(), new_time + old_time);
+    let sie = riscv::register::sie::read();
+    if !sie.stimer() {
+        panic!("[check_timer_interrupt_pending] timer interrupt not enable");
     }
-}
-
-#[macro_export]
-macro_rules! time_trace {
-    ($msg:literal) => {
-        let s = alloc::string::String::from($msg);
-        let ktime = $crate::TimeTracer::new(_s, $crate::get_time_ns());
-    };
-}
-
-#[macro_export]
-macro_rules! start_trace {
-    ($msg:literal) => {
-        let s = alloc::string::String::from($msg);
-        let ktime = $crate::TimeTracer::new(_s, $crate::get_time_ns());
-        let mut lock = $crate::TIME_STACK.lock();
-        lock.push(ktime);
-        drop(lock);
-    };
-}
-
-#[macro_export]
-macro_rules! end_trace {
-    () => {
-        let mut lock = $crate::TIME_STACK.lock();
-        lock.pop();
-        drop(lock);
-    };
 }

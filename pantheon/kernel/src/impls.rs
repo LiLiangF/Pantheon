@@ -1,4 +1,5 @@
 use klog::logging::{print_color, LogInfo, Logger};
+use ktime::get_time_duration;
 use log::Level;
 
 use crate::task::processor::{get_current_processor, take_current_task};
@@ -18,13 +19,14 @@ impl LogInfo for LogImpl {
         if !get_current_processor().is_idle() {
             print_color(
                 format_args!(
-                    "[{:>5}][{}:{}][H:{},P:{},T:{}] {}\n",
+                    "[{:>5}][{}:{}][H:{},P:{},T:{}][{:?}] {}\n",
                     record.level(),
                     record.file().unwrap(),
                     record.line().unwrap(),
                     hartid!(),
                     take_current_task().tgid(), // need to change to tgid
                     take_current_task().get_taskid(),
+                    get_time_duration(),
                     record.args()
                 ),
                 color,
@@ -32,10 +34,11 @@ impl LogInfo for LogImpl {
         } else {
             print_color(
                 format_args!(
-                    "[{:>5}][{}:{}][-,-,-] {}\n",
+                    "[{:>5}][{}:{}][-,-,-][{:?}] {}\n",
                     record.level(),
                     record.file().unwrap(),
                     record.line().unwrap(),
+                    get_time_duration(),
                     record.args()
                 ),
                 color,

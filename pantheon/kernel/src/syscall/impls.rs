@@ -1,6 +1,7 @@
 pub mod fs;
 // pub mod futex;
 pub mod dev;
+pub mod futex;
 pub mod mm;
 pub mod others;
 pub mod process;
@@ -9,6 +10,7 @@ pub mod system;
 
 pub use dev::*;
 pub use fs::*;
+pub use futex::*;
 pub use mm::*;
 pub use others::*;
 pub use process::*;

@@ -70,7 +70,6 @@ impl EXT4Inode {
 impl Inode for EXT4Inode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
         Box::pin(async move {
-            println!("read from start");
             let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
             let x = match temp.as_ref() {
                 FileData::EXT4File(vfile) => vfile.clone(),
@@ -80,9 +79,7 @@ impl Inode for EXT4Inode {
 
             file.file_open(self.path().to_string().as_str(), O_RDONLY);
             file.file_seek(offset as i64, SEEK_SET);
-            println!("read seek");
             file.file_read(buf);
-            println!("read fromend");
             let _ = file.file_close();
             buf.len() as isize
         })

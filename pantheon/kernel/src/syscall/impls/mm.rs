@@ -6,7 +6,7 @@ use kmem::{
     page_table::{PTEFlags, PageTable},
     permission::MapPermission,
 };
-use log::info;
+use log::{info, trace};
 use nix::{MmapFlags, MmapProts, IPC_PRIVATE, IPC_RMID};
 use utils::errno::{Errno, Result};
 

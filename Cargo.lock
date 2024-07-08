@@ -24,7 +24,6 @@ checksum = "5c6cb57a04249c6480766f7f7cef5467412af1490f8d1e243141daddada3264f"
 name = "arch"
 version = "0.1.0"
 dependencies = [
- "ktime",
  "log",
  "riscv 0.11.1",
 ]
@@ -293,7 +292,9 @@ version = "0.1.0"
 dependencies = [
  "config",
  "klog",
+ "ksync",
  "lazy_static",
+ "log",
  "nix",
  "riscv 0.10.1",
  "spin",

@@ -1,20 +1,18 @@
-use alloc::collections::VecDeque;
-use core::ptr;
+use alloc::{collections::VecDeque, task::Wake};
+use core::{alloc::Layout, clone, ptr, task::Waker};
 
-use log::{debug, error, info};
+use log::{debug, error, info, trace};
 use nix::{
     KSigAction, MContext, SAFlags, SaHandlerType, SigAction, SigInfo, SigMask, Signal, SignalStack,
     UContext, UserSigInfo, SIG_NUM,
 };
 use trap::ctx::TrapContext;
-use utils::errno::Errno;
 
 use crate::{
     kmm::copyout,
-    syscall::user_access::UserBufferWriter,
     task::{
         exit::terminate_all_tasks,
-        processor::{take_current_task, take_current_trap_cx},
+        processor::{current_user_token, take_current_task, take_current_trap_cx},
     },
 };
 
@@ -44,6 +42,7 @@ impl SignalContext {
 pub struct PendingSigs {
     pub signal: SigMask,
     pub sigs_queue: VecDeque<SigInfo>,
+    pub waker: Option<Waker>,
 }
 
 impl PendingSigs {
@@ -51,6 +50,7 @@ impl PendingSigs {
         Self {
             sigs_queue: VecDeque::new(),
             signal: SigMask::empty(),
+            waker: None,
         }
     }
     pub fn pop(&mut self) -> Option<SigInfo> {
@@ -65,13 +65,18 @@ impl PendingSigs {
         self.sigs_queue.push_back(siginfo);
     }
 
-    pub fn check_same(&mut self, siginfo: SigInfo) -> bool {
+    // #[inline]
+    // pub fn set_waker(&mut self, waker: Option<Waker>) {
+    //     self.waker = waker;
+    // }
+
+    pub fn push_with_check(&mut self, siginfo: SigInfo) {
         if self.signal.if_contains(siginfo.si_signo as u32) {
-            return false;
+            return;
         } else {
             self.signal.add(siginfo.si_signo as u32);
+            self.push(siginfo);
         }
-        true
     }
 
     pub fn is_empty(&self) -> bool {
@@ -113,37 +118,36 @@ extern "C" {
     fn user_sigreturn();
 }
 
-pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
+pub fn check_signal() {
     let task = take_current_task();
     if task.pending_signals.lock().is_empty() {
-        return None;
+        return;
     }
     let total_len = task.pending_signals.lock().total_len();
+    info!("total_len {:?}", total_len);
     let mut cnt = 0;
     while cnt < total_len {
         let mut pending_sig = task.pending_signals.lock();
         let siginfo = pending_sig.pop().unwrap();
-        let sig_handler = task.sig_actions_mut();
+        let sig_handler = task.sig_actions();
         let signo = siginfo.si_signo;
+        trace!("[check_signal] find a signal {}", signo);
         cnt += 1;
-        if signo as usize != Signal::SIGKILL.into()
-            && signo as usize != Signal::SIGSTOP.into()
-            && task.sig_mask_mut().if_contains(signo as u32)
+        if Signal::from(signo) != Signal::SIGKILL
+            && Signal::from(signo) != Signal::SIGSTOP
+            && task.sig_mask().if_contains(signo as u32)
         {
             info!("[check_signal] sig {} has been blocked", signo);
-            if pending_sig.check_same(siginfo) {
-                pending_sig.push(siginfo);
-            }
+            pending_sig.push_with_check(siginfo);
             continue;
         }
-        info!("[check_signal] find a unblocked signal {:x}", signo);
+
         let ksig_action = sig_handler.get(signo as usize).unwrap().clone();
         let action_type = ksig_action.sa_type;
         match action_type {
             SaHandlerType::Ignore => {}
             SaHandlerType::Default => handle_default(signo),
             SaHandlerType::Customized { handler } => {
-                let trap_cx = take_current_trap_cx();
                 let old_sigmask = task.sig_mask().clone();
 
                 if !ksig_action
@@ -156,34 +160,35 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
                 task.sig_mask_mut()
                     .add_other(ksig_action.sig_action.sa_mask);
 
-                info!("handle signal , siginfo: {:?}", siginfo);
-
-                let sig_context = SignalContext::from_another(trap_cx, old_sigmask);
-
-                // save_context(old);
+                trace!("handle signal , siginfo: {:?}", siginfo);
+                // let memory_set = task.memory_set.lock();
+                // let token = memory_set.token();
+                // drop(memory_set);
+                // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
                 // todo
-                // add update trap_cx.set_sigcontext()
-
-                trap_cx.sub_sp(core::mem::size_of::<UContext>()); // sp -= sizeof(ucontext)
-                let ucontext_ptr = trap_cx.sp();
-                trap_cx.sub_sp(core::mem::size_of::<UserSigInfo>()); // sp -= sizeof(siginfo)
-                let siginfo_ptr = trap_cx.sp();
-
-                let mut ucontext = UContext::empty();
-                ucontext.uc_mcontext.greps[1] = trap_cx.sepc; // pc
-
-                // copyout(token, ucontext_ptr as *mut UContext, &ucontext);
+                let trap_cx = task.trap_context_mut();
+                let sigstack = task.sig_stack_mut().take();
+                let stack_top = trap_cx.sp();
+                // trap_cx.sub_sp(core::mem::size_of::<UContext>()); // sp -= sizeof(ucontext)
+                let ucontext_sz = Layout::new::<UContext>().pad_to_align().size();
+                let ucontext_ptr = stack_top - ucontext_sz;
+                task.set_sig_ucontext_ptr(ucontext_ptr);
+                // trap_cx.sub_sp(core::mem::size_of::<UserSigInfo>()); // sp -= sizeof(siginfo)
+                // let siginfo_ptr = trap_cx.sp();
+                let mut ucontext = UContext::create(old_sigmask, sigstack);
+                ucontext.uc_mcontext.greps = trap_cx.x;
+                ucontext.uc_mcontext.sepc = trap_cx.sepc;
                 unsafe { ptr::write(ucontext_ptr as *mut UContext, ucontext) }
-
                 // sp -= sizeof(sigcontext)
-                trap_cx.sub_sp(core::mem::size_of::<SignalContext>());
-                let sig_context_ptr = trap_cx.sp() as *mut SignalContext;
-                // copyout(token, sig_context_ptr, &sig_context);
-                unsafe { ptr::write(sig_context_ptr as *mut SignalContext, sig_context) }
+                // trap_cx.sub_sp(core::mem::size_of::<SignalContext>());
+                // let sig_context_ptr = trap_cx.sp();
+                // can not use ptr::write
+                // copyout(token, sig_context_ptr as *mut SignalContext, &sig_context);
+                // unsafe { ptr::write(sig_context_ptr as *mut SignalContext, sig_context) }
 
                 trap_cx.update_sig_context(
                     signo as usize,
-                    siginfo_ptr,
+                    // siginfo_ptr,
                     ucontext_ptr,
                     user_sigreturn as usize,
                     handler,
@@ -194,19 +199,17 @@ pub fn check_signal() -> Option<(SigInfo, SigAction, SigMask)> {
             }
         }
     }
-
-    None
 }
 
-fn save_context(blocked_sigs: &mut SigMask) {
-    // let signal_context =
-    // UserContext::from_trap_context(take_current_task().trap_context());
-    let task = take_current_task();
-    let cx = take_current_trap_cx();
-    let mut ucx = UContext::empty();
-    ucx.uc_mcontext.set_greps(cx.x);
-    // task.set_signal_context(ucx);
-}
+// fn save_context(blocked_sigs: &mut SigMask) {
+//     // let signal_context =
+//     // UserContext::from_trap_context(take_current_task().trap_context());
+//     let task = take_current_task();
+//     let cx = take_current_trap_cx();
+//     let mut ucx = UContext::empty();
+//     ucx.uc_mcontext.set_greps(cx.x);
+//     // task.set_signal_context(ucx);
+// }
 
 pub fn handle_default(signo: i32) {
     let sig: Signal = signo.into();
@@ -247,6 +250,7 @@ pub fn handle_default(signo: i32) {
         Signal::SIGSYS => sig_terminate(sig.clone()),
         Signal::SIGTIMER => sig_terminate(sig.clone()),
         Signal::SIGRTMAX => sig_terminate(sig.clone()),
+        // Signal::SIGCANCEL => sig_terminate(sig.clone()),
     }
 }
 
@@ -274,13 +278,3 @@ fn sig_continue(sig: Signal) {
 fn sig_ignore(_sig: Signal) {
     return;
 }
-
-// pub fn copy_to_user<T>(dst: *mut T, src: &T) -> Result<(), Errno> {
-//     let src_slice = unsafe {
-//         core::slice::from_raw_parts(src as *const T as *const u8,
-// core::mem::size_of::<T>())     };
-
-//     let buffer = UserBufferWriter::new(dst as *mut T,
-// core::mem::size_of::<T>())?         .copy_to_user(&src_slice, 0);
-//     Ok(())
-// }

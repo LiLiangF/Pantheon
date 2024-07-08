@@ -30,7 +30,6 @@
 // 用于函数调用 ，被调用函数需要保存的数据
 
 use hart::hartid;
-use log::info;
 use riscv::register::sstatus::{self, Sstatus, SPP};
 
 #[derive(Clone, Copy, Debug)]
@@ -54,9 +53,9 @@ pub struct TrapContext {
     ///
     pub kernel_fp: usize, // 48
 
-    pub executor_id: usize, // 49
+    pub executor_id: usize, /* 49 */
 
-    pub freg: [usize; 32], // Floating point registers
+                            /* pub freg: [usize; 32], // Floating point registers */
 }
 
 // #[derive(Clone, Copy, Debug)]
@@ -96,7 +95,7 @@ impl TrapContext {
             kernel_s: [0; 12],
             kernel_fp: 0,
             executor_id: hartid!(),
-            freg: [0; 32],
+            // freg: [0; 32],
         };
         cx.set_sp(sp);
         cx
@@ -122,14 +121,14 @@ impl TrapContext {
     pub fn update_sig_context(
         &mut self,
         signo: usize,
-        siginfo_ptr: usize,
+        // siginfo_ptr: usize,
         ucontext_ptr: usize,
         sigreturn: usize,
         handler: usize,
     ) {
         self.sepc = handler;
         self.set_a0(signo);
-        self.set_a1(siginfo_ptr);
+        // self.set_a1(siginfo_ptr);
         self.set_a2(ucontext_ptr);
         self.set_ra(sigreturn);
         // // a0

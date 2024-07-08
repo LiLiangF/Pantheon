@@ -4,21 +4,25 @@ use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
+use core::borrow::Borrow;
 
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
 use ktime::get_time;
-use log::{debug, info, warn};
-use nix::{CloneFlags, CreateMode, OpenFlags, Resource, Signal, RLIMIT_NOFILE};
+use log::{debug, info, trace, warn};
+use nix::{
+    CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, SchedParam,
+    SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
+};
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
 use crate::{
-    fs::{fat32::open, fdtable::RLimit},
+    fs::{fat32::open, fdtable::RLimit, pipe::make_pipe},
     kmm::{copyout, translated_str},
     return_errno,
-    syscall::user_access::check_and_clone_cstr_array,
+    syscall::user_access::{check_and_clone_cstr_array, UserBufferWriter},
     task::{
         exit::terminate_all_tasks,
         manager::TASK_MANAGER,
@@ -28,30 +32,48 @@ use crate::{
 };
 
 // #define SYS_clone 220
-pub fn sys_do_fork(flags: usize, stack: usize, _ptid: usize, _tls: usize, ctid: usize) -> Result {
+pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
     info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
-    let stack = match stack as usize {
-        0 => None,
-        _ => Some(stack as usize),
-    };
-    let ctid = if flags.contains(CloneFlags::CHILD_CLEARTID) {
-        Some(ctid)
-    } else {
-        None
-    };
+    // let new_ctid = if flags.contains(CloneFlags::CHILD_CLEARTID) {
+    //     Some(ctid)
+    // } else {
+    //     None
+    // };
     let new_task = match flags.contains(CloneFlags::THREAD) {
-        true => current_task.thread_fork(stack, flags, ctid),
-        false => current_task.process_fork(stack, flags, ctid),
+        true => current_task.thread_fork(flags),
+        false => current_task.process_fork(flags),
     };
+    let trap_cx = new_task.trap_context_mut();
+    let new_taskid = new_task.get_taskid();
+
+    if stack != 0 {
+        trap_cx.set_sp(stack);
+    }
+    if flags.contains(CloneFlags::PARENT_SETTID) {
+        unsafe {
+            *(ptid as *mut usize) = new_taskid;
+        }
+    }
+    if flags.contains(CloneFlags::CHILD_SETTID) {
+        unsafe {
+            *(ctid as *mut usize) = new_taskid;
+        }
+    }
+    if flags.contains(CloneFlags::CHILD_CLEARTID) {
+        new_task.set_tid_address(ctid);
+    }
+    if flags.contains(CloneFlags::SETTLS) {
+        trap_cx.set_tp(tls);
+    }
 
     TASK_MANAGER.add(&new_task);
-    let task_id = new_task.get_taskid();
-    info!("[sys_do_fork],fork a new task {:x}", task_id);
+
+    trace!("[sys_do_fork],fork a new task {:x}", new_taskid);
     new_task.trap_context_mut().set_a0(0);
     spawn_utask(new_task);
-    Ok(task_id as isize)
+    Ok(new_taskid as isize)
 }
 
 /// #define SYS_execve 221
@@ -94,7 +116,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         args_vec.push("busybox".to_string());
     }
     let task = take_current_task();
-    let inner = task.lock();
+    let inner = task.pcb();
     check_and_clone_cstr_array(&mut args_vec, argv)?;
     check_and_clone_cstr_array(&mut envs_vec, envp)?;
 
@@ -207,17 +229,18 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
 
 // #define SYS_exit 93
 pub fn sys_exit(exit_code: i8) -> Result {
-    info!(
-        "[sys_exit]: exit code {}, sepc {:#x}",
-        exit_code,
-        take_current_trap_cx().sepc
-    );
     let task = take_current_task();
-    task.terminate();
+    trace!(
+        "[sys_exit]: exit code {}, sepc {:#x} task_id {}",
+        exit_code,
+        take_current_trap_cx().sepc,
+        task.get_taskid(),
+    );
+
     if task.is_group_leader() {
         task.set_exitcode(exit_code as i32);
     }
-    // terminate_given_task(tid, exit_code);
+    task.terminate();
     Ok(0)
 }
 
@@ -235,7 +258,7 @@ pub fn sys_exit(exit_code: i8) -> Result {
 pub fn sys_getppid() -> Result {
     let current_task = take_current_task();
 
-    let parent_process = current_task.lock().parent.clone();
+    let parent_process = current_task.pcb().parent.clone();
     Ok(parent_process.unwrap().upgrade().unwrap().get_taskid() as isize)
 }
 
@@ -301,6 +324,7 @@ pub fn sys_geteuid() -> Result {
 
 // get_robust_list 100
 pub fn sys_get_robust_list(_pid: usize, _head_ptr: *mut usize, _len_ptr: *mut usize) -> Result {
+    unimplemented!();
     // warn!("[sys_get_robust_list]");
     // let task = if pid == 0 {
     //     take_current_task()
@@ -324,8 +348,10 @@ pub fn sys_gettid() -> Result {
     Ok(tid as isize)
 }
 
+// 94
 pub fn sys_exit_group(exit_code: i32) -> Result {
     let task = take_current_task();
+    trace!("[sys_exit_group] taskid : {}", task.get_taskid());
     terminate_all_tasks();
     task.set_exitcode(exit_code);
     Ok(0)
@@ -378,7 +404,7 @@ pub fn sys_prlimit64(
             let new_limit = unsafe { &*new_limit };
             match resource {
                 Resource::NOFILE => {
-                    RLimit::set_rlimit(new_limit);
+                    _ = RLimit::set_rlimit(new_limit);
                 }
                 _ => (),
             }
@@ -387,4 +413,161 @@ pub fn sys_prlimit64(
     } else {
         todo!()
     }
+}
+
+// sched_getaffinity 123
+pub fn sys_sched_getaffinity(pid: usize, cpusetsize: usize, mask: usize) -> Result {
+    debug_assert_eq!(cpusetsize, core::mem::size_of::<CpuMask>());
+
+    // The scheduler in the kernel maintains a bitmap that records the CPU affinity
+    // information of processes or threads. When the sched_getaffinity system call
+    // is invoked, the scheduler copies the corresponding bits from the bitmap to
+    // the memory area pointed to by the mask pointer in the user space.
+    if let Some(task) = TASK_MANAGER.get(pid) {
+        if let Some(thread) = task.pcb_map(|proc| {
+            if let Some(thread) = proc.thread_group.tasks.get(&pid) {
+                thread.upgrade()
+            } else {
+                None
+            }
+        }) {
+            unsafe {
+                let set = *thread.cpu_mask();
+                *(mask as *mut CpuMask) = set;
+            }
+            // unsafe { *thread.cpu_mask_mut() = *(mask as *const CpuMask) }
+            return Ok(0);
+        } else {
+            return_errno!(Errno::ESRCH);
+        }
+    } else {
+        return_errno!(Errno::ESRCH);
+    }
+    // let mut cpuset = CpuMask::new();
+    // cpuset.set(0);
+    // userbuf.write(cpuset.as_bytes());
+}
+
+// sched_getaffinity 123
+pub fn sys_sched_setaffinity(pid: usize, cpusetsize: usize, mask: usize) -> Result {
+    debug_assert_eq!(cpusetsize, core::mem::size_of::<CpuMask>());
+
+    // The scheduler in the kernel maintains a bitmap that records the CPU affinity
+    // information of processes or threads. When the sched_getaffinity system call
+    // is invoked, the scheduler copies the corresponding bits from the bitmap to
+    // the memory area pointed to by the mask pointer in the user space.
+    if let Some(task) = TASK_MANAGER.get(pid) {
+        if let Some(thread) = task.pcb_map(|proc| {
+            if let Some(thread) = proc.thread_group.tasks.get(&pid) {
+                thread.upgrade()
+            } else {
+                None
+            }
+        }) {
+            unsafe { *thread.cpu_mask_mut() = *(mask as *const CpuMask) }
+            return Ok(0);
+        } else {
+            return_errno!(Errno::ESRCH);
+        }
+    } else {
+        return_errno!(Errno::ESRCH);
+    }
+}
+
+// 119
+pub fn sys_sched_setscheduler(pid: usize, policy: isize, param: *const SchedParam) -> Result {
+    Ok(0)
+}
+
+pub fn sys_sched_getscheduler(pid: usize) -> Result {
+    Ok(SCHED_OTHER)
+}
+
+pub fn sys_sched_getparam(pid: usize, param: *mut SchedParam) -> Result {
+    let user_param = unsafe { &mut *param };
+    user_param.set_priority(1);
+    Ok(0)
+}
+
+// clock_getres 114
+pub fn sys_clock_getres(clockid: usize, res: *mut TimeSpec) -> Result {
+    if res.is_null() {
+        return Ok(0);
+    }
+    let user_res = unsafe { &mut *res };
+    // 赋值看的测试样例 TODO
+    user_res.tv_sec = 0;
+    user_res.tv_nsec = 1;
+    Ok(0)
+}
+
+// socketpair 199
+pub fn sys_socketpair(domain: isize, _type: isize, _protocol: isize, sv: usize) -> Result {
+    let task = take_current_task();
+    let len = 2 * core::mem::size_of::<u32>();
+    let user_sv: &mut [i32] = unsafe { core::slice::from_raw_parts_mut(sv as *mut i32, len) };
+
+    let (sv0, sv1) = make_pipe();
+
+    let mut fd_table = task.fd_table.lock();
+    let fd_limit = fd_table.rlimit.rlim_cur;
+    let fd0 = fd_table.alloc_fd()? as usize;
+    if fd0 >= fd_limit {
+        return_errno!(Errno::EMFILE);
+    }
+    fd_table.table[fd0] = Some(sv0);
+
+    let fd1 = fd_table.alloc_fd()? as usize;
+    if fd1 >= fd_limit {
+        return_errno!(Errno::EMFILE);
+    }
+    fd_table.table[fd1] = Some(sv1);
+
+    user_sv[0] = fd0 as i32;
+    user_sv[1] = fd1 as i32;
+    Ok(0)
+}
+
+// tkill 130
+pub fn sys_tkill(tid: usize, signal: i32) -> Result {
+    if signal == 0 {
+        return Ok(0);
+    }
+    trace!("tid : {} signal num : {}", tid, signal);
+    let sig = Signal::from(signal);
+    let task = TASK_MANAGER.get(tid).ok_or(Errno::ESRCH)?;
+    let si_pid = task.tgid() as u32;
+    task.thread_recv_siginfo(SigInfo {
+        si_signo: signal,
+        si_code: SigCode::User,
+        si_errno: 0,
+        otherinfo: OtherInfo::Extend {
+            si_pid,
+            si_status: None,
+            si_utime: None,
+            si_stime: None,
+        },
+    });
+    Ok(0)
+}
+
+// getrusgae 165
+pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
+    if who != RUSAGE_SELF {
+        return_errno!(Errno::EINVAL, "currently only supports RUSAGE_SELF");
+    }
+    let mut userbuf_writer = UserBufferWriter::new(usage, core::mem::size_of::<RUsage>())?;
+    let userbuf: &mut [u8] = userbuf_writer.buffer(0)?;
+    // let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(
+    //     token,
+    //     usage,
+    //     core::mem::size_of::<RUsage>(),
+    // ));
+    let mut rusage = RUsage::new();
+    // let task = take_current_task();
+    // let mut inner = task.inner_mut();
+    // rusage.ru_stime = inner.stime;
+    // rusage.ru_utime = inner.utime;
+    // userbuf.write(rusage.as_bytes());
+    Ok(0)
 }

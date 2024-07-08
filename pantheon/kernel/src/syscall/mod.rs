@@ -10,12 +10,13 @@ pub mod user_access;
 use impls::{
     sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep, sys_copy_file_range, sys_exit_group,
     sys_faccessat, sys_fcntl, sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid,
-    sys_getpgid, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek, sys_mprotect,
-    sys_newfstatat, sys_ppoll, sys_prlimit64, sys_readv, sys_renameat2, sys_sched_getaffinity,
-    sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
-    sys_sendfile, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl,
-    sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigtimedwait,
-    sys_socketpair, sys_sysinfo, sys_syslog, sys_utimensat, sys_writev,
+    sys_getpgid, sys_getrusage, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek,
+    sys_mprotect, sys_newfstatat, sys_ppoll, sys_prlimit64, sys_readlinkat, sys_readv,
+    sys_renameat2, sys_sched_getaffinity, sys_sched_getparam, sys_sched_getscheduler,
+    sys_sched_setaffinity, sys_sched_setscheduler, sys_sendfile, sys_set_tid_address,
+    sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction,
+    sys_sigprocmask, sys_sigreturn, sys_sigtimedwait, sys_socketpair, sys_sysinfo, sys_syslog,
+    sys_tkill, sys_utimensat, sys_writev,
 };
 use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -97,6 +98,7 @@ gen_syscallid! {
      SYS_WRITEV = 66,
      SYS_SENDFILE = 71,
      SYS_PPOLL = 73,
+     SYS_READLINKAT = 78,
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
      SYS_UTIMENSAT = 88,
@@ -118,6 +120,7 @@ gen_syscallid! {
      SYS_SCHED_GETAFFINITY = 123,
      SYS_SCHED_YIELD = 124,
      SYS_KILL = 129,
+     SYS_TKILL = 130,
      SYS_SIGACTION = 134,
      SYS_SIGPROCMASK = 135,
      SYS_SIGTIMEDWAIT = 137,
@@ -126,6 +129,7 @@ gen_syscallid! {
      SYS_SETPGID = 154,
      SYS_GETPGID = 155,
      SYS_UNAME = 160,
+     SYS_GETRUSAGE = 165,
      SYS_GETTIMEOFDAY = 169,
      SYS_GETPID = 172,
      SYS_GETPPID = 173,
@@ -370,6 +374,14 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[2] as isize,
             args[3] as usize,
         ),
+        SyscallId::SYS_TKILL => sys_tkill(args[0], args[1] as i32),
+        SyscallId::SYS_READLINKAT => sys_readlinkat(
+            args[0] as isize,
+            args[1] as *const u8,
+            args[2] as usize,
+            args[3],
+        ),
+        SyscallId::SYS_GETRUSAGE => sys_getrusage(args[0] as isize, args[1] as *mut u8),
     };
 
     match ret {

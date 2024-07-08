@@ -67,15 +67,12 @@ impl FilePage {
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
-            // println!("8888888888");
             let mut end = offset + buf.len();
             if end > PAGE_SIZE {
                 end = PAGE_SIZE;
             }
             self.load_buffer_if_needed(offset, end)?;
-            // println!("8888888888");
             buf.copy_from_slice(&self.data_frame.ppn.as_bytes_array()[offset..end]);
-            // println!("8888888888");
             Ok(end - offset)
         }
     }
@@ -83,10 +80,6 @@ impl FilePage {
     /// `offset`: page offset
     pub fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
         // trace!("[Page::write]: page addr {:#x}", self as *const Self as usize);
-        trace!(
-            "[Page::write]: page addr {:#x}",
-            self as *const Self as usize
-        );
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -170,12 +163,11 @@ impl FilePage {
         let mut file_info = self.file_info.as_ref().unwrap().lock();
         for idx in start_buffer_idx..end_buffer_idx {
             if file_info.data_states[idx] == DataState::Unload {
-                // trace!("outdated block, idx {}, start_page_off {:#x}",idx,start_off);
-                trace!(
-                    "outdated block, idx {}, start_page_off {:#x}",
-                    idx,
-                    start_off
-                );
+                // trace!(
+                //     "outdated block, idx {}, start_page_off {:#x}",
+                //     idx,
+                //     start_off
+                // );
                 let page_offset = idx * BLOCK_SIZE;
                 let file_offset = page_offset + file_info.file_offset;
                 let dst = &mut self.data_frame.ppn.as_bytes_array()
@@ -202,7 +194,7 @@ impl FilePage {
     fn mark_buffer_dirty_if_needed(&self, start_off: usize, end_off: usize) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
-        trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
+        // trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
 
         let mut file_info = self.file_info.as_ref().unwrap().lock();
 
@@ -225,11 +217,11 @@ impl FilePage {
                     .unwrap()
                     .read_at(file_offset, &mut src);
                 dst.copy_from_slice(src.as_slice());
-                trace!(
-                    "outdated block, idx {}, start_page_off {:#x}",
-                    idx,
-                    start_off
-                );
+                // trace!(
+                //     "outdated block, idx {}, start_page_off {:#x}",
+                //     idx,
+                //     start_off
+                // );
                 file_info.data_states[idx] = DataState::Load;
             }
             if file_info.data_states[idx] != DataState::Dirty {

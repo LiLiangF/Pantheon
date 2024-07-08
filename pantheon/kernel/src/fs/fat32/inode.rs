@@ -101,6 +101,11 @@ impl Inode for FAT32Inode {
             file.clear();
         }
         let file_size = file.file_size();
+        // println!(
+        //     "inode open file size {:x},file name {:?}",
+        //     file_size,
+        //     file.name(),
+        // );
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(Fat32File::new(file_meta));
 

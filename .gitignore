@@ -14,3 +14,4 @@ knet_server/
 # testsuits/
 Cargo.lock
 kernel-qemu
+todo.md

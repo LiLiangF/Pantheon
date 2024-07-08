@@ -19,9 +19,10 @@ use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::{debug, info, trace, warn};
 use nix::{
-    info, AuxEntry, CloneFlags, IntervalTimer, KSigAction, MmapFlags, MmapProts, RobustList,
-    SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
+    info, AuxEntry, CloneFlags, CpuMask, IntervalTimer, KSigAction, MmapFlags, MmapProts,
+    RobustList, SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
 };
+use riscv::register::scause::Scause;
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::TrapContext;
 use vfs::File;
@@ -34,6 +35,7 @@ use crate::{
     },
     ipc::signal::{PendingSigs, SigActions, SignalContext},
     kmm::memory_set::{self, LoadedELF, MemorySet},
+    syscall::futex::FutexQueue,
     task::{
         exit::terminate_all_tasks_except_process,
         manager::{TaskManager, TASK_MANAGER},
@@ -60,7 +62,7 @@ pub struct Task {
 
     pub pcb: Arc<SpinMutex<ProcessInfo>>,
 
-    pub tcb: SyncUnsafeCell<ThreadInfo>,
+    pub threadinfo: SyncUnsafeCell<ThreadInfo>,
 
     // signal
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
@@ -72,6 +74,8 @@ pub struct Task {
 pub struct ProcessInfo {
     pub task_status: TaskStatus,
 
+    pub trap_cause: Option<Scause>,
+
     pub parent: Option<Weak<Task>>,
 
     pub children: Vec<Arc<Task>>,
@@ -82,16 +86,20 @@ pub struct ProcessInfo {
 
     pub interval_timer: Option<IntervalTimer>,
 
+    // futex
+    pub futex_queue: FutexQueue,
     pub robust_list: RobustList,
+
     // process resource
     pub rlimit_nofile: RLimit,
-    // pub exit_code: Option<usize>,
 }
 
 pub struct ThreadInfo {
     pub trap_context: TrapContext,
 
     pub waker: Option<Waker>,
+
+    pub cpu_mask: CpuMask,
 
     pub timeinfo: TimeInfo,
 
@@ -151,7 +159,7 @@ impl Task {
     // }
 
     pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
-        let task = &self.lock().thread_group.group_leader;
+        let task = &self.pcb().thread_group.group_leader;
         if task.is_none() {
             self.clone()
         } else {
@@ -190,11 +198,11 @@ impl Task {
     }
 
     pub fn trap_context(&self) -> &TrapContext {
-        unsafe { &(*self.tcb.get()).trap_context }
+        unsafe { &(*self.threadinfo.get()).trap_context }
     }
 
     pub fn trap_context_mut(&self) -> &mut TrapContext {
-        unsafe { &mut (*self.tcb.get()).trap_context }
+        unsafe { &mut (*self.threadinfo.get()).trap_context }
     }
 
     // pub fn sig_context(&self) -> &Option<UContext> {
@@ -204,6 +212,14 @@ impl Task {
     // pub fn sig_context_mut(&self) -> &mut Option<UContext> {
     //     unsafe { &mut (*self.sig_struct.get()).sigcontext }
     // }
+
+    pub fn timeinfo(&self) -> &TimeInfo {
+        unsafe { &(*self.threadinfo.get()).timeinfo }
+    }
+
+    pub fn timeinfo_mut(&self) -> &mut TimeInfo {
+        unsafe { &mut (*self.threadinfo.get()).timeinfo }
+    }
 
     pub fn sig_mask(&self) -> &SigMask {
         unsafe { &(*self.sig_struct.get()).sigmask }
@@ -217,20 +233,40 @@ impl Task {
         unsafe { (*self.sig_struct.get()).sigmask = sigmask }
     }
 
-    // pub fn sig_actions(&self) -> &SigActions {
-    //     unsafe { &(*self.sig_struct.get()).sigactions }
-    // }
+    pub fn set_sig_stack(&self, sigstack: SignalStack) {
+        unsafe { (*self.sig_struct.get()).sigstack = Some(sigstack) }
+    }
+
+    pub fn sig_actions(&self) -> &SigActions {
+        unsafe { &(*self.sig_struct.get()).sigactions }
+    }
 
     pub fn sig_actions_mut(&self) -> &mut SigActions {
         unsafe { &mut (*self.sig_struct.get()).sigactions }
     }
 
+    pub fn cpu_mask_mut(&self) -> &mut CpuMask {
+        unsafe { &mut (*self.threadinfo.get()).cpu_mask }
+    }
+
+    pub fn cpu_mask(&self) -> &CpuMask {
+        unsafe { &(*self.threadinfo.get()).cpu_mask }
+    }
+
+    pub fn sig_stack_mut(&self) -> &mut Option<SignalStack> {
+        unsafe { &mut (*self.sig_struct.get()).sigstack }
+    }
+
+    pub fn sig_stack(&self) -> &Option<SignalStack> {
+        unsafe { &(*self.sig_struct.get()).sigstack }
+    }
+
     pub fn set_tid_address(&self, tidptr: usize) {
-        unsafe { (*self.tcb.get()).clear_child_tid = Some(tidptr) };
+        unsafe { (*self.threadinfo.get()).clear_child_tid = Some(tidptr) };
     }
 
     pub fn waker(&self, waker: Waker) {
-        unsafe { (*self.tcb.get()).waker = Some(waker) };
+        unsafe { (*self.threadinfo.get()).waker = Some(waker) };
     }
 
     /// Set the signal context for the current task
@@ -269,7 +305,22 @@ impl Task {
 
     /// todo:: Add signal waker
     pub fn thread_recv_siginfo(&self, siginfo: SigInfo) {
-        self.pending_signals.lock().push(siginfo);
+        self.pending_signals.lock().push_with_check(siginfo);
+        // let mut pending_sig = self.pending_signals.lock();
+        // pending_sig.push_with_check(siginfo);
+    }
+
+    /// Set sigaction for all threads in  process
+    pub fn set_sigaction(&self, signum: usize, new_sigaction: KSigAction) {
+        self.pcb_map(|proc| {
+            for (_, thread) in proc.thread_group.tasks.iter() {
+                if let Some(thread) = thread.upgrade() {
+                    thread
+                        .sig_actions_mut()
+                        .set_sigaction(signum, new_sigaction)
+                }
+            }
+        });
     }
 }
 
@@ -305,7 +356,7 @@ impl ProcessInfo {
             .iter()
             .enumerate()
             .find(|(_, child)| {
-                child.pcb.lock().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
+                child.pcb().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
             })
             .map(|(index, _)| index);
         res
@@ -314,7 +365,7 @@ impl ProcessInfo {
 
 impl Task {
     ///
-    pub fn lock(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessInfo, KernelLockAction> {
+    pub fn pcb(&self) -> kernel_sync::spin::SpinMutexGuard<ProcessInfo, KernelLockAction> {
         self.pcb.lock()
     }
 
@@ -341,6 +392,7 @@ impl Task {
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
                 task_status: TaskStatus::Ready,
+                trap_cause: None,
                 parent: None,
                 children: Vec::new(),
                 thread_group: ThreadGroup::new(),
@@ -349,12 +401,14 @@ impl Task {
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
+                futex_queue: FutexQueue::new(),
             })),
-            tcb: SyncUnsafeCell::new(ThreadInfo {
+            threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context: {
                     let trap_cx = TrapContext::app_init_context(entry_point, user_sp);
                     trap_cx
                 },
+                cpu_mask: CpuMask::new(),
                 waker: None,
                 clear_child_tid: None,
                 set_child_tid: None,
@@ -363,7 +417,7 @@ impl Task {
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
             exitcode: AtomicI32::new(0),
         });
-        task.lock().thread_group.add(task.clone());
+        task.pcb().thread_group.add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
         spawn_utask(task);
@@ -533,18 +587,10 @@ impl Task {
     }
 
     /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
-    pub fn process_fork(
-        self: &Arc<Task>,
-        stack: Option<usize>,
-        flags: CloneFlags,
-        ctid: Option<usize>,
-    ) -> Arc<Task> {
-        let mut parent_pcb = self.lock();
+    pub fn process_fork(self: &Arc<Task>, flags: CloneFlags) -> Arc<Task> {
+        let mut parent_pcb = self.pcb();
 
-        let mut trap_context = *self.trap_context_mut();
-        if let Some(stack) = stack {
-            trap_context.set_sp(stack);
-        }
+        let trap_context = *self.trap_context_mut();
         let memory_set;
         // 拷贝用户地址空间
         if flags.contains(CloneFlags::VM) {
@@ -591,43 +637,35 @@ impl Task {
             fd_table: Arc::new(SpinMutex::new(fd_table)),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
                 task_status: TaskStatus::Ready,
+                trap_cause: None,
                 thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
-                // exit_code: Some(0),
                 current_path: parent_pcb.current_path.clone(),
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
+                futex_queue: FutexQueue::new(),
             })),
-            tcb: SyncUnsafeCell::new(ThreadInfo {
+            threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
+                cpu_mask: CpuMask::new(),
                 waker: None,
-                clear_child_tid: ctid,
+                clear_child_tid: None,
                 set_child_tid: None,
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
             exitcode: AtomicI32::new(0),
         });
-        // 把新生成的进程加入到子进程向量中
-        child_task.lock().thread_group.add(child_task.clone());
 
+        child_task.pcb().thread_group.add_leader(child_task.clone());
         parent_pcb.children.push(child_task.clone());
-        info!("fork: child cwd {}", parent_pcb.current_path.to_string());
         child_task
     }
 
-    pub fn thread_fork(
-        self: &Arc<Task>,
-        stack: Option<usize>,
-        flags: CloneFlags,
-        ctid: Option<usize>,
-    ) -> Arc<Task> {
-        let mut trap_context = *self.trap_context_mut();
-        if let Some(stack) = stack {
-            trap_context.set_sp(stack);
-        }
+    pub fn thread_fork(self: &Arc<Task>, flags: CloneFlags) -> Arc<Task> {
+        let trap_context = *self.trap_context_mut();
         let tgid = self.tgid();
         let pgid = self.get_pgid();
         // 拷贝用户地址空间
@@ -654,10 +692,11 @@ impl Task {
             memory_set,
             fd_table: self.fd_table.clone(),
             pcb: self.pcb.clone(),
-            tcb: SyncUnsafeCell::new(ThreadInfo {
+            threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
+                cpu_mask: CpuMask::new(),
                 waker: None,
-                clear_child_tid: ctid,
+                clear_child_tid: None,
                 set_child_tid: None,
                 timeinfo: TimeInfo::new(),
             }),
@@ -665,11 +704,7 @@ impl Task {
             exitcode: AtomicI32::new(0),
         });
 
-        let child_clone = child_task.clone();
-
-        child_task.lock().thread_group.add_leader(child_clone);
-
-        debug!("fork: child cwd {}", self.lock().current_path.to_string());
+        child_task.pcb().thread_group.add(child_task.clone());
         child_task
     }
 

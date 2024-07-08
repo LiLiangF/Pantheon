@@ -36,15 +36,18 @@ fn set_user_trap_entry() {
 }
 
 #[no_mangle]
-/// Back to user mode.
+/// kernel back to user
 pub fn trap_return(task: &Arc<Task>) {
     set_user_trap_entry();
     check_signal();
+
     let cx = task.trap_context_mut();
     debug!("trap return sepc {:#x}", cx.sepc);
     debug!("trap return, sp {:#x}", cx.x[2]);
     debug!("trap return, fp {:#x}", cx.kernel_fp);
+    task.timeinfo_mut().record_kernel_to_user();
     unsafe {
         user_trapret(cx);
     }
+    task.timeinfo_mut().record_user_to_kernel();
 }

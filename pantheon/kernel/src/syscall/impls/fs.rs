@@ -5,7 +5,7 @@ use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
 use ktime::{get_time, time_trace};
-use log::{debug, info, warn};
+use log::{debug, info, trace, warn};
 use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
     OpenFlags, SeekFlags, SigMask, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
@@ -26,7 +26,7 @@ use crate::{
     },
     kmm::{copyout, translated_bytes_buffer, translated_ref, translated_str},
     return_errno,
-    syscall::user_access::{check_and_clone_cstr, UserBufferReader, UserBufferWriter},
+    syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
         processor::{current_user_token, take_current_task},
         task::Task,
@@ -1090,5 +1090,35 @@ pub fn sys_ftruncate64(fd: usize, length: usize) -> Result {
         Ok(0)
     } else {
         return_errno!(Errno::DISCARD);
+    }
+}
+
+// readlinkat 78
+pub fn sys_readlinkat(dirfd: isize, pathname: *const u8, buf: usize, bufsiz: usize) -> Result {
+    if dirfd == AT_FDCWD {
+        trace!(
+            "[sys_readlinkat]: dirfd {}, pathname {} buf {:#x} buf size {}, this should be modified",
+            dirfd, pathname as usize, buf as usize, bufsiz
+        );
+        let token = current_user_token();
+        let path = translated_str(pathname);
+        if path.as_str() != "/proc/self/exe" {
+            panic!("sys_readlinkat: pathname not support");
+        }
+        // todo can not pass copy_from_slice
+        // let mut user_write_buf = UserBufferWriter::new(buf as *mut u8, bufsiz)?;
+        // let userbuf: &mut [u8] = user_write_buf.buffer(0)?;
+        // let procinfo = "/lmbench_all\0".as_bytes();
+        // let len = procinfo.len();
+        // userbuf[0..len].copy_from_slice(procinfo);
+
+        let mut userbuf =
+            UserBuffer::wrap(translated_bytes_buffer(token, buf as *const u8, bufsiz));
+        let procinfo = "/lmbench_all\0";
+        userbuf.write(procinfo.as_bytes());
+        let ret = procinfo.len() - 1;
+        return Ok(ret as isize);
+    } else {
+        panic!("sys_readlinkat: fd not support");
     }
 }

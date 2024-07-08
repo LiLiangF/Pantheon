@@ -1,6 +1,11 @@
-use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeVal, Utsname};
+use core::time::Duration;
+
+use ktime::{
+    get_time_duration, get_time_ms, get_time_ns, get_timeval,
+    timeout::{ksleep, ksleep_ms},
+};
+use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeSpec, TimeVal, Utsname};
 use task::ops::yield_now;
-use ktime::{get_time_ms, get_timeval};
 use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
@@ -9,21 +14,11 @@ use utils::{
 use crate::{
     kmm::{translated_bytes_buffer, translated_mut, translated_ref},
     return_errno,
+    syscall::user_access,
     task::processor::{current_user_token, take_current_task},
 };
 
 /// #define SYS_times 153
-///
-/// 功能：获取进程时间；
-///
-/// 输入：tms结构体指针，用于获取保存当前进程的运行时间数据；
-///
-/// 返回值：成功返回已经过去的滴答数，失败返回-1;
-///
-/// ```c
-/// struct tms *tms;
-/// clock_t ret = syscall(SYS_times, tms);
-/// ```
 pub fn sys_times(buf: *const u8) -> Result {
     let sec = get_time_ms() as isize * 1000;
     let token = current_user_token();
@@ -41,33 +36,7 @@ pub fn sys_times(buf: *const u8) -> Result {
     Ok(0)
 }
 
-/// ### 应用主动交出 CPU 所有权进入 Ready 状态并切换到其他应用
-/// - 返回值：总是返回 0。
-/// - syscall ID：124
-// pub fn sys_sched_yield() -> Result<isize> {
-//     suspend_current_and_run_next();
-//     Ok(0)
-// }
-
-/// ```c
-/// struct timespec {
-/// 	time_t tv_sec;        /* 秒 */
-/// 	long   tv_nsec;       /* 纳秒, 范围在0~999999999 */
-/// };
-/// ```
-///
 /// #define SYS_gettimeofday 169
-///
-/// 功能：获取时间；
-///
-/// 输入： timespec结构体指针用于获得时间值；
-///
-/// 返回值：成功返回0，失败返回-1;
-///
-/// ```c
-/// struct timespec *ts;
-/// int ret = syscall(SYS_gettimeofday, ts, 0);
-/// ```
 pub fn sys_gettimeofday(buf: *const u8) -> Result {
     let token = current_user_token();
     let buffers = translated_bytes_buffer(token, buf, core::mem::size_of::<TimeVal>());
@@ -77,23 +46,12 @@ pub fn sys_gettimeofday(buf: *const u8) -> Result {
 }
 
 /// #define SYS_nanosleep 101
-///
-/// 功能：执行线程睡眠，sleep()库函数基于此系统调用；
-///
-/// 输入：睡眠的时间间隔；
-///
-/// 返回值：成功返回0，失败返回-1;
-///
-/// ```c
-/// const struct timespec *req, struct timespec *rem;
-/// int ret = syscall(SYS_nanosleep, req, rem);
-/// ```
 pub async fn sys_nanosleep(buf: usize) -> Result {
     let sleep_len = {
-        let buf = buf as *const TimeVal;
-        let len_timeval = unsafe { &(*buf) };
-        len_timeval.sec * 1000 + len_timeval.usec / 1000000
-    };
+        let buf = buf as *const TimeSpec;
+        let len_timespec = unsafe { &(*buf) };
+        len_timespec.tv_sec * 1000 + len_timespec.tv_nsec / 1000000
+    } as usize;
     let start_ms = get_time_ms();
     let end_ms = sleep_len + start_ms;
     loop {
@@ -103,6 +61,8 @@ pub async fn sys_nanosleep(buf: usize) -> Result {
         }
         yield_now().await
     }
+    // ksleep(Duration::from_millis(sleep_len as u64)).await;
+    // Ok(0)
 }
 
 // getitimer 102
@@ -115,7 +75,7 @@ pub fn sys_getitimer(which: i32, curr_value: *mut itimerval) -> Result {
         let task = take_current_task();
         match itimer_type {
             IntervalTimerType::Real => {
-                let pcb = task.lock();
+                let pcb = task.pcb();
                 let cv = translated_mut(task.token(), curr_value);
                 *cv = if let Some(itimerval) = &pcb.interval_timer {
                     itimerval.timer_value
@@ -151,7 +111,7 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
     if let Ok(itimer_type) = IntervalTimerType::try_from(which) {
         let task = take_current_task();
         if ovp_usize != 0 {
-            let tcb = task.lock();
+            let tcb = task.pcb();
             if let Some(itimer) = &tcb.interval_timer {
                 let ov = translated_mut(task.token(), old_value);
                 *ov = itimer.timer_value;
@@ -162,7 +122,7 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
                 // 是否删除当前 itmer/新设置的 itmer 是否只触发一次
                 let nv = translated_ref(task.token(), new_value);
                 let zero = TimeVal::zero();
-                let mut inner = task.lock();
+                let mut inner = task.pcb();
                 if nv.it_interval == zero && nv.it_value == zero {
                     inner.interval_timer = None;
                     return Ok(0);
@@ -185,4 +145,41 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
         );
     }
     Ok(0)
+}
+
+/// for clock_nanosleep
+pub const TIMER_ABSTIME: usize = 1;
+// 115
+pub async fn sys_clock_nanosleep(
+    _clock_id: usize,
+    flags: isize,
+    request: usize,
+    remain: usize,
+) -> Result {
+    let req = unsafe { *(request as *const TimeSpec) };
+    let request_d: Duration = req.into();
+    let has_remain = if (remain as *mut TimeSpec).is_null() {
+        false
+    } else {
+        true
+    };
+    let current = get_time_duration();
+    if flags as usize == TIMER_ABSTIME {
+        // request time is absolutely
+        if request_d.le(&current) {
+            return Ok(0);
+        }
+        let sleep = request_d - current;
+        ksleep(sleep).await;
+        return Ok(0);
+    } else {
+        // request time is relative
+        ksleep(request_d).await;
+        if has_remain {
+            unsafe {
+                *(remain as *mut TimeSpec) = Duration::ZERO.into();
+            }
+        }
+        return Ok(0);
+    }
 }

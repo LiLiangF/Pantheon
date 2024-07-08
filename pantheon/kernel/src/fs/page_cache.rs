@@ -48,7 +48,6 @@ impl PageCache {
         map_perm: Option<MapPermission>,
     ) -> Result<Arc<FilePage>, Errno> {
         // trace!("[PageCache]: get page at file offset {:#x}", offset);
-        trace!("[PageCache]: get page at file offset {:#x}", offset);
         let page_start_offset = offset & !(PAGE_SIZE - 1);
         if let Some(page) = self.lookup(offset) {
             Ok(page)

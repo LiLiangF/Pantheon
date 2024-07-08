@@ -3,8 +3,8 @@
 //! 根据 trap 发生的原因进行分发处理
 
 use kmem::address::VirtAddr;
-use ktime::{get_timeval, set_next_trigger};
-use log::{debug, error, info, warn};
+use ktime::{get_time_duration, get_timeval, set_next_trigger, timer::TIMER_QUEUE};
+use log::{debug, error, info, trace, warn};
 use nix::TimeVal;
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
@@ -49,7 +49,7 @@ pub async fn user_trap_handler() {
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
             cx.sepc += 4;
-            info!("Trap UserEnvCall syscall_id:{:?}", cx.a7());
+            trace!("syscall_id:{:?}", cx.a7());
             // debug!("syscall_a0:{:x}", cx.a0());
             // debug!("syscall_a1:{:x}", cx.a1());
             // debug!("syscall_a2:{:x}", cx.a2());
@@ -122,6 +122,7 @@ pub async fn user_trap_handler() {
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc
             );
+            TIMER_QUEUE.handle_timeout(get_time_duration());
             set_next_trigger();
             yield_now().await
         }

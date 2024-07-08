@@ -174,7 +174,7 @@ trap_from_kernel:
 
 .section .text.signal
 .globl user_sigreturn
-.align 2
+.align 12
 user_sigreturn:
     li	a7, 139 # syscall SIGRETURN
     ecall

@@ -5,7 +5,7 @@ pub const SIG_ERR: usize = usize::MAX;
 pub const SIG_DFL: usize = 0;
 pub const SIG_IGN: usize = 1;
 
-pub const SIG_NUM: usize = 32;
+pub const SIG_NUM: usize = 64;
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug)]
 #[repr(usize)]
@@ -326,7 +326,6 @@ impl KSigAction {
 impl SigAction {
     pub fn new() -> Self {
         Self {
-            // sa_type: ActionType::default(signal),
             sa_handler: SIG_DFL,
             sa_mask: SigMask::empty(),
             sa_flags: SAFlags::empty(),
@@ -418,13 +417,24 @@ impl UContext {
             __unused: [0; 1024 / 8 - core::mem::size_of::<SigMask>()],
             uc_mcontext: MContext {
                 greps: [0; 32],
-                __reserved: [0; 528],
+                sepc: 0,
             },
         }
     }
-    // pub fn set_sigmask(&mut self, mask: SigMask) -> Self {
-    //     self.sigmask = mask;
-    // }
+
+    pub fn create(sigmask: SigMask, sigstack: Option<SignalStack>) -> Self {
+        Self {
+            uc_flags: 0,
+            uc_link: 0,
+            uc_stack: sigstack.unwrap_or_default(),
+            sigmask,
+            __unused: [0; 1024 / 8 - core::mem::size_of::<SigMask>()],
+            uc_mcontext: MContext {
+                greps: [0; 32],
+                sepc: 0,
+            },
+        }
+    }
 }
 
 #[repr(C)]
@@ -433,6 +443,16 @@ pub struct SignalStack {
     pub ss_sp: usize,
     pub ss_flags: i32,
     pub ss_size: usize,
+}
+
+impl Default for SignalStack {
+    fn default() -> Self {
+        SignalStack {
+            ss_sp: 0usize.into(),
+            ss_flags: 0,
+            ss_size: 0,
+        }
+    }
 }
 
 impl SignalStack {
@@ -450,8 +470,8 @@ impl SignalStack {
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct MContext {
-    pub greps: [usize; 32],    // general registers
-    pub __reserved: [u8; 528], // size of mcontext_t is 784 bytes
+    pub greps: [usize; 32], // general registers
+    pub sepc: usize,
 }
 
 impl MContext {

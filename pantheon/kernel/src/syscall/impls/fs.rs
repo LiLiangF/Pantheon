@@ -412,6 +412,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
     } else {
         return_errno!(Errno::EBADF, "fd is not exist, fd: {}", fd);
     }
+    // ok
 }
 
 /// #define SYS_write 64

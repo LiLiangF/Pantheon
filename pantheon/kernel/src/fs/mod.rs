@@ -105,12 +105,7 @@ pub fn init() {
     open("/dev/tty".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
     open("/lat_sig".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
     // unsafe
-    open(
-        "/ls".into(),
-        OpenFlags::O_RDONLY | OpenFlags::O_CREATE,
-        CreateMode::empty(),
-    )
-    .unwrap();
+    open("/ls".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
     println!("======== Pantheon OS Load Files ========");
     list_apps(AbsolutePath::from_string("/".to_string()));
     println!("========================================");

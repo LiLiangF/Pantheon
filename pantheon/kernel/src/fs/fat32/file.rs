@@ -292,7 +292,7 @@ pub fn open(
             }
         }
     } else {
-        println!("exit file ");
+        println!("exited file ");
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
         if flags.contains(OpenFlags::O_DIRECTROY) {
@@ -351,6 +351,7 @@ impl File for ExtFile {
     }
 
     fn delete(&self) -> Result<(), Errno> {
+        println!("delete");
         let temp = self
             .inode()
             .unwrap()
@@ -439,6 +440,7 @@ impl File for ExtFile {
     }
 
     fn truncate(&self, new_length: usize) {
+        println!("truncate");
         let temp = self
             .inode()
             .unwrap()

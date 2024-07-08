@@ -69,6 +69,7 @@ impl EXT4Inode {
 }
 impl Inode for EXT4Inode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
+        println!("read_from");
         Box::pin(async move {
             let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
             let x = match temp.as_ref() {
@@ -94,6 +95,7 @@ impl Inode for EXT4Inode {
 
     /// operation
     fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
+        println!("open");
         let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
         let mut x = match temp.as_ref() {
             FileData::EXT4File(vfile) => vfile.clone(),
@@ -107,11 +109,12 @@ impl Inode for EXT4Inode {
         let file_size = file.file_size() as usize;
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(ExtFile::new(file_meta));
-        println!("open");
+        println!("open!!!!");
         Ok(res.clone())
     }
 
     fn read_at(self: Arc<Self>, offset: usize, len: usize, buf: &mut [u8]) -> FileRet {
+        println!("read_at");
         Box::pin(async move {
             if buf.len() < len {
                 panic!("read at");
@@ -146,6 +149,7 @@ impl Inode for EXT4Inode {
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
+        println!("write_at");
         Box::pin(async move {
             if buf.len() < len {
                 panic!("write at");
@@ -177,6 +181,7 @@ impl Inode for EXT4Inode {
         })
     }
     fn create(self: Arc<Self>, name: &str, file_type: FileType) -> Result<Arc<dyn Inode>, Errno> {
+        println!("create");
         let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
         let mut x = match temp.as_ref() {
             FileData::EXT4File(vfile) => vfile.clone(),

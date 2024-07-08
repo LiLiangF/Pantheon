@@ -394,41 +394,56 @@ impl File for ExtFile {
     }
     fn fstat(&self, kstat: &mut Kstat) {
         // 张锦轩要修改
-        // let file = self.file();
-        // let vfile = file.clone();
-        // let mut st_mode = 0;
-        // _ = st_mode;
-        // let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();
-        // let st_size = self.file_size();
+        // let temp = self
+        //     .inode()
+        //     .unwrap()
+        //     .inode_meta()
+        //     .unwrap()
+        //     .clone()
+        //     .file_data
+        //     .lock()
+        //     .clone();
+        // let x = match temp.as_ref() {
+        //     FileData::EXT4File(vfile) => vfile.clone(),
+        //     _ => return,
+        // };
+        // println!("x.lcok start ");
+        // let mut file = x.lock();
+        let mut st_mode = 0;
 
-        // if is_dir {
-        //     st_mode = S_IFDIR;
-        // } else {
-        //     st_mode = S_IFREG;
-        // }
-        // if vfile. .name() == "null"
-        //     || vfile.name() == "NULL"
-        //     || vfile.name() == "zero"
-        //     || vfile.name() == "ZERO"
-        // {
-        //     st_mode = S_IFCHR;
-        // }
-        // let time_info = self.file_meta.inode.time_info();
-        // let atime = time_info.access_time.into_ticks();
-        // let mtime = time_info.modify_time.into_ticks();
-        // let ctime = time_info.create_time.into_ticks();
-        // let ino = self.fid();
-        // kstat.init(
-        //     st_size as i64,
-        //     st_blksize as i32,
-        //     st_blocks as u64,
-        //     ino,
-        //     st_mode as u32,
-        //     atime as i64,
-        //     mtime as i64,
-        //     ctime as i64,
-        // );
-        // info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
+        // let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();
+        let st_size = self.file_size();
+        let st_blksize = 512;
+        let st_blocks = st_size / 512;
+
+        if self.is_dir() {
+            st_mode = S_IFDIR;
+        } else {
+            st_mode = S_IFREG;
+        }
+        if self.name() == "null"
+            || self.name() == "NULL"
+            || self.name() == "zero"
+            || self.name() == "ZERO"
+        {
+            st_mode = S_IFCHR;
+        }
+        let time_info = self.file_meta.inode.time_info();
+        let atime = time_info.access_time.into_ticks();
+        let mtime = time_info.modify_time.into_ticks();
+        let ctime = time_info.create_time.into_ticks();
+        let ino = self.fid();
+        kstat.init(
+            st_size as i64,
+            st_blksize as i32,
+            st_blocks as u64,
+            ino,
+            st_mode as u32,
+            atime as i64,
+            mtime as i64,
+            ctime as i64,
+        );
+        info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
     }
     // ok
     fn name(&self) -> String {

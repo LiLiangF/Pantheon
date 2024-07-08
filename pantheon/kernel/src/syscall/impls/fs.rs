@@ -710,7 +710,9 @@ pub fn sys_newfstatat(
     if dirfd == AT_FDCWD {
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+        println!("11111111111");
         inode.fstat(&mut kstat);
+        println!("22222222222");
         userbuf.write(kstat.as_bytes());
         Ok(0)
     } else {
@@ -725,7 +727,9 @@ pub fn sys_newfstatat(
         if let Some(_file) = &fd_table.table[dirfd] {
             let open_path = inner.get_work_path().cd(path);
             let inode = open(open_path, OpenFlags::O_RDONLY, CreateMode::empty())?;
+            println!("3333333333");
             inode.fstat(&mut kstat);
+            println!("4444444444");
             userbuf.write(kstat.as_bytes());
             Ok(0)
         } else {

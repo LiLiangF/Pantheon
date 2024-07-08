@@ -9,7 +9,7 @@ use fat32::{root, FATFile, FATFileSystem};
 use kpath::AbsolutePath;
 use log::info;
 use lwext4_rust::{
-    bindings::{O_CREAT, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
+    bindings::{O_CREAT, O_EXCL, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
 };
 use spin::{Lazy, Mutex, MutexGuard};
@@ -69,7 +69,6 @@ impl EXT4Inode {
 }
 impl Inode for EXT4Inode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
-        println!("read_from");
         Box::pin(async move {
             let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
             let x = match temp.as_ref() {
@@ -78,7 +77,7 @@ impl Inode for EXT4Inode {
             };
             let mut file = x.lock();
 
-            file.file_open(self.path().to_string().as_str(), O_RDONLY);
+            file.file_open(self.path().to_string().as_str(), O_WRONLY | O_EXCL);
             file.file_seek(offset as i64, SEEK_SET);
             file.file_read(buf);
             let _ = file.file_close();
@@ -106,16 +105,24 @@ impl Inode for EXT4Inode {
             // 张锦轩可能需要改:截断到0？，原来实现是clear清空
             file.file_truncate(0);
         }
+        let _ = file.file_open(self.path().to_string().as_str(), O_RDONLY);
         let file_size = file.file_size() as usize;
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(ExtFile::new(file_meta));
         println!("open!!!!");
+        println!(
+            "file_path : {:?} file:size : {:?} ,file_type :{:?},file_mode:{:?}",
+            file.get_path(),
+            file.file_size(),
+            file.get_type(),
+            file.file_mode_get(),
+        );
         Ok(res.clone())
     }
 
     fn read_at(self: Arc<Self>, offset: usize, len: usize, buf: &mut [u8]) -> FileRet {
-        println!("read_at");
         Box::pin(async move {
+            println!("read_start");
             if buf.len() < len {
                 panic!("read at");
             }
@@ -145,6 +152,7 @@ impl Inode for EXT4Inode {
                 offset += read_size;
                 buf_offset += read_size;
             }
+            println!("read_ok");
             buf.len() as isize
         })
     }

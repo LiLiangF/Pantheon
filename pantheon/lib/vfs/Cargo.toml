@@ -14,6 +14,7 @@ klog  = {path = "../klog"}
 kpath = {path = "../kpath"}
 utils  = {path = "../utils"}
 fat32 = {path = "../fat32"}
+lwext4_rust = {path = "../lwext4_rust"}
 
 # External crates
 log = "0"

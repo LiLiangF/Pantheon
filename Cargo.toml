@@ -1,7 +1,6 @@
 [workspace]
 members = [
   "pantheon/kernel",
-  "pantheon/drivers/*",
   "pantheon/user/apps/shell",
   "pantheon/user/apps/initproc",
   "pantheon/user/apps/step1",

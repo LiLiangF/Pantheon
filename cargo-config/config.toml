@@ -1,12 +1,3 @@
-[source.crates-io]
-replace-with = "vendored-sources"
-
-[source."git+https://github.com/os-module/kernel-sync.git"]
-git = "https://github.com/os-module/kernel-sync.git"
-replace-with = "vendored-sources"
-
-[source.vendored-sources]
-directory = "part/vendor"
 [profile.dev]
 incremental = true
 

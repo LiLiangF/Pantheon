@@ -22,24 +22,26 @@ impl GlobalHeap {
     }
 }
 unsafe impl GlobalAlloc for GlobalHeap {
+    // unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+    //     self.0
+    //         .lock()
+    //         .alloc(layout)
+    //         .ok()
+    //         .map_or(0 as *mut u8, |allocation| allocation.as_ptr())
+    // }
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        // if layout.size() >= LAYOUTSIZE {
-        //     let need_page: usize = (layout.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        //     // trace!("alloc big page: {:#x}", layout.size());
-        //     info!("alloc big page: {:#x}", layout.size());
-        //     alloc_sequential_frames(need_page)
-        // } else {
-        //     self.0
-        //         .lock()
-        //         .alloc(layout)
-        //         .ok()
-        //         .map_or(0 as *mut u8, |allocation| allocation.as_ptr())
-        // }
-        self.0
-            .lock()
-            .alloc(layout)
-            .ok()
-            .map_or(0 as *mut u8, |allocation| allocation.as_ptr())
+        if layout.size() >= LAYOUTSIZE {
+            let need_page: usize = (layout.size() + PAGE_SIZE - 1) / PAGE_SIZE;
+            // trace!("alloc big page: {:#x}", layout.size());
+            info!("alloc big page: {:#x}", layout.size());
+            alloc_sequential_frames(need_page)
+        } else {
+            self.0
+                .lock()
+                .alloc(layout)
+                .ok()
+                .map_or(0 as *mut u8, |allocation| allocation.as_ptr())
+        }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {

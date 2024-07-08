@@ -9,7 +9,6 @@ use core::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use fat32::info;
 use klog::println;
 use kpath::AbsolutePath;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
@@ -44,7 +43,6 @@ impl FileMeta {
         }
     }
 }
-
 pub trait File: Send + Sync {
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno>;
     fn flags(&self) -> OpenFlags {
@@ -215,12 +213,6 @@ pub trait File: Send + Sync {
 
     fn pwrite<'a>(&'a self, offset: usize, len: usize, buf: &'a mut [u8]) -> FileRet {
         self.do_write(offset, len, buf, false)
-    }
-    fn read_at_direct(&self, _offset: usize, _len: usize) -> Vec<u8> {
-        panic!("{} not implement read_at_direct", self.name());
-    }
-    fn write_from_direct(&self, _offset: usize, _data: &Vec<u8>) -> usize {
-        panic!("{} not implement write_from_direct", self.name());
     }
 
     fn name(&self) -> String;

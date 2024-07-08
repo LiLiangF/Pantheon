@@ -25,7 +25,7 @@ VF2 :=
 
 PRELIMINARY :=
 
-BUSYBOX := 
+BUSYBOX := 1
 
 RUNTESTS := 1
 

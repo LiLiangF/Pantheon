@@ -33,12 +33,14 @@ fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
 ktime = {path = "../lib/ktime" }
 virtio = {path = "../drivers/virtio" }
+time_tracer = {path = "../lib/time_tracer" }
+ext4_rs = {path = "../lib/ext4_rs" }
 
+lwext4_rust = {path = "../lib/lwext4_rust"}
 
-# knet_server = {path = "../lib/knet_server" }
-# knet_package = {path = "../lib/knet_package" }
-# knet = {path = "../lib/knet" }
-
+fdt = { git = "https://github.com/repnop/fdt" }
+sbi-rt = { version = "0.0.2", features = ["legacy"] }
+visionfive2-sd = { git = "https://github.com/os-module/visionfive2-sd.git" }
 
 # External crates
 log  = "0"
@@ -70,3 +72,4 @@ managed = { version = "0.8.0",default-features = false, features=["map"] }
 
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}
+

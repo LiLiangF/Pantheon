@@ -17,10 +17,10 @@ use fat32::FATFile;
 #[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
+use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
-use utils::errno::Errno;
-
+use utlis::errno::Errno;
 #[cfg(not(feature = "no-page-cache"))]
 pub const INODE_CACHE_LIMIT: usize = 1024;
 
@@ -76,7 +76,7 @@ impl InodeCache {
 #[derive(Clone)]
 pub enum FileData {
     FAT32File(Arc<FATFile>),
-
+    EXT4File(Arc<Mutex<Ext4File>>),
     Unused,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,7 +105,8 @@ pub enum FileType {
 pub struct InodeMeta {
     pub name: String,
     pub available: Mutex<bool>,
-    pub path: AbsolutePath, // It contains the file name, so the name field is not needed actually.
+    pub path: AbsolutePath, /* It contains the file name, so the name field is not needed
+                             * actually. */
     pub time_info: Mutex<InodeTime>,
     pub fid: u64,
     pub file_size: Mutex<usize>,
@@ -123,23 +124,25 @@ impl InodeMeta {
         file_data: FileData,
     ) -> Self {
         let available = true;
-        let vfile = match file_data.clone() {
-            FileData::FAT32File(file) => Some(file.clone()),
+        let mut file_d = match file_data.clone() {
+            FileData::EXT4File(file) => Some(file.clone()),
             _ => None,
         }
         .unwrap();
+        file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
         let parent = match parent {
             Some(parent) => Some(Arc::downgrade(&parent)),
             None => None,
         };
-        let file_size = vfile.file_size();
+        let file_size = file_d.lock().file_size();
+        file_d.lock().file_close();
         Self {
             name: path.name(),
             available: Mutex::new(available),
             path,
             time_info: Mutex::new(InodeTime::empty()),
             fid: ino_alloc(),
-            file_size: Mutex::new(file_size),
+            file_size: Mutex::new(file_size as usize),
             file_type,
             file_data: Mutex::new(Arc::new(file_data)),
             parent,
@@ -204,17 +207,17 @@ pub trait Inode: Sync + Send {
     fn write_at<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         panic!("write_at");
     }
-    #[inline]
     fn name(&self) -> String {
         self.inode_meta().unwrap().name.clone()
     }
+
+    fn path(&self) -> AbsolutePath {
+        self.inode_meta().unwrap().path.clone()
+    }
+
     #[inline]
     fn available(&self) -> bool {
         true
-    }
-    #[inline]
-    fn path(&self) -> AbsolutePath {
-        self.inode_meta().unwrap().path.clone()
     }
     #[inline]
     fn time_info(&self) -> InodeTime {
@@ -235,6 +238,13 @@ pub trait Inode: Sync + Send {
     fn set_file_size(&self, len: usize) -> Result<(), Errno> {
         *self.inode_meta().unwrap().file_size.lock() = len;
         Ok(())
+    }
+    fn write_back<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
+        panic!("write_back");
+    }
+
+    fn read_from<'a>(self: Arc<Self>, _offset: usize, buf: &'a mut [u8]) -> FileRet {
+        panic!("read_from");
     }
 }
 impl dyn Inode {}

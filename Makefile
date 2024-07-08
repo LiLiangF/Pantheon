@@ -7,6 +7,8 @@ export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 export DEBUG_DIR   	:= $(ROOT)/debug
 
 export ROOTFS  ?= $(ROOT)/part/img/sdcard.img
+
+
 export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 
 KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
@@ -31,6 +33,7 @@ QFLAGS += -smp 2
 QFLAGS += -kernel kernel-qemu
 QFLAGS += -drive file=$(SDCARD_BAK),if=none,format=raw,id=x0 
 QFLAGS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 
+
 ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
@@ -50,6 +53,12 @@ run: sbi-qemu build backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
 	rm -f $(SDCARD_BAK)
+
+qemu-dtb:backup
+	qemu-system-riscv64 $(QFLAGS) -machine dumpdtb=qemu.dtb
+	@dtc -o qemu.dts -O dts -I dtb qemu.dtb
+	rm -f $(ROOTFS)
+	mv $(SDCARD_BAK) $(ROOTFS)
 
 debug: build
 	qemu-system-riscv64 $(QFLAGS) -s -S

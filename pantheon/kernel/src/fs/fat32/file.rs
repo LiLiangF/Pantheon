@@ -44,38 +44,43 @@
 
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
-
 use alloc::{
     string::{String, ToString},
     sync::Arc,
     vec::Vec,
 };
+use core::{borrow::BorrowMut, str};
 
-use fat32::{Dir as FatDir, DirError, FATFile, VirtFileType, ATTR_DIRECTORY};
+use ext4_rs::{ext4_defs::Ext4Inode, InodeFileType};
 use kpath::AbsolutePath;
 use log::info;
+use lwext4_rust::{
+    bindings::{O_CREAT, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
+    Ext4File, InodeTypes,
+};
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
-use utils::errno::Errno;
+use spin::{mutex::Mutex, MutexGuard};
+use utlis::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
-    inode::{FileData, FileType, Inode, InodeCache, INODE_CACHE},
+    inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
     File,
 };
 
+use super::{filesystem::EXT4_FS, EXT4Inode};
 use crate::{
-    fs::{
-        fat32::{filesystem::FAT32_FS, inode::*},
-        CreateMode, OpenFlags,
-    },
+    fs::{fat32::inode::*, CreateMode, OpenFlags},
     return_errno,
 };
+unsafe impl Send for ExtFile {}
+unsafe impl Sync for ExtFile {}
 
 /// Kernel File
-pub struct Fat32File {
+pub struct ExtFile {
     pub file_meta: Arc<FileMeta>,
 }
 
-impl Fat32File {
+impl ExtFile {
     pub fn new(file_meta: FileMeta) -> Self {
         Self {
             file_meta: Arc::new(file_meta),
@@ -83,61 +88,72 @@ impl Fat32File {
     }
     // Because of the weak pointer, we need to create a page cache after creating
     // KFile.
-    fn file(&self) -> Arc<FATFile> {
-        let vfile = match self
-            .file_meta
-            .inode
-            .inode_meta()
-            .unwrap()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }
-        .unwrap();
-        vfile
-    }
 
     pub fn is_dir(&self) -> bool {
-        let file = self.file();
-        file.is_dir()
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
+        let is_dir = match file.file_type_get() {
+            InodeTypes::EXT4_DE_DIR => true,
+            _ => false,
+        };
+        is_dir
     }
 
     pub fn delete_direntry(&self) {
-        let file = self.file();
-        file.clear_direntry();
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
+        let dir_entries = file.lwext4_dir_entries().unwrap();
+        for dir_name in dir_entries.0 {
+            let dir_name = String::from_utf8(dir_name).unwrap();
+            let name = dir_name.as_str();
+            file.dir_rm(name);
+        }
     }
 
     pub fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
         // duplicate a new file, and set file cluster and file size
-        let file = self.file();
-        // check file exits
-        let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
-        let new_file = match new_file
-            .file_meta()
-            .unwrap()
-            .inode
-            .inode_meta()
-            .unwrap()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }
-        .unwrap();
-        let first_cluster = file.first_cluster();
-        let file_size = file.file_size();
-        new_file.set_first_cluster(first_cluster);
-        new_file.set_file_size(file_size);
-        drop(file);
-        // clear old direntry
-        self.delete_direntry();
+        // let mut file = self.file();
+        // let path = file.get_path();
+        // file.file_rename(
+        //     path.into_string().unwrap().as_str(),
+        //     new_path.clone().to_string().as_str(),
+        // );
+        // let old_path =
+        // self.file_meta.inode.inode_meta().unwrap().path.clone();
+        // let inode = self.inode().unwrap().clone();
+        // INODE_CACHE.remove(&old_path);
+        // let file_type =
+        // self.inode().unwrap().inode_meta().unwrap().file_type;
+        // let file = Arc::new(file);
+        // let inode_meta = InodeMeta::new(None, new_path.clone(),file_type
+        // ,FileData::EXT4File()) let new_inode =
+        // *self.file_meta.inode.inode_meta().unwrap().path = new_path.clone();
+        // *self.file_meta.inode.inode_meta().unwrap().name = new_path.name();
+        // INODE_CACHE.insert(new_path.clone(), inode);
     }
 }
 
@@ -154,38 +170,35 @@ impl Fat32File {
 // });
 
 pub fn list_apps(path: AbsolutePath) {
-    let layer: usize = 0;
+    // let layer: usize = 0;
 
-    fn ls(path: AbsolutePath, layer: usize) {
-        let dir = FAT32_FS
-            .root_inode
-            .file_data()
-            .find(path.as_vec_str())
-            .unwrap();
-        for app in dir.ls_with_attr().unwrap() {
-            // no print initproc(However, it is deleted after task::new)
-            if layer == 0 && app.0 == "initproc" {
-                continue;
-            }
-            let app_path = path.cd(app.0.clone());
-            if app.1 & ATTR_DIRECTORY == 0 {
-                // if it is not directory
-                for _ in 0..layer {
-                    print!("    ");
-                }
-                println!("{}", app.0);
-            } else if app.0 != "." && app.0 != ".." {
-                // if it is directory
-                for _ in 0..layer {
-                    print!("    ");
-                }
-                println!("{}/", app.0);
-                ls(app_path.clone(), layer + 1);
-            }
-        }
-    }
+    // fn ls(path: AbsolutePath, layer: usize) {
+    //     let dir = Ext4File::new(path.into(), InodeTypes::EXT4_DE_DIR);
 
-    ls(path, layer);
+    //     for app in dir.lwext4_dir_entries() {
+    //         // no print initproc(However, it is deleted after task::new)
+    //         if layer == 0 && app.0 == "initproc" {
+    //             continue;
+    //         }
+    //         let app_path = path.cd(app.0.clone());
+    //         if app.1 & ATTR_DIRECTORY == 0 {
+    //             // if it is not directory
+    //             for _ in 0..layer {
+    //                 print!("    ");
+    //             }
+    //             println!("{}", app.0);
+    //         } else if app.0 != "." && app.0 != ".." {
+    //             // if it is directory
+    //             for _ in 0..layer {
+    //                 print!("    ");
+    //             }
+    //             println!("{}/", app.0);
+    //             ls(app_path.clone(), layer + 1);
+    //         }
+    //     }
+    // }
+
+    // ls(path, layer);
 }
 
 pub fn open(
@@ -198,90 +211,164 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     if flags.contains(OpenFlags::O_CREATE) {
-        let res = FAT32_FS.root_inode.file_data().find(pathv.clone());
+        let mut res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+            AbsolutePath::from_vec_str(pathv.clone())
+                .to_string()
+                .as_str(),
+            InodeTypes::EXT4_DE_REG_FILE,
+        );
         match res {
-            Ok(file) => {
-                let inode = FAT32Inode::new(
+            true => {
+                let file = Ext4File::new(path.to_string().as_str(), InodeTypes::EXT4_DE_REG_FILE);
+                let inode = EXT4Inode::new(
                     None,
                     path.clone(),
                     FileType::File,
-                    FileData::FAT32File(file),
+                    FileData::EXT4File(Arc::new(Mutex::new(file))),
                 );
+                println!("11111111111111111");
                 inode.open(flags, _mode)
             }
-            Err(_err) => {
-                if _err == DirError::NotDir {
-                    return Err(Errno::ENOTDIR);
-                }
-                let mut create_type = VirtFileType::File;
+            false => {
                 let mut file_type = FileType::File;
+                let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
                 if flags.contains(OpenFlags::O_DIRECTROY) {
                     file_type = FileType::Dir;
-                    create_type = VirtFileType::Dir;
+                    create_type = InodeTypes::EXT4_DE_DIR;
                 }
                 let name = pathv.pop().unwrap();
-                info!("CREATE FILE IN DIR ,THE file name is {} ", name);
-                match FAT32_FS.root_inode.file_data().find(pathv.clone()) {
-                    Ok(parent) => match parent.create(name, create_type as VirtFileType) {
-                        Ok(file) => {
-                            let inode = FAT32Inode::new(
+                println!("CREATE FILE IN DIR ,THE file name is {} ", name);
+                let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+                    AbsolutePath::from_vec_str(pathv.clone())
+                        .to_string()
+                        .as_str(),
+                    InodeTypes::EXT4_DE_DIR,
+                );
+                match res {
+                    true => {
+                        let mut parent = Ext4File::new(
+                            AbsolutePath::from_vec_str(pathv.clone())
+                                .to_string()
+                                .as_str(),
+                            InodeTypes::EXT4_DE_DIR,
+                        );
+                        if parent.check_inode_exist(name, InodeTypes::EXT4_DE_DIR) {
+                            println!("The DIR IN DIR EXIST ,THE DIR name is {}", &name);
+                            let file = Ext4File::new(path.to_string().as_str(), create_type);
+                            let inode = EXT4Inode::new(
                                 None,
                                 path.clone(),
                                 file_type,
-                                FileData::FAT32File(Arc::new(file)),
+                                FileData::EXT4File(Arc::new(Mutex::new(file))),
                             );
-                            inode.open(flags, _mode)
+                            return inode.open(flags, _mode);
                         }
-                        Err(_err) => Err(Errno::DISCARD),
-                    },
-                    Err(_err) => {
+                        if create_type == InodeTypes::EXT4_DE_DIR {
+                            println!(
+                                "CREATE DIR IN DIR {:?} ,THE DIR name is {}",
+                                parent.get_path(),
+                                &name
+                            );
+                            parent.dir_mk(path.to_string().as_str()).unwrap();
+                        } else {
+                            parent
+                                .file_open(path.to_string().as_str(), O_WRONLY | O_CREAT | O_TRUNC)
+                                .expect("create file failed");
+                            parent.file_close();
+                        }
+                        let file = Ext4File::new(path.to_string().as_str(), create_type);
+                        let inode = EXT4Inode::new(
+                            None,
+                            path.clone(),
+                            file_type,
+                            FileData::EXT4File(Arc::new(Mutex::new(file))),
+                        );
+                        inode.open(flags, _mode)
+                    }
+                    false => {
                         return_errno!(Errno::ENOENT, "parent path not exist path:{:?}", path)
                     }
                 }
             }
         }
     } else {
-        match FAT32_FS.root_inode.file_data().find(pathv.clone()) {
-            Ok(file) => {
-                if flags.contains(OpenFlags::O_TRUNC) {
-                    file.clear();
-                }
-                let name = file.name();
-                info!("OPEN FILE:{}", name);
-                let inode = FAT32Inode::new(
+        println!("exited file ");
+        let mut file_type = FileType::File;
+        let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
+        if flags.contains(OpenFlags::O_DIRECTROY) {
+            file_type = FileType::Dir;
+            create_type = InodeTypes::EXT4_DE_DIR;
+        }
+        let file = Arc::new(Mutex::new(Ext4File::new(
+            path.to_string().as_str(),
+            create_type.clone(),
+        )));
+        match EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+            AbsolutePath::from_vec_str(pathv).to_string().as_str(),
+            create_type.clone(),
+        ) {
+            true => {
+                let name =
+                    AbsolutePath::from_string(file.lock().get_path().into_string().unwrap()).name();
+                println!("OPEN FILE:{}", name);
+                file.lock().file_open(path.to_string().as_str(), O_RDONLY);
+                println!("file size : {:?}", file.lock().file_size());
+                file.lock().file_close();
+                let inode = EXT4Inode::new(
                     None,
                     path.clone(),
-                    FileType::File,
-                    FileData::FAT32File(file.clone()),
+                    file_type.clone(),
+                    FileData::EXT4File(file.clone()),
                 );
                 inode.open(flags, _mode)
             }
             // 修改
-            Err(_err) => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
+            false => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
             // Err(_err) => None,
         }
     }
 }
 
-// TODO This only used to check whether can cd to path
+// // TODO This only used to check whether can cd to path
 pub fn chdir(path: AbsolutePath) -> bool {
-    if let Ok(_) = FAT32_FS.root_inode.file_data().find(path.as_vec_str()) {
-        true
-    } else {
-        false
-    }
+    let mut chdir = EXT4_FS
+        .root_inode
+        .file_data()
+        .lock()
+        .check_inode_exist(path.to_string().as_str(), InodeTypes::EXT4_DE_DIR);
+
+    chdir |= EXT4_FS
+        .root_inode
+        .file_data()
+        .lock()
+        .check_inode_exist(path.to_string().as_str(), InodeTypes::EXT4_DE_REG_FILE);
+    chdir
 }
 
-impl File for Fat32File {
+impl File for ExtFile {
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         Ok(self.file_meta.clone())
     }
 
     fn delete(&self) -> Result<(), Errno> {
-        let file = self.file();
+        println!("delete");
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return Ok(()),
+        };
+        let mut file = x.lock();
         let path = self.path();
         INODE_CACHE.remove(&path);
-        file.clear();
+        file.file_remove(path.to_string().as_str());
         Ok(())
     }
 
@@ -315,42 +402,59 @@ impl File for Fat32File {
     }
 
     fn dirent(&self, dirent: &mut Dirent) -> isize {
+        // return size of Dirent as read size
         if !self.is_dir() {
             return -1;
         }
-        let file = self.file();
-        let offset = self.offset();
-        if let Some((name, offset, first_cluster, attr)) = file.dir_info(offset) {
-            dirent.init(
-                name.as_str(),
-                offset as isize,
-                first_cluster as usize,
-                attr as u8,
-            );
-            let _ = self.lseek(SeekFrom::SeekSet((offset as usize).try_into().unwrap()));
-            // return size of Dirent as read size
-            core::mem::size_of::<Dirent>() as isize
-        } else {
-            -1
-        }
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return 1 as isize,
+        };
+        let mut file = x.lock();
+        panic!("dirent ");
     }
     fn fstat(&self, kstat: &mut Kstat) {
-        let file = self.file();
-        let vfile = file.clone();
+        // 张锦轩要修改
+        // let temp = self
+        //     .inode()
+        //     .unwrap()
+        //     .inode_meta()
+        //     .unwrap()
+        //     .clone()
+        //     .file_data
+        //     .lock()
+        //     .clone();
+        // let x = match temp.as_ref() {
+        //     FileData::EXT4File(vfile) => vfile.clone(),
+        //     _ => return,
+        // };
+        // println!("x.lcok start ");
+        // let mut file = x.lock();
         let mut st_mode = 0;
-        _ = st_mode;
-        let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();
-        let st_size = self.file_size();
 
-        if is_dir {
+        // let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();
+        let st_size = self.file_size();
+        let st_blksize = 512;
+        let st_blocks = st_size / 512;
+
+        if self.is_dir() {
             st_mode = S_IFDIR;
         } else {
             st_mode = S_IFREG;
         }
-        if vfile.name() == "null"
-            || vfile.name() == "NULL"
-            || vfile.name() == "zero"
-            || vfile.name() == "ZERO"
+        if self.name() == "null"
+            || self.name() == "NULL"
+            || self.name() == "zero"
+            || self.name() == "ZERO"
         {
             st_mode = S_IFCHR;
         }
@@ -371,6 +475,7 @@ impl File for Fat32File {
         );
         info!("st_size {:?} st_blksize {:?}", st_size, st_blksize);
     }
+    // ok
     fn name(&self) -> String {
         self.file_meta.inode.name()
     }
@@ -380,35 +485,26 @@ impl File for Fat32File {
     }
 
     fn truncate(&self, new_length: usize) {
-        let file = self.file();
+        println!("truncate");
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return,
+        };
+        let mut file = x.lock();
         #[cfg(not(feature = "no-page-cache"))]
         {
             let _ = self.file_meta.inode.set_file_size(new_length);
         }
-        file.modify_size(new_length);
-    }
-
-    // Currently not used in the kernel. Design problem, it can be used to design
-    // general Inode and PageCache, which can use this method to create page
-    // cache (the file parameter field of Inode and PageCache can be Arc<dyn
-    // File>, but the current kernel file is coupled with fat32 file),
-    fn read_at_direct(&self, offset: usize, len: usize) -> Vec<u8> {
-        let mut buf: Vec<u8> = vec![0; len];
-        let file = self.file();
-        file.read_at(offset, &mut buf);
-        buf
-    }
-    // Currently not used in the kernel. Design problem, it can be used to design
-    // general Inode and PageCache, which can use this method to create page
-    // cache (the file parameter field of Inode and PageCache can be Arc<dyn
-    // File>, but the current kernel file is coupled with fat32 file),
-    fn write_from_direct(&self, offset: usize, data: &Vec<u8>) -> usize {
-        let file = self.file();
-        let file_size = self.file_size();
-        if offset + data.len() > file_size {
-            let _ = self.inode().unwrap().set_file_size(offset + data.len());
-        }
-        file.write_at(offset, data)
+        file.file_truncate(new_length as u64);
     }
 
     fn inode(&self) -> Result<Arc<dyn Inode>, Errno> {

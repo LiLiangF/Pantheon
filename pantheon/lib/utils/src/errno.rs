@@ -74,7 +74,7 @@ pub enum Errno {
     ENOMEM = 12,
 
     /// Permission denied.
-    #[error("[EACCES] Permission denied")]
+    #[error("[EACCES] Permission denied1")]
     EACCES = 13,
 
     /// Bad address.

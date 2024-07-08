@@ -10,10 +10,12 @@ test = []
 
 # Local crates
 arch = {path = "../arch"}
+klog = {path = "../klog"}
 hart  = {path = "../hart"}
 config  = {path = "../config"}
-
+utlis = {path = "../utlis"}
 # External crates
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
+riscv = "0.11"
 spin = "0"
 log = "0"

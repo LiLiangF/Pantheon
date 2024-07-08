@@ -1,11 +1,10 @@
-use core::any::Any;
-
 use alloc::sync::Arc;
+use core::any::Any;
 
 use super::{inode::Inode, superblock::SuperBlock};
 
 /// @brief 所有文件系统都应该实现的trait
-pub trait FileSystem: Any + Sync + Send {
+pub trait FileSystem: Any + Sync {
     /// @brief 获取当前文件系统的root inode的指针
     fn root_inode(&self) -> Arc<dyn Inode>;
 

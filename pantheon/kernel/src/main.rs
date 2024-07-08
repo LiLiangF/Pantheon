@@ -10,7 +10,8 @@
 #![feature(sync_unsafe_cell)]
 #![feature(custom_mir)]
 #![feature(core_intrinsics)]
-
+#![feature(negative_impls)]
+#![feature(ascii_char)]
 #[macro_use]
 extern crate klog;
 
@@ -21,6 +22,7 @@ extern crate hart;
 extern crate alloc;
 
 mod entry;
+// pub mod ext4fs3;
 pub mod fs;
 pub mod impls;
 pub mod ipc;
@@ -31,14 +33,23 @@ pub mod syscall;
 mod task;
 mod trap;
 
+pub mod devices;
+pub mod drivers;
+pub mod platform;
+
 use core::{
     hint::spin_loop,
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use devices::init::init_device;
 use fat32::info;
-use klog::logging::{self, early_init_logging};
+use klog::{
+    logging,
+    logging::{self, early_init_logging},
+};
 use ktime::set_next_trigger;
+use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
 use spin::Lazy;
 
 use crate::task::{
@@ -57,17 +68,23 @@ const BANNER: &str = r#"
 static BOOTED: Lazy<AtomicBool> = Lazy::new(|| AtomicBool::new(false));
 
 #[no_mangle]
-pub fn rust_main() {
+pub fn rust_main(hart_id: usize, dtb: usize) {
     if BOOTED
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
         early_init_logging();
+        logging::init();
+        // platform::init(hart_id, dtb);
+        let platform_info = platform_info_from_dtb(dtb);
+        println!("{:#?}", platform_info);
         kmm::init();
+        platform::init(hart_id, dtb);
         processor::init(hartid!());
+        println!("hart_id : {}", hart_id);
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
-
+        init_device();
         fs::init();
         trap::init();
         spawn_ktask(async move {

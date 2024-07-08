@@ -123,6 +123,7 @@ pub async fn user_trap_handler() {
                 take_current_trap_cx().sepc
             );
             TIMER_QUEUE.handle_timeout(get_time_duration());
+
             set_next_trigger();
             yield_now().await
         }

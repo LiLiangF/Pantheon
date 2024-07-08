@@ -1,13 +1,17 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::{panic, u8::MIN};
+use core::{borrow::BorrowMut, intrinsics::mir::Return, panic};
 
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
 #[cfg(not(feature = "no-page-cache"))]
 use kpath::AbsolutePath;
 use log::info;
+use lwext4_rust::{
+    bindings::{O_CREAT, O_EXCL, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
+    Ext4File, InodeTypes,
+};
 use spin::{Lazy, Mutex, MutexGuard};
 use utils::errno::Errno;
 use vfs::{
@@ -16,16 +20,18 @@ use vfs::{
     File, FileRet,
 };
 
+use super::ExtFile;
 use crate::{
-    fs::{fat32::file::Fat32File, page_cache::PageCache, CreateMode, OpenFlags},
+    fs::{page_cache::PageCache, CreateMode, OpenFlags},
     return_errno,
 };
-
-pub struct FAT32Inode {
+unsafe impl Send for EXT4Inode {}
+unsafe impl Sync for EXT4Inode {}
+pub struct EXT4Inode {
     inode_meta: Arc<InodeMeta>,
     page_cache: Mutex<Option<Arc<PageCache>>>,
 }
-impl FAT32Inode {
+impl EXT4Inode {
     #[inline]
     fn page_cache(&self) -> MutexGuard<'_, Option<Arc<PageCache>>> {
         self.page_cache.lock()
@@ -33,29 +39,16 @@ impl FAT32Inode {
     fn create_page_cache_if_needed(self: &Arc<Self>) {
         let mut page_cache = self.page_cache();
         if page_cache.is_none() {
-            let file_data_arc = self.inode_meta().unwrap().file_data.lock().clone();
-            let file_data_ref = Arc::as_ref(&file_data_arc); // 从Arc获取引用
-
-            let file = match file_data_ref {
-                FileData::FAT32File(vfile) => {
-                    Some(vfile)
-                    // 在这里处理vfile
-                }
-                _ => {
-                    None
-                    // 处理其他情况
-                }
-            };
-            *page_cache = Some(Arc::new(PageCache::new(file.unwrap().clone())));
+            *page_cache = Some(Arc::new(PageCache::new(self.clone())));
         }
     }
-    pub fn file_data(&self) -> Arc<FATFile> {
+    pub fn file_data(&self) -> Arc<Mutex<Ext4File>> {
         let vfile = match self.inode_meta().unwrap().file_data.lock().clone().as_ref() {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
+            FileData::EXT4File(vfile) => Some(vfile.clone()),
             _ => None,
         }
         .unwrap();
-        vfile.clone()
+        vfile
     }
     pub fn new(
         parent: Option<Arc<dyn Inode>>,
@@ -64,7 +57,7 @@ impl FAT32Inode {
         file_data: FileData,
     ) -> Arc<Self> {
         let inode_meta = InodeMeta::new(parent, path, file_type, file_data);
-        let inode = FAT32Inode {
+        let inode = EXT4Inode {
             inode_meta: inode_meta.into(),
             page_cache: Mutex::new(None),
         };
@@ -74,7 +67,23 @@ impl FAT32Inode {
         inode.clone()
     }
 }
-impl Inode for FAT32Inode {
+impl Inode for EXT4Inode {
+    fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
+        Box::pin(async move {
+            let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+            let x = match temp.as_ref() {
+                FileData::EXT4File(vfile) => vfile.clone(),
+                _ => return 1 as isize,
+            };
+            let mut file = x.lock();
+
+            file.file_open(self.path().to_string().as_str(), O_WRONLY | O_EXCL);
+            file.file_seek(offset as i64, SEEK_SET);
+            file.file_read(buf);
+            let _ = file.file_close();
+            buf.len() as isize
+        })
+    }
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
         Ok(self.inode_meta.clone())
     }
@@ -85,35 +94,35 @@ impl Inode for FAT32Inode {
 
     /// operation
     fn open(self: Arc<Self>, flags: OpenFlags, _mode: CreateMode) -> Result<Arc<dyn File>, Errno> {
-        let file = match self
-            .inode_meta()
-            .unwrap()
-            .clone()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::FAT32File(vfile) => vfile.clone(),
+        println!("open");
+        let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+        let mut x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
             _ => return_errno!(Errno::ENOENT),
         };
+        let mut file = x.lock();
         if flags.contains(OpenFlags::O_TRUNC) {
-            file.clear();
+            // 张锦轩可能需要改:截断到0？，原来实现是clear清空
+            file.file_truncate(0);
         }
-        let file_size = file.file_size();
-        // println!(
-        //     "inode open file size {:x},file name {:?}",
-        //     file_size,
-        //     file.name(),
-        // );
+        let _ = file.file_open(self.path().to_string().as_str(), O_RDONLY);
+        let file_size = file.file_size() as usize;
         let file_meta = FileMeta::new(file_size, flags, self.clone());
-        let res = Arc::new(Fat32File::new(file_meta));
-
+        let res = Arc::new(ExtFile::new(file_meta));
+        println!("open!!!!");
+        println!(
+            "file_path : {:?} file:size : {:?} ,file_type :{:?},file_mode:{:?}",
+            file.get_path(),
+            file.file_size(),
+            file.get_type(),
+            file.file_mode_get(),
+        );
         Ok(res.clone())
     }
 
     fn read_at(self: Arc<Self>, offset: usize, len: usize, buf: &mut [u8]) -> FileRet {
         Box::pin(async move {
+            println!("read_start");
             if buf.len() < len {
                 panic!("read at");
             }
@@ -144,15 +153,17 @@ impl Inode for FAT32Inode {
                 }
                 let read_size = page
                     .read(page_offset, &mut buf[buf_offset..buf_offset_end])
+                    .await
                     .expect("read page error");
                 offset += read_size;
                 buf_offset += read_size;
             }
-
-            buf_end as isize
+            println!("read_ok");
+            buf.len() as isize
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
+        println!("write_at");
         Box::pin(async move {
             if buf.len() < len {
                 panic!("write at");
@@ -171,6 +182,7 @@ impl Inode for FAT32Inode {
                 }
                 let write_size = page
                     .write(page_offset, &buf[slice_offset..slice_offset_end])
+                    .await
                     .expect("read page error");
                 offset += write_size;
                 slice_offset += write_size;
@@ -181,5 +193,56 @@ impl Inode for FAT32Inode {
             // }
             total_write_size as isize
         })
+    }
+    fn create(self: Arc<Self>, name: &str, file_type: FileType) -> Result<Arc<dyn Inode>, Errno> {
+        println!("create");
+        let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
+        let mut x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return_errno!(Errno::ENOENT),
+        };
+        let mut file = x.lock();
+        let f_type = match file_type {
+            FileType::File => InodeTypes::EXT4_DE_REG_FILE,
+            FileType::Dir => InodeTypes::EXT4_DE_DIR,
+            FileType::BlockDevice => InodeTypes::EXT4_DE_BLKDEV,
+            FileType::CharDevice => InodeTypes::EXT4_DE_CHRDEV,
+            FileType::Pipe => InodeTypes::EXT4_DE_FIFO,
+            FileType::SymLink => InodeTypes::EXT4_DE_SYMLINK,
+            FileType::Socket => InodeTypes::EXT4_DE_SOCK,
+            _ => InodeTypes::EXT4_DE_UNKNOWN,
+        };
+        if file.check_inode_exist(name, f_type.clone()) {
+            let new_path = self.path().cd(name.into());
+            return Ok(EXT4Inode::new(
+                Some(self.clone()),
+                new_path.clone(),
+                file_type,
+                FileData::EXT4File(Arc::new(Mutex::new(Ext4File::new(
+                    new_path.to_string().as_str(),
+                    f_type,
+                )))),
+            ));
+        } else {
+            if file_type == FileType::Dir {
+                file.dir_mk(name);
+            } else {
+                // 张锦轩要修改
+                file.file_open(name, O_WRONLY | O_CREAT | O_TRUNC)
+                    .expect("create file failed");
+                file.file_close();
+            }
+        }
+        let new_path = self.path().cd(name.into());
+
+        Ok(EXT4Inode::new(
+            Some(self.clone()),
+            new_path.clone(),
+            file_type,
+            FileData::EXT4File(Arc::new(Mutex::new(Ext4File::new(
+                new_path.to_string().as_str(),
+                f_type,
+            )))),
+        ))
     }
 }

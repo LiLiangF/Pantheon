@@ -10,7 +10,7 @@ use core::{
 };
 
 use klog::println;
-use utlis::async_utlis as async_utils;
+use utils::async_utils as async_utils;
 
 use super::{spin_mutex::SpinMutex, MutexSupport};
 // use intrusive_collections::{LinkedList, LinkedListLink, intrusive_adapter};

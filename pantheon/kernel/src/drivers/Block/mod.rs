@@ -1,4 +1,4 @@
-use utlis::errno::Errno;
+use utils::errno::Errno;
 pub mod vf2sd;
 pub mod virtio;
 

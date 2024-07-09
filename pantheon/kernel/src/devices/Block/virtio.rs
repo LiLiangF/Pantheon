@@ -1,7 +1,7 @@
 use alloc::sync::{Arc, Weak};
 
 use spin::{Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use super::BlockDevice;
 use crate::{

@@ -7,7 +7,7 @@ use log::info;
 use lwext4_rs::{File as EXT4FILE, MetaDataExt};
 use nix::{CreateMode, OpenFlags};
 use spin::{Lazy, Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::FileMeta,
     inode::{EXTFile, FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},

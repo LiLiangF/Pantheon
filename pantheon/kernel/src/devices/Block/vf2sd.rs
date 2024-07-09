@@ -1,4 +1,4 @@
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use crate::devices::DeviceData;
 

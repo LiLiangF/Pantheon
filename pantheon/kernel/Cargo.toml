@@ -12,7 +12,7 @@ busybox = []
 preliminary = []
 customized-sh = []
 runtests = []
-time_tracer = []
+
 
 [dependencies]
 # Local crates
@@ -32,9 +32,8 @@ ksync  = {path = "../lib/ksync" }
 fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
 ktime = {path = "../lib/ktime" }
-virtio = {path = "../drivers/virtio" }
-time_tracer = {path = "../lib/time_tracer" }
-ext4_rs = {path = "../lib/ext4_rs" }
+
+
 
 lwext4_rust = {path = "../lib/lwext4_rust"}
 

@@ -6,6 +6,6 @@ pub const HEAP_SIZE: usize = 0x40_00000;
 
 pub const MMIO: &[(usize, usize)] = &[
     (0x17040000, 0x10000),     // RTC
-    (0xc000000, 0x4000000),    //PLIC
+    (0xc000000, 0x4000000),    // PLIC
     (0x00_1000_0000, 0x10000), // UART
 ];

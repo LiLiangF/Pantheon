@@ -14,7 +14,6 @@ use kmem::permission::MapPermission;
 use ksync::mutex::RwLock;
 use log::trace;
 use utils::errno::Errno;
-use utlis::errno::Errno;
 use vfs::{inode::Inode, File};
 
 use super::page::FilePage;

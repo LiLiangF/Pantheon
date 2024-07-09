@@ -11,7 +11,7 @@ use kmem::{
 };
 use ksync::mutex_add::SleepLock;
 use log::trace;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{inode::Inode, File};
 type Mutex<T> = SleepLock<T>;
 

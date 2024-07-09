@@ -9,7 +9,7 @@ use fat32::{root, FATFile, FATFileSystem};
 use kpath::AbsolutePath;
 use log::info;
 use spin::{Lazy, Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::FileMeta,
     inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},

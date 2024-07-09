@@ -13,7 +13,7 @@ arch = {path = "../arch"}
 klog = {path = "../klog"}
 hart  = {path = "../hart"}
 config  = {path = "../config"}
-utlis = {path = "../utlis"}
+utils = {path = "../utils"}
 # External crates
 kernel-sync = { git = "https://github.com/os-module/kernel-sync.git" }
 riscv = "0.11"

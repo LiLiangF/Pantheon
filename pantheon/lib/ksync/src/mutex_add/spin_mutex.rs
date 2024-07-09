@@ -6,7 +6,7 @@ use core::{
 };
 
 // use riscv::register::sstatus;
-use utlis::async_utlis::SendWrapper;
+use utils::async_utils::SendWrapper;
 
 use super::MutexSupport;
 

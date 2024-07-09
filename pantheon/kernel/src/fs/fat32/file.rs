@@ -51,7 +51,7 @@ use alloc::{
 };
 use core::{borrow::BorrowMut, str};
 
-use ext4_rs::{ext4_defs::Ext4Inode, InodeFileType};
+// use ext4_rs::{ext4_defs::Ext4Inode, InodeFileType};
 use kpath::AbsolutePath;
 use log::info;
 use lwext4_rust::{
@@ -60,7 +60,7 @@ use lwext4_rust::{
 };
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
 use spin::{mutex::Mutex, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
     inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
@@ -226,7 +226,6 @@ pub fn open(
                     FileType::File,
                     FileData::EXT4File(Arc::new(Mutex::new(file))),
                 );
-                println!("11111111111111111");
                 inode.open(flags, _mode)
             }
             false => {
@@ -237,7 +236,7 @@ pub fn open(
                     create_type = InodeTypes::EXT4_DE_DIR;
                 }
                 let name = pathv.pop().unwrap();
-                println!("CREATE FILE IN DIR ,THE file name is {} ", name);
+                info!("CREATE FILE IN DIR ,THE file name is {} ", name);
                 let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
                     AbsolutePath::from_vec_str(pathv.clone())
                         .to_string()
@@ -292,7 +291,6 @@ pub fn open(
             }
         }
     } else {
-        println!("exited file ");
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
         if flags.contains(OpenFlags::O_DIRECTROY) {
@@ -312,7 +310,7 @@ pub fn open(
                     AbsolutePath::from_string(file.lock().get_path().into_string().unwrap()).name();
                 println!("OPEN FILE:{}", name);
                 file.lock().file_open(path.to_string().as_str(), O_RDONLY);
-                println!("file size : {:?}", file.lock().file_size());
+                // println!("file size : {:?}", file.lock().file_size());
                 file.lock().file_close();
                 let inode = EXT4Inode::new(
                     None,
@@ -372,34 +370,34 @@ impl File for ExtFile {
         Ok(())
     }
 
-    fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
-        // duplicate a new file, and set file cluster and file size
-        let file = self.file();
-        // check file exits
-        let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
-        let new_file = match new_file
-            .file_meta()
-            .unwrap()
-            .inode
-            .inode_meta()
-            .unwrap()
-            .file_data
-            .lock()
-            .clone()
-            .as_ref()
-        {
-            FileData::FAT32File(vfile) => Some(vfile.clone()),
-            _ => None,
-        }
-        .unwrap();
-        let first_cluster = file.first_cluster();
-        let file_size = file.file_size();
-        new_file.set_first_cluster(first_cluster);
-        new_file.set_file_size(file_size);
-        drop(file);
-        // clear old direntry
-        self.delete_direntry();
-    }
+    // fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
+    //     // duplicate a new file, and set file cluster and file size
+    //     let file = self.file();
+    //     // check file exits
+    //     let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
+    //     let new_file = match new_file
+    //         .file_meta()
+    //         .unwrap()
+    //         .inode
+    //         .inode_meta()
+    //         .unwrap()
+    //         .file_data
+    //         .lock()
+    //         .clone()
+    //         .as_ref()
+    //     {
+    //         FileData::FAT32File(vfile) => Some(vfile.clone()),
+    //         _ => None,
+    //     }
+    //     .unwrap();
+    //     let first_cluster = file.first_cluster();
+    //     let file_size = file.file_size();
+    //     new_file.set_first_cluster(first_cluster);
+    //     new_file.set_file_size(file_size);
+    //     drop(file);
+    //     // clear old direntry
+    //     self.delete_direntry();
+    // }
 
     fn dirent(&self, dirent: &mut Dirent) -> isize {
         // return size of Dirent as read size

@@ -8,7 +8,7 @@ use alloc::{
     sync::{Arc, Weak},
 };
 
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use crate::{
     alloc::string::ToString,

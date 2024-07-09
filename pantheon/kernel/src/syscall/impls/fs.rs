@@ -701,9 +701,7 @@ pub fn sys_newfstatat(
     if dirfd == AT_FDCWD {
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
-        println!("11111111111");
         inode.fstat(&mut kstat);
-        println!("22222222222");
         userbuf.write(kstat.as_bytes());
         Ok(0)
     } else {

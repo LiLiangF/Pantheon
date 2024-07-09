@@ -13,7 +13,7 @@ use fat32::FATFile;
 use kmem::permission::MapPermission;
 use ksync::mutex::RwLock;
 use log::trace;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use super::page::FilePage;
 

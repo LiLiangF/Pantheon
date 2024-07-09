@@ -16,9 +16,7 @@ use nix::{
     SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
 };
 use task::ops::yield_now;
-use time_tracer::get_time;
 use utils::errno::{Errno, Result};
-use utlis::errno::{Errno, Result};
 
 use crate::{
     fs::{fat32::open, fdtable::RLimit, pipe::make_pipe},
@@ -127,11 +125,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
 
     let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
-    println!("open ok");
     if app_inode.file_size() < 64 {
-        println!("name : {}", app_inode.name());
-        println!("file_size : {}", app_inode.file_size());
-        panic!("1");
         return_errno!(Errno::ENOEXEC);
     }
     drop(inner);

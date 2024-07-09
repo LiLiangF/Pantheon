@@ -1,6 +1,6 @@
 use alloc::{sync::Arc, vec::Vec};
 
-use utlis::errno::Errno;
+use utils::errno::Errno;
 pub use visionfive2_sd::Vf2SdDriver;
 
 use super::BlockDriver;

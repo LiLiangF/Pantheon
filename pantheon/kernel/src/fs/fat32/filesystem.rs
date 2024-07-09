@@ -2,11 +2,9 @@ use alloc::sync::Arc;
 use core::borrow::BorrowMut;
 
 use kpath::AbsolutePath;
-use ksync::mutex::Mutex;
 use lwext4_rust::{Ext4BlockWrapper, Ext4File, InodeTypes};
 use spin::{Lazy, Mutex, RwLock};
 use utils::errno::Errno;
-use utlis::errno::Errno;
 use vfs::{
     filesystem::{FSInfo, FileSystem},
     inode::{FileData, FileType, Inode},

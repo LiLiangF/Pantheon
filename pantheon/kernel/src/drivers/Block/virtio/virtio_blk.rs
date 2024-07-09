@@ -6,7 +6,7 @@ use core::ptr::NonNull;
 use config::VIRT_ADDR_OFFSET;
 use fat32::BLOCK_SIZE;
 use ksync::mutex::SpinMutex;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use virtio_drivers::{
     device::blk::VirtIOBlk,
     transport::mmio::{MmioTransport, VirtIOHeader},
@@ -48,11 +48,11 @@ impl BlockDriver for VirtIOBlockDriver {
         Ok(())
     }
 
-    fn read_async_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), utlis::errno::Errno> {
+    fn read_async_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), utils::errno::Errno> {
         todo!()
     }
 
-    fn write_async_block(&self, block_id: usize, buf: &[u8]) -> Result<(), utlis::errno::Errno> {
+    fn write_async_block(&self, block_id: usize, buf: &[u8]) -> Result<(), utils::errno::Errno> {
         todo!()
     }
 
@@ -60,7 +60,7 @@ impl BlockDriver for VirtIOBlockDriver {
         self.driver.lock().capacity() as usize
     }
 
-    fn flush(&self) -> Result<(), utlis::errno::Errno> {
+    fn flush(&self) -> Result<(), utils::errno::Errno> {
         todo!()
     }
 

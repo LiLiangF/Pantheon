@@ -281,9 +281,9 @@ impl MemorySet {
         // block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
         elf_file.do_read(0, 64, &mut elf_head_data, true).await;
         println!("name:{}", elf_file.name());
-        println!("data:{:?}", &elf_head_data);
+        // println!("data:{:?}", &elf_head_data);
         let elf_head_data_slice = elf_head_data.as_slice();
-        println!("slice:{:?}", &elf_head_data_slice);
+        // println!("slice:{:?}", &elf_head_data_slice);
         let elf = xmas_elf::ElfFile::new(elf_head_data_slice).unwrap();
 
         let ph_entry_size = elf.header.pt2.ph_entry_size() as usize;

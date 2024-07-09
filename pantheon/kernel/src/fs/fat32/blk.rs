@@ -5,7 +5,7 @@ use lwext4_rust::{
     bindings::{SEEK_CUR, SEEK_END, SEEK_SET},
     KernelDevOp,
 };
-use utlis::errno::Errno;
+use utils::errno::Errno;
 const BLOCK_SIZE: usize = 512;
 use crate::devices::Block::BLOCK_DEVICE;
 

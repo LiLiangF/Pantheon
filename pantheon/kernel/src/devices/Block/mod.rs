@@ -3,7 +3,7 @@ pub mod virtio;
 use alloc::sync::Arc;
 
 use spin::Once;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 use super::Device;
 

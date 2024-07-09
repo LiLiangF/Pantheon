@@ -44,10 +44,7 @@ use core::{
 
 use devices::init::init_device;
 use fat32::info;
-use klog::{
-    logging,
-    logging::{self, early_init_logging},
-};
+use klog::logging::early_init_logging;
 use ktime::set_next_trigger;
 use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
 use spin::Lazy;
@@ -74,7 +71,6 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         .is_ok()
     {
         early_init_logging();
-        logging::init();
         // platform::init(hart_id, dtb);
         let platform_info = platform_info_from_dtb(dtb);
         println!("{:#?}", platform_info);

@@ -11,7 +11,7 @@ use kmem::{
 };
 use log::trace;
 use spin::Mutex;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 
 // The difference compared to MmapPage is that it does not require a virtual
 // address.

@@ -20,7 +20,7 @@ use kpath::AbsolutePath;
 use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 #[cfg(not(feature = "no-page-cache"))]
 pub const INODE_CACHE_LIMIT: usize = 1024;
 

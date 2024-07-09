@@ -57,7 +57,7 @@ use log::info;
 use lwext4_rs::File as EXT4FILE;
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
 use spin::MutexGuard;
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     file::{FileMeta, SeekFrom},
     inode::{EXTFile, FileData, FileType, Inode, InodeCache, INODE_CACHE},

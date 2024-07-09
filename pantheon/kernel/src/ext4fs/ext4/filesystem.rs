@@ -7,7 +7,7 @@ use lwext4_rs::{
     BlockDevice, BlockDeviceConfig, File, FsType, MountHandle, ReadDir, RegisterHandle,
 };
 use spin::{Lazy, RwLock};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use vfs::{
     filesystem::{FSInfo, FileSystem},
     inode::{FileData, FileType, Inode},

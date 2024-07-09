@@ -5,7 +5,7 @@ pub mod Uart;
 use alloc::{fmt::Debug, rc::Weak, sync::Arc, vec::Vec};
 
 use spin::{Lazy, Mutex};
-use utlis::errno::Errno;
+use utils::errno::Errno;
 use Block::BlockDriver;
 use Probe::ProbeInfo;
 

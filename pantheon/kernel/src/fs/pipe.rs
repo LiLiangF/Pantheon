@@ -4,13 +4,16 @@ use alloc::{
     sync::{Arc, Weak},
 };
 
+use ksync::mutex::SpinMutex;
+use log::info;
 use nix::Kstat;
-use spin::Mutex;
 use task::ops::yield_now;
 use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
 
 use crate::return_errno;
+
+type Mutex<T> = SpinMutex<T>;
 
 pub struct Pipe {
     readable: bool,
@@ -152,7 +155,6 @@ impl File for Pipe {
             let mut read_size = 0usize;
             loop {
                 if let Some(ret) = self.inner_handler(|ring_buffer| {
-                    // let mut ring_buffer = self.buffer.lock();
                     let loop_read = ring_buffer.available_read();
                     if loop_read == 0 {
                         if ring_buffer.all_write_ends_closed() {
@@ -189,24 +191,29 @@ impl File for Pipe {
             let need_write = buf.len();
             let mut write_size = 0usize;
             loop {
-                let mut ring_buffer = self.buffer.lock();
-                let loop_write = ring_buffer.available_write();
-                if loop_write == 0 {
-                    yield_now().await
-                }
-
-                for _ in 0..loop_write {
-                    if let Some(byte_ref) = buf_iter.next() {
-                        ring_buffer.write_byte(*byte_ref);
-                        write_size += 1;
-                        if write_size == need_write {
-                            return write_size as isize;
-                        }
-                    } else {
-                        return write_size as isize;
+                if let Some(ret) = self.inner_handler(|ring_buffer| {
+                    let loop_write = ring_buffer.available_write();
+                    if loop_write == 0 {
+                        return None;
                     }
+
+                    for _ in 0..loop_write {
+                        if let Some(byte_ref) = buf_iter.next() {
+                            ring_buffer.write_byte(*byte_ref);
+                            write_size += 1;
+                            if write_size == need_write {
+                                return Some(write_size);
+                            }
+                        } else {
+                            return Some(write_size);
+                        }
+                    }
+                    return None;
+                }) {
+                    return ret as isize;
+                } else {
+                    yield_now().await;
                 }
-                yield_now().await
             }
         })
     }

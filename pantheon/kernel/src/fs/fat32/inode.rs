@@ -155,7 +155,7 @@ impl Inode for EXT4Inode {
                 offset += read_size;
                 buf_offset += read_size;
             }
-            buf.len() as isize
+            buf_end as isize
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {

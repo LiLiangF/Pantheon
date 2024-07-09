@@ -9,8 +9,7 @@ use core::{
     task::{Context, Poll, Waker},
 };
 
-use klog::println;
-use utils::async_utils as async_utils;
+use utils::async_utils;
 
 use super::{spin_mutex::SpinMutex, MutexSupport};
 // use intrusive_collections::{LinkedList, LinkedListLink, intrusive_adapter};

@@ -10,7 +10,6 @@ test = []
 
 # Local crates
 arch = {path = "../arch"}
-klog = {path = "../klog"}
 hart  = {path = "../hart"}
 config  = {path = "../config"}
 utils = {path = "../utils"}

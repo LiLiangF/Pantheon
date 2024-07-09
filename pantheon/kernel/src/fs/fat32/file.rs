@@ -349,7 +349,7 @@ impl File for ExtFile {
     }
 
     fn delete(&self) -> Result<(), Errno> {
-        println!("delete");
+        // println!("delete");
         let temp = self
             .inode()
             .unwrap()
@@ -370,34 +370,44 @@ impl File for ExtFile {
         Ok(())
     }
 
-    // fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
-    //     // duplicate a new file, and set file cluster and file size
-    //     let file = self.file();
-    //     // check file exits
-    //     let new_file = open(new_path, flags, CreateMode::empty()).unwrap();
-    //     let new_file = match new_file
-    //         .file_meta()
-    //         .unwrap()
-    //         .inode
-    //         .inode_meta()
-    //         .unwrap()
-    //         .file_data
-    //         .lock()
-    //         .clone()
-    //         .as_ref()
-    //     {
-    //         FileData::FAT32File(vfile) => Some(vfile.clone()),
-    //         _ => None,
-    //     }
-    //     .unwrap();
-    //     let first_cluster = file.first_cluster();
-    //     let file_size = file.file_size();
-    //     new_file.set_first_cluster(first_cluster);
-    //     new_file.set_file_size(file_size);
-    //     drop(file);
-    //     // clear old direntry
-    //     self.delete_direntry();
-    // }
+    fn rename(&self, new_path: AbsolutePath, flags: OpenFlags) {
+        // duplicate a new file, and set file cluster and file size
+        let temp1 = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x1 = match temp1.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return,
+        };
+        let mut file = x1.lock();
+        let new = open(new_path.clone(), flags, CreateMode::empty()).unwrap();
+        let temp2 = new
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x2 = match temp2.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => return,
+        };
+        let mut new_file = x2.lock();
+        // check file exits
+        file.file_rename(
+            self.path().to_string().as_str(),
+            new_path.to_string().as_str(),
+        );
+        drop(file);
+    }
 
     fn dirent(&self, dirent: &mut Dirent) -> isize {
         // return size of Dirent as read size

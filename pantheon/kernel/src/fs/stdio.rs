@@ -1,8 +1,12 @@
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
 
 use klog::sbi::console_getchar;
+use ksync::mutex::SpinMutex;
+use log::warn;
 use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
+
+static PRINT_MUTEX: SpinMutex<bool> = SpinMutex::new(false);
 
 pub struct Stdin;
 

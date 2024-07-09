@@ -113,14 +113,14 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
         if ovp_usize != 0 {
             let tcb = task.pcb();
             if let Some(itimer) = &tcb.interval_timer {
-                let ov = translated_mut(task.token(), old_value);
+                let ov = unsafe { &mut *old_value };
                 *ov = itimer.timer_value;
             }
         }
         match itimer_type {
             IntervalTimerType::Real => {
                 // 是否删除当前 itmer/新设置的 itmer 是否只触发一次
-                let nv = translated_ref(task.token(), new_value);
+                let nv = unsafe { &*new_value };
                 let zero = TimeVal::zero();
                 let mut inner = task.pcb();
                 if nv.it_interval == zero && nv.it_value == zero {

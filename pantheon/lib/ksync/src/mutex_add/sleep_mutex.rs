@@ -12,11 +12,6 @@ use core::{
 use utils::async_utils;
 
 use super::{spin_mutex::SpinMutex, MutexSupport};
-// use intrusive_collections::{LinkedList, LinkedListLink, intrusive_adapter};
-
-// intrusive_adapter!(
-//     SMQueueAdapter = Arc<GrantInfo>: GrantInfo { link: LinkedListLink }
-// );
 
 struct MutexInner {
     locked: bool,
@@ -53,13 +48,7 @@ impl<T: ?Sized + Send, S: MutexSupport> SleepMutex<T, S> {
     pub async fn lock(&self) -> impl DerefMut<Target = T> + Send + Sync + '_ {
         let future = &mut SleepMutexFuture::new(self);
 
-        unsafe {
-            let a = Pin::new_unchecked(future).init().await;
-
-            let x = a.await;
-
-            x
-        }
+        unsafe { Pin::new_unchecked(future).init().await.await }
     }
 }
 
@@ -91,7 +80,7 @@ impl<'a, T: ?Sized, S: MutexSupport> SleepMutexFuture<'a, T, S> {
 
     async fn init(self: Pin<&mut Self>) -> Pin<&mut SleepMutexFuture<'a, T, S>> {
         let this = unsafe { self.get_unchecked_mut() };
-        let mut inner = unsafe { &mut *this.mutex.lock.sent_lock() };
+        let inner = unsafe { &mut *this.mutex.lock.sent_lock() };
         if !inner.locked {
             // The sleep lock is not yet locked, just granted.
             inner.locked = true;
@@ -99,7 +88,7 @@ impl<'a, T: ?Sized, S: MutexSupport> SleepMutexFuture<'a, T, S> {
                 .0
                 .store(true, Ordering::Release);
         } else {
-            log::trace!("[SleepMutexFuture::init] wait for lock...");
+            log::info!("[SleepMutexFuture::init] wait for lock...");
             unsafe { &mut *this.grant.inner.get() }.1 = Some(async_utils::take_waker().await);
             let queue = unsafe { &mut (*inner.queue.get()) };
             if queue.is_none() {
@@ -115,14 +104,13 @@ impl<'a, T: ?Sized, S: MutexSupport> Future for SleepMutexFuture<'a, T, S> {
     type Output = SleepMutexGuard<'a, T, S>;
     #[inline(always)]
     fn poll(self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Self::Output> {
-        let granted = &unsafe { &*self.grant.inner.get() }.0;
         let granted = unsafe { &*self.grant.inner.get() }
             .0
             .load(Ordering::Acquire);
         match granted {
             false => Poll::Pending,
             true => {
-                log::trace!("[SleepMutexFuture::poll] granted");
+                log::info!("[SleepMutexFuture::poll] granted");
                 Poll::Ready(SleepMutexGuard { mutex: self.mutex })
             }
         }
@@ -154,20 +142,20 @@ impl<'a, T: ?Sized, S: MutexSupport> DerefMut for SleepMutexGuard<'a, T, S> {
 impl<'a, T: ?Sized, S: MutexSupport> Drop for SleepMutexGuard<'a, T, S> {
     #[inline]
     fn drop(&mut self) {
-        log::trace!("[SleepMutexGuard::drop] drop...");
+        log::info!("[SleepMutexGuard::drop] drop...");
         let mut inner = self.mutex.lock.lock();
         debug_assert!(inner.locked);
         let queue = unsafe { &mut (*inner.queue.get()) };
         if queue.is_none() {
             inner.locked = false;
-            log::trace!("[SleepMutexGuard::drop] queue is none");
+            log::info!("[SleepMutexGuard::drop] queue is none");
             return;
         }
         let waiter = match queue.as_mut().unwrap().pop_front() {
             None => {
                 // The wait queue is empty
                 inner.locked = false;
-                log::trace!("[SleepMutexGuard::drop] queue is empty");
+                log::info!("[SleepMutexGuard::drop] queue is empty");
                 return;
             }
             Some(waiter) => waiter,
@@ -180,6 +168,6 @@ impl<'a, T: ?Sized, S: MutexSupport> Drop for SleepMutexGuard<'a, T, S> {
         grant_inner.0.store(true, Ordering::Release);
         waker.wake();
 
-        log::trace!("[SleepMutexGuard::drop] grant someone...");
+        log::info!("[SleepMutexGuard::drop] grant someone...");
     }
 }

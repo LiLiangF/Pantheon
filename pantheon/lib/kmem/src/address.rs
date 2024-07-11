@@ -6,6 +6,7 @@ use core::{
 };
 
 use config::{IN_PAGE_OFFSET, PAGE_SIZE, USER_SPACE_SIZE, VIRT_ADDR_OFFSET};
+use log::trace;
 
 use crate::page_table::PageTableEntry;
 

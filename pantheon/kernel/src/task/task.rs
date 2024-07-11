@@ -67,6 +67,9 @@ pub struct Task {
     // signal
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
     pub sig_struct: SyncUnsafeCell<SignalStruct>,
+
+    // irq
+    pub interrupt_count: SpinMutex<BTreeMap<usize, usize>>,
     // exit
     pub exitcode: AtomicI32,
 }
@@ -322,6 +325,15 @@ impl Task {
             }
         });
     }
+
+    pub fn interrupt_count(&self, interupt_num: usize) {
+        let mut lock = self.interrupt_count.lock();
+        if let Some(mut count) = lock.get_mut(&interupt_num) {
+            *count += 1;
+        } else {
+            lock.insert(interupt_num, 0);
+        };
+    }
 }
 
 impl Debug for Task {
@@ -415,6 +427,7 @@ impl Task {
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
         task.pcb().thread_group.add(task.clone());
@@ -656,6 +669,7 @@ impl Task {
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
 
@@ -701,6 +715,7 @@ impl Task {
                 timeinfo: TimeInfo::new(),
             }),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
+            interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
 

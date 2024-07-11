@@ -46,6 +46,9 @@ pub async fn user_trap_handler() {
         "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
         cx.sepc, cx.x[2], cx.kernel_sp,
     );
+    if scause.is_exception() {
+        take_current_task().interrupt_count(scause.code());
+    }
     match scause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
             cx.sepc += 4;

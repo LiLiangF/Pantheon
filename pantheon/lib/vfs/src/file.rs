@@ -11,6 +11,7 @@ use core::{
 
 use klog::println;
 use kpath::AbsolutePath;
+use log::trace;
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use riscv::register::sepc;
 use spin::{Mutex, MutexGuard};

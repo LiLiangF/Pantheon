@@ -1,9 +1,9 @@
 //! 文件相关的系统调用
-
 use alloc::{string::ToString, sync::Arc, vec::Vec};
 use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
+use kmem::address::VirtAddr;
 use ktime::{get_time, time_trace};
 use log::{debug, info, trace, warn};
 use nix::{
@@ -24,7 +24,10 @@ use crate::{
         pipe::make_pipe,
         stdio::Stdin,
     },
-    kmm::{copyout, translated_bytes_buffer, translated_ref, translated_str},
+    kmm::{
+        check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_ref,
+        translated_str,
+    },
     return_errno,
     syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -342,9 +345,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
 
 /// #define SYS_read 63
 pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
-    let token = current_user_token();
     let task = take_current_task();
-    let buf = buf as *const u8;
     if len == 0 {
         return Ok(0);
     }
@@ -370,12 +371,12 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         drop(fd_table);
 
         // 对 /dev/zero 的处理，暂时先加在这里
-        if file.name() == "zero" || file.name() == "ZERO" {
-            let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf, len));
-            let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_| 0).collect();
-            userbuffer.write(zero.as_slice());
-            return Ok(userbuffer.buffers.len() as isize);
-        }
+        // if file.name() == "zero" || file.name() == "ZERO" {
+        //     let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
+        // len));     let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_|
+        // 0).collect();     userbuffer.write(zero.as_slice());
+        //     return Ok(userbuffer.buffers.len() as isize);
+        // }
         // if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
         //     let old_offset = file.offset();
         //     file.seek(0);
@@ -394,9 +395,15 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         if file_size == 0 {
             warn!("[WARNING] sys_read: file_size is zero!");
         }
-        let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
-        let readsize = file.read(len, buf).await as isize;
-        info!("[sys_read]: return readsize: {}", readsize);
+        trace!("buf addr {:#x}", buf);
+        // task.check_lazy(VirtAddr::from(buf));
+        check_mut_slice(buf as *mut u8, len);
+        let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
+        // let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8,
+        // len) };
+        let buffer: &mut [u8] = buf_writer.buffer(0)?;
+        let readsize = file.read(len, buffer).await as isize;
+        trace!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {
         return_errno!(Errno::EBADF, "fd is not exist, fd: {}", fd);
@@ -426,7 +433,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
 
 // wirtev 66
 pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
-    // let token = current_user_token();
+    // let iovp = iovp as *const usize;
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     // 文件描述符不合法
@@ -449,20 +456,29 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
             );
         }
         let iovec_size = size_of::<Iovec>();
-        let mut addr = iovp as *const usize as usize;
+        trace!("iovp addr {:#x}", iovp as usize);
+        // let mut addr = iovp as *const _ as usize;
         let mut total_write_len = 0;
-        for _ in 0..iovcnt {
-            let iov = unsafe { &*(addr as *const Iovec) };
-            if iov.iov_len <= 0 {
-                addr += iovec_size;
-                continue;
-            }
-            let buf =
-                unsafe { core::slice::from_raw_parts(iov.iov_base as *const u8, iov.iov_len) };
+        for i in 0..iovcnt {
+            let addr = iovp.add(iovec_size * i);
+            check_const_slice(addr as *const u8, iovec_size);
+            let iov_base = unsafe { &*(addr as *const Iovec) }.iov_base;
+            let iov_len = unsafe { &*(addr as *const Iovec) }.iov_len;
+            // let iov = unsafe { &*(addr as *const Iovec) };
+            // if iov.iov_len <= 0 {
+            //     addr += iovec_size;
+            //     continue;
+            // }
+            // check_const_slice(iov.iov_base as *const u8, iov.iov_len);
+            check_const_slice(iov_base as *const u8, iov_len);
+            // let buf =
+            //     unsafe { core::slice::from_raw_parts(iov.iov_base as *const u8,
+            // iov.iov_len) };
+            let buf = unsafe { core::slice::from_raw_parts(iov_base as *const u8, iov_len) };
 
             total_write_len += file.write(buf.len(), buf).await;
 
-            addr += iovec_size;
+            // addr += iovec_size;
         }
 
         Ok(total_write_len as isize)
@@ -919,14 +935,17 @@ pub fn sys_lseek(fd: usize, off_t: isize, whence: usize) -> Result {
                     return_errno!(Errno::EINVAL, "offset is negtive");
                 }
                 let ret = file.lseek(SeekFrom::SeekSet(off_t as i64))?;
+                trace!("[sys_lseek] return off_t: {}", ret);
                 Ok(ret as isize)
             }
             SeekFlags::SEEK_CUR => {
                 let ret = file.lseek(SeekFrom::SeekCurrent(off_t as i64))?;
+                trace!("[sys_lseek] return off_t: {}", ret);
                 Ok(ret as isize)
             }
             SeekFlags::SEEK_END => {
                 let ret = file.lseek(SeekFrom::SeekEnd(off_t as i64))?;
+                trace!("[sys_lseek] return off_t: {}", ret);
                 Ok(ret as isize)
             }
             // flag wrong
@@ -990,12 +1009,7 @@ pub async fn sys_copy_file_range(
         "[sys_copy_file_range] fd_in: {}, fd_out: {}, off_in: {:#x}, off_out: {:#x}, len: {}",
         fd_in, fd_out, off_in, off_out, len
     );
-    // if fd_in == fd_out {
-    //     todo!();
-    // }
-    if len == 0 {
-        return Ok(0);
-    }
+
     // if fd_in < 0 || fd_out < 0 {
     //     return_errno!(Errno::EBADF, "fd_in or fd_out is negative");
     // }
@@ -1030,7 +1044,10 @@ pub async fn sys_copy_file_range(
     let old_off_in = file_in.lseek(SeekFrom::SeekCurrent(0))?;
     let old_off_out = file_out.lseek(SeekFrom::SeekCurrent(0))?;
 
-    // println!("file size {}", file_in_size);
+    println!("file size {}", file_in_size);
+    if len == 0 {
+        return Ok(0);
+    }
     let mut buf = vec![0 as u8; file_in_size.min(len as usize)];
     // let file_in_offset = file_in.offset();
     let read_len = if off_in as usize == 0 {
@@ -1122,5 +1139,52 @@ pub fn sys_readlinkat(dirfd: isize, pathname: *const u8, buf: usize, bufsiz: usi
         return Ok(ret as isize);
     } else {
         panic!("sys_readlinkat: fd not support");
+    }
+}
+
+// pread64 67
+pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Result {
+    // let token = current_user_token();
+    // println!("sys_pread64");
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+
+    // 文件描述符不合法
+    if fd >= fd_table.table.len() {
+        return_errno!(
+            Errno::EBADF,
+            "fd {} is out of length of fd_table: {}",
+            fd,
+            fd_table.table.len()
+        );
+    }
+    if let Some(file) = &fd_table.table[fd] {
+        // 文件不可读
+        if !file.readable() {
+            return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
+        }
+        let file = file.clone();
+
+        drop(fd_table); // 释放以避免死锁
+
+        // 对 /dev/zero 的处理, 暂时先加在这里
+        // if file.name() == "zero" || file.name() == "ZERO" {
+        //     let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
+        // len));     let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_|
+        // 0).collect();     userbuffer.write(zero.as_slice());
+        //     return Ok(userbuffer.buffers.len() as isize);
+        // }
+
+        // let file_size = file.file_size();
+        // if file_size == 0 {
+        //     warn!("sys_read: file_size is zero!");
+        // }
+        check_mut_slice(buf as *mut u8, len);
+        let buf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
+        // let len = len.min(file_size - offset);
+        let readsize = file.pread(offset, buf.len(), buf).await as isize;
+        Ok(readsize)
+    } else {
+        return_errno!(Errno::EBADF, "couldn't find fd: {}", fd);
     }
 }

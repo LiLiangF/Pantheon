@@ -35,7 +35,7 @@ pub trait LogInfo: Send + Sync {
 
 impl Log for KernelLogger {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        metadata.level() == Level::Info
+        metadata.level() >= Level::Trace
     }
 
     fn log(&self, record: &Record) {
@@ -62,6 +62,6 @@ pub fn print_color(args: fmt::Arguments, color_code: u8) {
 
 pub fn early_init_logging() {
     log::set_logger(&KernelLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Off);
+    log::set_max_level(log::LevelFilter::Trace);
     unsafe { LOG_INITIALIZED.store(true, Ordering::SeqCst) };
 }

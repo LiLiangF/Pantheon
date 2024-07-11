@@ -493,7 +493,6 @@ impl File for ExtFile {
     }
 
     fn truncate(&self, new_length: usize) {
-        println!("truncate");
         let temp = self
             .inode()
             .unwrap()

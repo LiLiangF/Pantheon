@@ -1,5 +1,6 @@
 #![no_std]
 #![no_main]
+#![allow(dead_code, unused_imports)]
 // features
 #![feature(asm_const)]
 #![feature(naked_functions)]

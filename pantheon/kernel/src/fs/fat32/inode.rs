@@ -7,7 +7,7 @@ use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
 #[cfg(not(feature = "no-page-cache"))]
 use kpath::AbsolutePath;
-use log::info;
+use log::{info, trace};
 use lwext4_rust::{
     bindings::{O_CREAT, O_EXCL, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
@@ -76,7 +76,6 @@ impl Inode for EXT4Inode {
                 _ => return 1 as isize,
             };
             let mut file = x.lock();
-
             file.file_open(self.path().to_string().as_str(), O_WRONLY | O_EXCL);
             file.file_seek(offset as i64, SEEK_SET);
             file.file_read(buf);
@@ -133,6 +132,7 @@ impl Inode for EXT4Inode {
             let page_cache = self.page_cache().as_ref().cloned().unwrap();
             let mut offset = offset;
             let mut buf_offset = 0;
+            let mut res = 0;
 
             let buf_end;
             if len > self.file_size() - offset {
@@ -142,20 +142,28 @@ impl Inode for EXT4Inode {
             }
 
             while buf_offset < buf_end {
+                trace!("buf_end :{:?},buf_offset{:?}", buf_end, buf_offset);
                 let page = page_cache.get_page(offset, None).expect("get page error");
                 let page_offset = offset % PAGE_SIZE;
                 let mut buf_offset_end = buf_offset + (PAGE_SIZE - page_offset);
                 if buf_offset_end > buf_end {
                     buf_offset_end = buf_end;
                 }
+                trace!(
+                    "buf_offset {:?},buf_offset_end {:?},buf_end {:?}",
+                    buf_offset,
+                    buf_offset_end,
+                    buf_end
+                );
                 let read_size = page
                     .read(page_offset, &mut buf[buf_offset..buf_offset_end])
                     .await
                     .expect("read page error");
                 offset += read_size;
                 buf_offset += read_size;
+                res += read_size;
             }
-            buf_end as isize
+            res as isize
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {

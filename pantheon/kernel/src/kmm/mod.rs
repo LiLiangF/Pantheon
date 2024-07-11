@@ -10,7 +10,10 @@ use kmem::{
 };
 use log::{debug, info};
 use riscv::register::satp;
-use utils::{async_utils::block_on, errno::Errno};
+use utils::{
+    async_utils::block_on,
+    errno::{Errno, Result},
+};
 
 use self::kvmm::acquire_kvmm;
 use crate::{return_errno, task::processor::take_current_task};
@@ -146,18 +149,38 @@ pub fn init_bss() {
 /// 如果end < start，返回Err(SystemError::EOVERFLOW)
 ///
 /// 否则返回Ok(())
-pub fn verify_area(addr: VirtAddr, size: usize) -> Result<(), Errno> {
+pub fn verify_area(addr: VirtAddr, size: usize) -> Result {
     let end = addr.add(size);
     if unlikely(end.0 < addr.0) {
         // return Err(SystemError::EOVERFLOW);
         return Err(Errno::EOVERFLOW);
     }
-
     if !addr.is_user() || !end.is_user() {
         return Err(Errno::EFAULT);
     }
+    Ok(0)
+}
 
-    return Ok(());
+pub fn check_mut_slice(buf: *mut u8, len: usize) -> Result {
+    let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
+    let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
+    let mut va = buf_start;
+    while va < buf_end {
+        take_current_task().check_lazy(va);
+        va.0 += PAGE_SIZE;
+    }
+    Ok(0)
+}
+
+pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
+    let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
+    let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
+    let mut va = buf_start;
+    while va < buf_end {
+        take_current_task().check_lazy(va);
+        va.0 += PAGE_SIZE;
+    }
+    Ok(0)
 }
 
 /// Copy data from `src` from memory set indicated by the given token into `dst`

@@ -10,9 +10,11 @@ use kmem::{
     permission::MapPermission,
 };
 use ksync::mutex_add::SleepLock;
-use log::trace;
+use log::{info, trace};
 use utils::errno::Errno;
 use vfs::{inode::Inode, File};
+
+use crate::task::processor::take_current_task;
 type Mutex<T> = SleepLock<T>;
 
 // The difference compared to MmapPage is that it does not require a virtual
@@ -74,15 +76,24 @@ impl FilePage {
                 end = PAGE_SIZE;
             }
             self.load_buffer_if_needed(offset, end).await?;
-
-            buf.copy_from_slice(&&self.data_frame.ppn.as_bytes_array()[offset..end]);
+            info!(
+                "buf len:{:?} offset{:?} end_off {:?}",
+                buf.len(),
+                offset,
+                end
+            );
+            let data = &&self.data_frame.ppn.as_bytes_array()[offset..end];
+            buf.copy_from_slice(data);
             Ok(end - offset)
         }
     }
     /// Write this page.
     /// `offset`: page offset
     pub async fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
-        // trace!("[Page::write]: page addr {:#x}", self as *const Self as usize);
+        trace!(
+            "[Page::write]: page addr {:#x}",
+            self as *const Self as usize
+        );
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -202,8 +213,7 @@ impl FilePage {
     ) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
-        // trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
-
+        trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
         let mut file_info = self.file_info.as_ref().unwrap().lock().await;
 
         for idx in start_buffer_idx..end_buffer_idx {
@@ -226,11 +236,11 @@ impl FilePage {
                     .read_from(file_offset, &mut src)
                     .await;
                 dst.copy_from_slice(src.as_slice());
-                // trace!(
-                //     "outdated block, idx {}, start_page_off {:#x}",
-                //     idx,
-                //     start_off
-                // );
+                trace!(
+                    "outdated block, idx {}, start_page_off {:#x}",
+                    idx,
+                    start_off
+                );
                 file_info.data_states[idx] = DataState::Load;
             }
             if file_info.data_states[idx] != DataState::Dirty {

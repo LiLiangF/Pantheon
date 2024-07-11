@@ -11,7 +11,7 @@ use impls::{
     sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep, sys_copy_file_range, sys_exit_group,
     sys_faccessat, sys_fcntl, sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid,
     sys_getpgid, sys_getrusage, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek,
-    sys_mprotect, sys_newfstatat, sys_ppoll, sys_prlimit64, sys_readlinkat, sys_readv,
+    sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64, sys_readlinkat, sys_readv,
     sys_renameat2, sys_sched_getaffinity, sys_sched_getparam, sys_sched_getscheduler,
     sys_sched_setaffinity, sys_sched_setscheduler, sys_sendfile, sys_set_tid_address,
     sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction,
@@ -96,6 +96,7 @@ gen_syscallid! {
      SYS_WRITE = 64,
      SYS_READV = 65,
      SYS_WRITEV = 66,
+     SYS_PREAD64 = 67,
      SYS_SENDFILE = 71,
      SYS_PPOLL = 73,
      SYS_READLINKAT = 78,
@@ -382,6 +383,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[3],
         ),
         SyscallId::SYS_GETRUSAGE => sys_getrusage(args[0] as isize, args[1] as *mut u8),
+        SyscallId::SYS_PREAD64 => sys_pread64(args[0], args[1], args[2], args[3]).await,
     };
 
     match ret {

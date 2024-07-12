@@ -7,7 +7,7 @@ use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
 use crate::{
-    kmm::copyin,
+    kmm::{check_const_slice, copyin},
     return_errno,
     syscall::futex::FutexFuture,
     task::processor::{current_user_token, take_current_task},
@@ -38,6 +38,7 @@ pub async fn sys_futex(
             return_errno!(Errno::EPERM);
         }
     }
+    check_const_slice(uaddr as *const u8, core::mem::size_of::<usize>());
     let task = take_current_task();
     match option {
         FUTEX_WAIT => {

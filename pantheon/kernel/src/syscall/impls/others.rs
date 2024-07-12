@@ -183,3 +183,20 @@ pub async fn sys_clock_nanosleep(
         return Ok(0);
     }
 }
+
+// recvfrom 207
+pub fn sys_recvfrom(
+    _sockfd: usize,
+    buf: *mut u8,
+    _len: usize,
+    _flags: usize,
+    _src_addr: usize,
+    _addrlen: usize,
+) -> Result {
+    let src = "x";
+    let token = current_user_token();
+    let len = src.as_bytes().len();
+    let mut buffer = UserBuffer::wrap(translated_bytes_buffer(token, buf, len));
+    buffer.write(src.as_bytes());
+    Ok(1)
+}

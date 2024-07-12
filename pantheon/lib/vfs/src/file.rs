@@ -226,7 +226,8 @@ pub trait File: Send + Sync {
         panic!("{} not implement fstat", self.name());
     }
     fn set_time(&self, time_info: InodeTime) -> Result<(), Errno> {
-        self.file_meta().unwrap().inode.set_time_info(time_info)
+        // self.file_meta().unwrap().inode.set_time_info(time_info)
+        panic!("{} not implement set_time", self.name());
     }
     fn time(&self) -> InodeTime {
         self.file_meta().unwrap().inode.time_info()

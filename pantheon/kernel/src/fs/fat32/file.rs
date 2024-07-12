@@ -55,7 +55,7 @@ use core::{borrow::BorrowMut, str};
 use kpath::AbsolutePath;
 use log::info;
 use lwext4_rust::{
-    bindings::{O_CREAT, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
+    bindings::{O_CREAT, O_RDONLY, O_RDWR, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
 };
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
@@ -86,8 +86,6 @@ impl ExtFile {
             file_meta: Arc::new(file_meta),
         }
     }
-    // Because of the weak pointer, we need to create a page cache after creating
-    // KFile.
 
     pub fn is_dir(&self) -> bool {
         let temp = self
@@ -104,8 +102,10 @@ impl ExtFile {
             _ => panic!("11"),
         };
         let mut file = x.lock();
+        // println!("file type get {:?}", file.file_type_get());
         let is_dir = match file.file_type_get() {
             InodeTypes::EXT4_DE_DIR => true,
+            InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
             _ => false,
         };
         is_dir
@@ -211,83 +211,72 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     if flags.contains(OpenFlags::O_CREATE) {
+        let mut file_type = FileType::File;
+        let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
+        if flags.contains(OpenFlags::O_DIRECTROY) {
+            file_type = FileType::Dir;
+            create_type = InodeTypes::EXT4_DE_DIR;
+        }
         let mut res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
             AbsolutePath::from_vec_str(pathv.clone())
                 .to_string()
                 .as_str(),
-            InodeTypes::EXT4_DE_REG_FILE,
+            create_type.clone(),
         );
         match res {
             true => {
-                let file = Ext4File::new(path.to_string().as_str(), InodeTypes::EXT4_DE_REG_FILE);
+                let file = Ext4File::new(path.to_string().as_str(), create_type.clone());
                 let inode = EXT4Inode::new(
                     None,
                     path.clone(),
-                    FileType::File,
+                    file_type,
                     FileData::EXT4File(Arc::new(Mutex::new(file))),
                 );
                 inode.open(flags, _mode)
             }
             false => {
-                let mut file_type = FileType::File;
-                let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
-                if flags.contains(OpenFlags::O_DIRECTROY) {
-                    file_type = FileType::Dir;
-                    create_type = InodeTypes::EXT4_DE_DIR;
-                }
                 let name = pathv.pop().unwrap();
                 info!("CREATE FILE IN DIR ,THE file name is {} ", name);
-                let res = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+                let mut parent = Ext4File::new(
                     AbsolutePath::from_vec_str(pathv.clone())
                         .to_string()
                         .as_str(),
                     InodeTypes::EXT4_DE_DIR,
                 );
-                match res {
-                    true => {
-                        let mut parent = Ext4File::new(
-                            AbsolutePath::from_vec_str(pathv.clone())
-                                .to_string()
-                                .as_str(),
-                            InodeTypes::EXT4_DE_DIR,
-                        );
-                        if parent.check_inode_exist(name, InodeTypes::EXT4_DE_DIR) {
-                            println!("The DIR IN DIR EXIST ,THE DIR name is {}", &name);
-                            let file = Ext4File::new(path.to_string().as_str(), create_type);
-                            let inode = EXT4Inode::new(
-                                None,
-                                path.clone(),
-                                file_type,
-                                FileData::EXT4File(Arc::new(Mutex::new(file))),
-                            );
-                            return inode.open(flags, _mode);
-                        }
-                        if create_type == InodeTypes::EXT4_DE_DIR {
-                            println!(
-                                "CREATE DIR IN DIR {:?} ,THE DIR name is {}",
-                                parent.get_path(),
-                                &name
-                            );
-                            parent.dir_mk(path.to_string().as_str()).unwrap();
-                        } else {
-                            parent
-                                .file_open(path.to_string().as_str(), O_WRONLY | O_CREAT | O_TRUNC)
-                                .expect("create file failed");
-                            parent.file_close();
-                        }
-                        let file = Ext4File::new(path.to_string().as_str(), create_type);
-                        let inode = EXT4Inode::new(
-                            None,
-                            path.clone(),
-                            file_type,
-                            FileData::EXT4File(Arc::new(Mutex::new(file))),
-                        );
-                        inode.open(flags, _mode)
-                    }
-                    false => {
-                        return_errno!(Errno::ENOENT, "parent path not exist path:{:?}", path)
-                    }
+
+                if create_type == InodeTypes::EXT4_DE_DIR {
+                    info!(
+                        "CREATE DIR IN DIR {:?} ,THE DIR name is {}",
+                        parent.get_path(),
+                        &name
+                    );
+                    parent.dir_mk(path.to_string().as_str()).unwrap();
+                } else {
+                    let mut file = Ext4File::new(path.to_string().as_str(), create_type.clone());
+                    file.file_open(
+                        path.clone().to_string().as_str(),
+                        O_RDWR | O_CREAT | O_TRUNC,
+                    );
+
+                    let mut res: bool = EXT4_FS.root_inode.file_data().lock().check_inode_exist(
+                        path.clone().to_string().as_str(),
+                        InodeTypes::EXT4_DE_REG_FILE,
+                    );
+                    info!(
+                        "file_name : {:?},file_existed:{}",
+                        path.clone().to_string(),
+                        res
+                    );
+                    parent.file_close();
                 }
+                let mut file = Ext4File::new(path.to_string().as_str(), create_type.clone());
+                let inode = EXT4Inode::new(
+                    None,
+                    path.clone(),
+                    file_type,
+                    FileData::EXT4File(Arc::new(Mutex::new(file))),
+                );
+                inode.open(flags, _mode)
             }
         }
     } else {
@@ -366,7 +355,8 @@ impl File for ExtFile {
         let mut file = x.lock();
         let path = self.path();
         INODE_CACHE.remove(&path);
-        file.file_remove(path.to_string().as_str());
+        // todo
+        // file.file_remove(path.to_string().as_str());
         Ok(())
     }
 
@@ -467,9 +457,10 @@ impl File for ExtFile {
             st_mode = S_IFCHR;
         }
         let time_info = self.file_meta.inode.time_info();
-        let atime = time_info.access_time.into_ticks();
-        let mtime = time_info.modify_time.into_ticks();
-        let ctime = time_info.create_time.into_ticks();
+
+        let atime = time_info.access_time.sec;
+        let mtime = time_info.modify_time.sec;
+        let ctime = time_info.create_time.sec;
         let ino = self.fid();
         kstat.init(
             st_size as i64,
@@ -523,7 +514,20 @@ impl File for ExtFile {
     }
 
     fn set_time(&self, time_info: InodeTime) -> Result<(), Errno> {
-        self.file_meta().unwrap().inode.set_time_info(time_info)
+        let time_lock = self.file_meta().unwrap().inode.time_info();
+        let modify_time = time_lock.modify_time;
+        self.file_meta().unwrap().inode.set_time_info(time_info);
+        if (time_info.modify_time.sec == 0) {
+            self.file_meta()
+                .unwrap()
+                .inode
+                .inode_meta()
+                .unwrap()
+                .time_info
+                .lock()
+                .set_modify_time(modify_time);
+        };
+        Ok(())
     }
 
     fn set_flags(&self, flags: OpenFlags) -> Result<(), Errno> {

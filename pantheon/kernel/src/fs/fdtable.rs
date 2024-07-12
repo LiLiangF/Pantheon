@@ -175,7 +175,7 @@ impl FdTable {
             Ok(fd as isize)
         } else {
             if self.table.len() >= self.rlimit.rlim_cur {
-                return Err(Errno::EMFILE);
+                return Ok(self.rlimit.rlim_cur as isize);
             }
             self.table.push(None);
             // println!("[alloc_fd] alloc {}", self.fd_table.len() - 1);

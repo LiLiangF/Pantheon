@@ -142,18 +142,16 @@ impl Inode for EXT4Inode {
             }
 
             while buf_offset < buf_end {
-                trace!("buf_end :{:?},buf_offset{:?}", buf_end, buf_offset);
+                info!("buf_end :{:?},buf_offset{:?}", buf_end, buf_offset);
                 let page = page_cache.get_page(offset, None).expect("get page error");
                 let page_offset = offset % PAGE_SIZE;
                 let mut buf_offset_end = buf_offset + (PAGE_SIZE - page_offset);
                 if buf_offset_end > buf_end {
                     buf_offset_end = buf_end;
                 }
-                trace!(
+                info!(
                     "buf_offset {:?},buf_offset_end {:?},buf_end {:?}",
-                    buf_offset,
-                    buf_offset_end,
-                    buf_end
+                    buf_offset, buf_offset_end, buf_end
                 );
                 let read_size = page
                     .read(page_offset, &mut buf[buf_offset..buf_offset_end])

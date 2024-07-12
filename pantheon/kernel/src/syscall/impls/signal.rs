@@ -202,7 +202,7 @@ pub fn sys_sigreturn() -> Result {
     // *trap_cx = sig_context.context.clone();
     // 还原 signal handler 之前的 signal mask
     task.set_sig_mask(sigmask);
-    trace!("[sys_rt_sigreturn] blocked sigs: {:?}", task.sig_mask());
+    trace!("[sys_sigreturn] blocked sigs: {:?}", task.sig_mask());
     if (ucontext.uc_stack.ss_size != 0) {
         task.set_sig_stack(ucontext.uc_stack);
     }

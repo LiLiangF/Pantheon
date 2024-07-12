@@ -1,7 +1,7 @@
 use core::{intrinsics::atomic_load_acquire, time::Duration};
 
 use ktime::timeout::TimeoutTaskFuture;
-use log::{info, trace};
+use log::{debug, info, trace};
 use nix::{TimeSpec, FUTEX_CLOCK_REALTIME, FUTEX_CMD_MASK, FUTEX_REQUEUE, FUTEX_WAIT, FUTEX_WAKE};
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
@@ -29,14 +29,9 @@ pub async fn sys_futex(
     val3: u32,
 ) -> Result {
     let option = futex_op & FUTEX_CMD_MASK;
-    trace!(
+    debug!(
         "[sys_futex] uaddr {:#x}, futex_op {:#x}, val {:#x}, val2 {:#x}, uaddr2 {:#x}, val3 {:#x}",
-        uaddr,
-        option,
-        val,
-        val2,
-        uaddr2,
-        val3
+        uaddr, option, val, val2, uaddr2, val3
     );
     if futex_op & FUTEX_CLOCK_REALTIME != 0 {
         if option != FUTEX_WAIT {
@@ -46,6 +41,7 @@ pub async fn sys_futex(
     let task = take_current_task();
     match option {
         FUTEX_WAIT => {
+            trace!("[sys_futex] futex wait");
             if unsafe { atomic_load_acquire(uaddr as *const u32) } != val {
                 return_errno!(Errno::EAGAIN);
             }
@@ -67,7 +63,7 @@ pub async fn sys_futex(
         }
         FUTEX_REQUEUE => {
             // val2 is a limit
-            // futex_requeue(uaddr as usize, val, uaddr2 as usize, val2 as u32)
+            trace!("[sys_futex] futex requeue_waites");
             task.pcb_map(|proc| proc.futex_queue.requeue_waiters(uaddr, uaddr2, val, val2));
         }
         _ => panic!("ENOSYS"),

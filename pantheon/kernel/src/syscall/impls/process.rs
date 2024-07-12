@@ -12,8 +12,8 @@ use klog::sbi::shutdown;
 use ktime::get_time;
 use log::{debug, info, trace, warn};
 use nix::{
-    CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, SchedParam,
-    SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
+    CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, RobustList,
+    SchedParam, SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
 };
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
@@ -322,24 +322,37 @@ pub fn sys_geteuid() -> Result {
     Ok(0)
 }
 
+// set_robust_list 99
+pub fn sys_set_robust_list(head: usize, len: usize) -> Result {
+    info!("[sys_set_robust_list] head {:x}, len {:x}", head, len);
+    if len != RobustList::HEAD_SIZE {
+        return_errno!(Errno::EINVAL, "robust list head len missmatch:{:?}", len);
+    }
+    let task = take_current_task();
+    task.pcb().robust_list.head = head;
+    Ok(0)
+}
+
 // get_robust_list 100
-pub fn sys_get_robust_list(_pid: usize, _head_ptr: *mut usize, _len_ptr: *mut usize) -> Result {
-    unimplemented!();
-    // warn!("[sys_get_robust_list]");
-    // let task = if pid == 0 {
-    //     take_current_task()
-    // } else {
-    //     match TASK_MANAGER.get(pid).as_ref() {
-    //         Some(tsk) => tsk,
-    //         None => return_errno!(Errno::ESRCH, "no such pid:{:?}", pid),
-    //     }
-    // };
-    // let token = current_user_token();
-    // // let inner = task.inner_ref();
-    // let robust_list = task.lock().robust_list;
-    // copyout(token, head_ptr, &robust_list.head);
-    // copyout(token, len_ptr, &robust_list.len);
-    // drop(inner);
+pub fn sys_get_robust_list(pid: usize, head_ptr: *mut usize, len_ptr: *mut usize) -> Result {
+    warn!("[sys_get_robust_list]");
+    info!(
+        "[sys_get_robust_list] pid {:?} head {:x}, len {:x}",
+        pid, head_ptr as usize, len_ptr as usize
+    );
+    let tid = if pid == 0 {
+        take_current_task().get_taskid()
+    } else {
+        pid
+    };
+    let Some(task) = TASK_MANAGER.get(tid) else {
+        return_errno!(Errno::ESRCH);
+    };
+
+    let token = current_user_token();
+    let robust_list = task.pcb().robust_list;
+    copyout(token, head_ptr, &robust_list.head);
+    copyout(token, len_ptr, &robust_list.len);
     Ok(0)
 }
 

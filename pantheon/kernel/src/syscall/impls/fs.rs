@@ -8,7 +8,7 @@ use ktime::{get_time, time_trace};
 use log::{debug, info, trace, warn};
 use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
-    OpenFlags, SeekFlags, SigMask, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
+    OpenFlags, SeekFlags, SigMask, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
 };
 use utils::{
     errno::{Errno, Result},
@@ -369,14 +369,15 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         let file: Arc<dyn File> = file.clone();
         info!("file_name {}", file.name());
         drop(fd_table);
-
+        let token = current_user_token();
         // 对 /dev/zero 的处理，暂时先加在这里
-        // if file.name() == "zero" || file.name() == "ZERO" {
-        //     let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
-        // len));     let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_|
-        // 0).collect();     userbuffer.write(zero.as_slice());
-        //     return Ok(userbuffer.buffers.len() as isize);
-        // }
+        if file.name() == "zero" || file.name() == "ZERO" {
+            let mut userbuffer =
+                UserBuffer::wrap(translated_bytes_buffer(token, buf as *const u8, len));
+            let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_| 0).collect();
+            userbuffer.write(zero.as_slice());
+            return Ok(userbuffer.buffers.len() as isize);
+        }
         // if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
         //     let old_offset = file.offset();
         //     file.seek(0);
@@ -396,7 +397,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             warn!("[WARNING] sys_read: file_size is zero!");
         }
         trace!("buf addr {:#x}", buf);
-        // task.check_lazy(VirtAddr::from(buf));
         check_mut_slice(buf as *mut u8, len);
         let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
         // let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8,
@@ -1187,4 +1187,12 @@ pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Re
     } else {
         return_errno!(Errno::EBADF, "couldn't find fd: {}", fd);
     }
+}
+
+// statfs 43
+pub fn sys_statfs(path: *const u8, buf: *const u8) -> Result {
+    let token = current_user_token();
+    let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(token, buf, size_of::<Statfs>()));
+    userbuf.write(Statfs::new().as_bytes());
+    Ok(0)
 }

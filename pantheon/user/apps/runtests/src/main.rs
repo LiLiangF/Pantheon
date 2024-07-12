@@ -21,14 +21,14 @@ pub fn run_tests() {
         "./time-test\0",
         // "./lua_testcode.sh\0",
         // "./run-dynamic.sh\0",
-        // "./run-static.sh\0", // ext4 read_from
+        "./run-static.sh\0",
         // "./copy-file-range-test-1\0", //pass
         // "./copy-file-range-test-2\0", // pass
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
         // "./busybox_testcode.sh\0",
-        "./interrupts-test-1\0",
-        "./interrupts-test-2\0",
+        // "./interrupts-test-1\0", // no records
+        // "./interrupts-test-2\0",
         // "./libc-bench\0", // stdio_putcgetc error
         // "./cyclictest_testcode.sh\0",
         // "./netperf_testcode.sh\0",

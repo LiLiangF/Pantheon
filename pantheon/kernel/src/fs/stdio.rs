@@ -55,6 +55,10 @@ impl File for Stdin {
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         todo!()
     }
+
+    fn lseek(&self, origin: vfs::file::SeekFrom) -> Result<usize, Errno> {
+        return Ok(0);
+    }
 }
 
 pub struct Stdout;

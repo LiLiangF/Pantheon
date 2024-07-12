@@ -90,7 +90,7 @@ impl FilePage {
     /// Write this page.
     /// `offset`: page offset
     pub async fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
-        trace!(
+        info!(
             "[Page::write]: page addr {:#x}",
             self as *const Self as usize
         );
@@ -213,7 +213,7 @@ impl FilePage {
     ) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
-        trace!("start {}, end {}", start_buffer_idx, end_buffer_idx);
+        info!("start {}, end {}", start_buffer_idx, end_buffer_idx);
         let mut file_info = self.file_info.as_ref().unwrap().lock().await;
 
         for idx in start_buffer_idx..end_buffer_idx {
@@ -236,10 +236,9 @@ impl FilePage {
                     .read_from(file_offset, &mut src)
                     .await;
                 dst.copy_from_slice(src.as_slice());
-                trace!(
+                info!(
                     "outdated block, idx {}, start_page_off {:#x}",
-                    idx,
-                    start_off
+                    idx, start_off
                 );
                 file_info.data_states[idx] = DataState::Load;
             }

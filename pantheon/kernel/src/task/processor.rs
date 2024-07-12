@@ -79,7 +79,7 @@ impl Processor {
         // core::mem::swap(self.env_mut(), env);
 
         task.memory_set.lock().change_pagetable();
-        info!("[push_utask] push user task");
+        // info!("[push_utask] push user task");
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
@@ -90,7 +90,7 @@ impl Processor {
         // refresh_tlb();
         // core::mem::swap(self.env_mut(), env);
         self.pop_task();
-        info!("[pop_utask] pop user task");
+        // info!("[pop_utask] pop user task");
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {

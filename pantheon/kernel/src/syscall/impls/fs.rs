@@ -18,7 +18,7 @@ use vfs::{file::SeekFrom, File};
 
 use crate::{
     fs::{
-        fat32::{chdir, open},
+        ext4::{chdir, open},
         fdtable,
         mount::MNT_TABLE,
         pipe::make_pipe,

@@ -41,9 +41,9 @@ impl EXT4FileSystem {
         let mut root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
         let file = root_file.lock();
         let dir = file.lwext4_dir_entries();
-        for name in dir.unwrap().0 {
-            println!("file_name : {:?} ", name.as_ascii());
-        }
+        // for name in dir.unwrap().0 {
+        //     println!("file_name : {:?} ", name.as_ascii());
+        // }
         let mut root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
         let root_inode = EXT4Inode::new(
             None,

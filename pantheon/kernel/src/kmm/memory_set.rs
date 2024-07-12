@@ -24,7 +24,7 @@ use xmas_elf::{sections::SectionData, ElfFile};
 
 use super::{kvmm::acquire_kvmm, mmap::MmapManager};
 use crate::{
-    fs::fat32::open,
+    fs::ext4::open,
     ipc::shm::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
 };
 
@@ -442,7 +442,7 @@ impl MemorySet {
     }
 
     async fn load_dl_interp<'a>(&mut self, elf: &ElfFile<'a>) -> Option<usize> {
-        let path = AbsolutePath::from_str("/libc.so");
+        let path = AbsolutePath::from_str("/lib/musl/libc.so");
         let interpreter_file = open(path, OpenFlags::O_RDONLY, CreateMode::empty())
             .expect("can't find interpreter file");
         let mut interpreter_head_data = [1u8; 64];

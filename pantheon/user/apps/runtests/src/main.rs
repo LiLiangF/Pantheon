@@ -19,23 +19,25 @@ fn main() -> i32 {
 pub fn run_tests() {
     let commands = [
         "./time-test\0",
-        // "./lua_testcode.sh\0",
-        // "./run-dynamic.sh\0",
-        "./run-static.sh\0",
-        // "./copy-file-range-test-1\0", //pass
-        // "./copy-file-range-test-2\0", // pass
+        // "./run-static.sh\0", // pass the test
+        "./run-dynamic.sh\0",
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
-        // "./busybox_testcode.sh\0",
-        // "./interrupts-test-1\0", // no records
+        // "./interrupts-test-1\0",        // no records
         // "./interrupts-test-2\0",
-        // "./libc-bench\0", // stdio_putcgetc error
+        //"./libc-bench\0",                // some test not pass
         // "./cyclictest_testcode.sh\0",
         // "./netperf_testcode.sh\0",
         // "./iperf_testcode.sh\0",
         // "./lmbench_testcode.sh\0",
         // "./iozone_testcode.sh\0",
         // "./unixbench_testcode.sh\0",
+        // "./lua_testcode.sh\0",
+
+        // "./busybox_testcode.sh\0",    // pass the test
+
+        // "./copy-file-range-test-1\0", // pass the test
+        // "./copy-file-range-test-2\0", // pass the test
     ];
     commands.into_iter().for_each(|app| {
         let args = [app.as_ptr(), core::ptr::null::<u8>()];

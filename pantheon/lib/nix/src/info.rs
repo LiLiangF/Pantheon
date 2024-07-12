@@ -69,6 +69,7 @@ bitflags! {
 }
 
 #[allow(unused)]
+#[derive(Debug, Copy, Clone)]
 pub struct RUsage {
     pub ru_utime: TimeVal, // user CPU time used
     pub ru_stime: TimeVal, // system CPU time used

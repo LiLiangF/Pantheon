@@ -7,7 +7,7 @@ use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
 #[cfg(not(feature = "no-page-cache"))]
 use kpath::AbsolutePath;
-use log::{info, trace};
+use log::{debug, info, trace};
 use lwext4_rust::{
     bindings::{O_CREAT, O_EXCL, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
     Ext4File, InodeTypes,
@@ -107,7 +107,7 @@ impl Inode for EXT4Inode {
         let file_size = file.file_size() as usize;
         let file_meta = FileMeta::new(file_size, flags, self.clone());
         let res = Arc::new(ExtFile::new(file_meta));
-        info!(
+        debug!(
             "file_path : {:?} file:size : {:?} ,file_type :{:?},file_mode:{:?}",
             file.get_path(),
             file.file_size(),
@@ -142,17 +142,12 @@ impl Inode for EXT4Inode {
             }
 
             while buf_offset < buf_end {
-                info!("buf_end :{:?},buf_offset{:?}", buf_end, buf_offset);
                 let page = page_cache.get_page(offset, None).expect("get page error");
                 let page_offset = offset % PAGE_SIZE;
                 let mut buf_offset_end = buf_offset + (PAGE_SIZE - page_offset);
                 if buf_offset_end > buf_end {
                     buf_offset_end = buf_end;
                 }
-                info!(
-                    "buf_offset {:?},buf_offset_end {:?},buf_end {:?}",
-                    buf_offset, buf_offset_end, buf_end
-                );
                 let read_size = page
                     .read(page_offset, &mut buf[buf_offset..buf_offset_end])
                     .await

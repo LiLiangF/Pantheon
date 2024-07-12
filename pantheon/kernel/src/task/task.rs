@@ -149,8 +149,8 @@ impl Task {
         self.pgid.load(Ordering::SeqCst)
     }
 
-    pub fn set_pgid(&self, pid: TaskId) {
-        self.pgid.store(pid.0, Ordering::SeqCst);
+    pub fn set_pgid(&self, pid: usize) {
+        self.pgid.store(pid, Ordering::SeqCst);
     }
 
     pub fn tgid(&self) -> usize {

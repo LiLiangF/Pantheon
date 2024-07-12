@@ -203,7 +203,7 @@ pub fn sys_sigreturn() -> Result {
     // 还原 signal handler 之前的 signal mask
     task.set_sig_mask(sigmask);
     trace!("[sys_sigreturn] blocked sigs: {:?}", task.sig_mask());
-    if (ucontext.uc_stack.ss_size != 0) {
+    if ucontext.uc_stack.ss_size != 0 {
         task.set_sig_stack(ucontext.uc_stack);
     }
     trap_cx.sepc = ucontext.uc_mcontext.sepc;

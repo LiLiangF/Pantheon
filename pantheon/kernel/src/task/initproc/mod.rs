@@ -6,7 +6,7 @@ use log::info;
 use nix::{CreateMode, OpenFlags};
 use vfs::File;
 
-use crate::fs::fat32::open;
+use crate::fs::ext4::open;
 
 global_asm!(include_str!("initproc.S"));
 

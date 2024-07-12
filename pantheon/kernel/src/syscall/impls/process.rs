@@ -4,12 +4,12 @@ use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
-use core::borrow::Borrow;
+use core::{borrow::Borrow, time::Duration};
 
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
-use ktime::get_time;
+use ktime::{get_time, get_time_duration};
 use log::{debug, info, trace, warn};
 use nix::{
     CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, RobustList,
@@ -19,13 +19,13 @@ use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
 use crate::{
-    fs::{fat32::open, fdtable::RLimit, pipe::make_pipe},
+    fs::{ext4::open, fdtable::RLimit, pipe::make_pipe},
     kmm::{copyout, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr_array, UserBufferWriter},
     task::{
         exit::terminate_all_tasks,
-        manager::TASK_MANAGER,
+        manager::{PROCESS_GROUP_MANAGER, TASK_MANAGER},
         processor::{current_user_token, take_current_task, take_current_trap_cx},
         schedule::spawn_utask,
     },
@@ -122,7 +122,6 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
 
     envs_vec.push("PATH=/".to_string());
     envs_vec.push("LD_LIBRARY_PATH=/".to_string());
-
     let new_path = inner.current_path.clone().cd(path);
     let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
     if app_inode.file_size() < 64 {
@@ -281,17 +280,68 @@ pub fn sys_set_tid_address(tidptr: usize) -> Result {
 }
 
 // setpgid 154
+// setpgid()函数将pid进程的进程组ID（PGID）设置为pgid.如果pid是0，
+// 则使用调用者的进程ID.如果pgid是0，
+// 则由pid指定的进程ID（PID）将用作进程组ID（PGID）.
+// 如果使用setpgid()函数将某进程组的一个进程指定到另一个进程组，
+// 则要求两个进程组是属于同一个会话.在这种情况下，进程和进程组的会话（ID）相同，
+// 进程可以加入到由pgid指定的进程组中.
 pub fn sys_setpgid(pid: usize, pgid: usize) -> Result {
     if (pgid as isize) < 0 {
         return Err(Errno::EINVAL);
     }
     info!("set pgid, pid {}, pgid {}", pid, pgid);
+    if pid == 0 {
+        let current_task = take_current_task();
+        let current_pgid = current_task.get_pgid();
+        let current_pid = current_task.get_taskid();
+        let new_pgid = match pgid {
+            0 => current_pid,
+            _ => pgid,
+        };
+        PROCESS_GROUP_MANAGER.set_pgid_by_pid(current_pid, new_pgid, current_pgid);
+        current_task.set_pgid(new_pgid);
+    } else {
+        let proc = TASK_MANAGER.get(pid);
+        if proc.is_none() {
+            return Err(Errno::ESRCH);
+        } else {
+            let proc = proc.unwrap();
+            let old_pgid = proc.get_pgid();
+            let new_pgid = match pgid {
+                0 => proc.get_taskid(),
+                _ => pgid,
+            };
+
+            let current_task = take_current_task();
+            let current_pid = current_task.get_taskid();
+            PROCESS_GROUP_MANAGER.set_pgid_by_pid(current_pid, new_pgid, old_pgid);
+            current_task.set_pgid(new_pgid);
+        }
+    }
     Ok(0)
 }
 
 // getpgid 155
-// todo add process_group
+//   getpgid()函数，获取指定pid进程的进程组号（PGID）.如果pid是0，
+// 表示获取当前进程的进程组号（PGID）.（getpgid()函数获取进程组号PGID，
+// 除了需要调用者作为参数，其他并不需要，所以一般是选用getpgrp()）
 pub fn sys_getpgid(pid: usize) -> Result {
+    if pid == 0 {
+        let pgid = take_current_task().get_pgid();
+        info!("[sys_getpgid] get pgid, pid {}, pgid {}", pid, pgid);
+        return Ok(pgid as isize);
+    } else {
+        let proc = TASK_MANAGER.get(pid);
+        if proc.is_none() {
+            return Err(Errno::ESRCH);
+        } else {
+            let proc = proc.unwrap();
+            let pgid = proc.get_pgid();
+            info!("[sys_getpgid] get pgid, pid {}, pgid {}", pid, pgid);
+            return Ok(pgid as isize);
+        }
+    }
     // if pid == 0 {
     //     let task = take_current_task();
     //     let pgid = task.get_leader_id();
@@ -307,7 +357,7 @@ pub fn sys_getpgid(pid: usize) -> Result {
     //         Err(Errno::ESRCH)
     //     }
     // }
-    Ok(0)
+    // Ok(0)
 }
 
 // getuid 174
@@ -547,7 +597,7 @@ pub fn sys_tkill(tid: usize, signal: i32) -> Result {
         return Ok(0);
     }
     trace!("tid : {} signal num : {}", tid, signal);
-    let sig = Signal::from(signal);
+    // let sig = Signal::from(signal);
     let task = TASK_MANAGER.get(tid).ok_or(Errno::ESRCH)?;
     let si_pid = task.tgid() as u32;
     task.thread_recv_siginfo(SigInfo {
@@ -566,18 +616,42 @@ pub fn sys_tkill(tid: usize, signal: i32) -> Result {
 
 // getrusgae 165
 pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
+    unimplemented!();
     if who != RUSAGE_SELF {
         return_errno!(Errno::EINVAL, "currently only supports RUSAGE_SELF");
     }
     let mut userbuf_writer = UserBufferWriter::new(usage, core::mem::size_of::<RUsage>())?;
-    let userbuf: &mut [u8] = userbuf_writer.buffer(0)?;
+    // let userbuf: &mut [u8] = userbuf_writer.buffer(0)?;
     // let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(
     //     token,
     //     usage,
     //     core::mem::size_of::<RUsage>(),
     // ));
     let mut rusage = RUsage::new();
-    // let task = take_current_task();
+    // todo change way
+    take_current_task().pcb_map(|proc| {
+        let mut utime = Duration::ZERO;
+        let mut stime = Duration::ZERO;
+        let mut start_time = Duration::ZERO;
+        for (_, thread) in proc.thread_group.tasks.iter() {
+            if let Some(thread) = thread.upgrade() {
+                utime += thread.timeinfo().utime;
+                stime += thread.timeinfo().stime;
+                if start_time.is_zero() {
+                    start_time = thread.timeinfo().start_time;
+                }
+            };
+        }
+        rusage.ru_stime = stime.into();
+        rusage.ru_utime = utime.into();
+    });
+    _ = userbuf_writer.copy_one_to_user(&rusage, 0);
+    trace!(
+        "[sys_getrusage]: ru_utime {:?}, ru_stime {:?}, current ts {:?}",
+        rusage.ru_utime,
+        rusage.ru_stime,
+        get_time_duration(),
+    );
     // let mut inner = task.inner_mut();
     // rusage.ru_stime = inner.stime;
     // rusage.ru_utime = inner.utime;

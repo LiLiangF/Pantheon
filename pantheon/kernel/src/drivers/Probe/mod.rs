@@ -63,7 +63,7 @@ impl Probe<'_> {
             if node.name.starts_with("virtio_mmio") {
                 let reg = node.reg()?.next()?;
                 let paddr = reg.starting_address as usize;
-                println!("name : {} , paddr : {:x} ", node.name, paddr);
+                // println!("name : {} , paddr : {:x} ", node.name, paddr);
                 let irq = node.property("interrupts")?.value;
                 let irq = u32::from_be_bytes(irq[0..4].try_into().ok()?);
 

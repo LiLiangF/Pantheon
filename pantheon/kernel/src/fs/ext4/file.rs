@@ -69,7 +69,7 @@ use vfs::{
 
 use super::{filesystem::EXT4_FS, EXT4Inode};
 use crate::{
-    fs::{fat32::inode::*, CreateMode, OpenFlags},
+    fs::{ext4::inode::*, CreateMode, OpenFlags},
     return_errno,
 };
 unsafe impl Send for ExtFile {}
@@ -517,7 +517,7 @@ impl File for ExtFile {
         let time_lock = self.file_meta().unwrap().inode.time_info();
         let modify_time = time_lock.modify_time;
         self.file_meta().unwrap().inode.set_time_info(time_info);
-        if (time_info.modify_time.sec == 0) {
+        if time_info.modify_time.sec == 0 {
             self.file_meta()
                 .unwrap()
                 .inode

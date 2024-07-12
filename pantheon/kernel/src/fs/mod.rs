@@ -1,5 +1,5 @@
 //! 内核 fs
-pub mod fat32;
+pub mod ext4;
 pub mod fdtable;
 pub mod mount;
 pub mod page;
@@ -12,7 +12,7 @@ use kpath::AbsolutePath;
 use log::info;
 use nix::{CreateMode, OpenFlags};
 
-use crate::fs::fat32::{list_apps, open};
+use crate::fs::ext4::{list_apps, open};
 
 pub fn init() {
     info!("Pantheon OS Fs Begin Init");

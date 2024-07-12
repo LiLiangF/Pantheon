@@ -76,12 +76,6 @@ impl FilePage {
                 end = PAGE_SIZE;
             }
             self.load_buffer_if_needed(offset, end).await?;
-            info!(
-                "buf len:{:?} offset{:?} end_off {:?}",
-                buf.len(),
-                offset,
-                end
-            );
             let data = &&self.data_frame.ppn.as_bytes_array()[offset..end];
             buf.copy_from_slice(data);
             Ok(end - offset)
@@ -129,11 +123,6 @@ impl FilePage {
                         "[Page::sync] sync block of the page, file offset {:#x}",
                         file_offset
                     );
-                    // // In case of truncate
-                    // if file_size <= file_offset {
-                    //     // info!("[Page::sync] file has been truncated, now len {:#x}, page's
-                    // file offset {:#x}", file_size, file_offset);     return
-                    // Ok(()); }
                     let data = &self.data_frame.ppn.as_bytes_array()
                         [page_offset..page_offset + BLOCK_SIZE]
                         .to_vec();
@@ -236,10 +225,10 @@ impl FilePage {
                     .read_from(file_offset, &mut src)
                     .await;
                 dst.copy_from_slice(src.as_slice());
-                info!(
-                    "outdated block, idx {}, start_page_off {:#x}",
-                    idx, start_off
-                );
+                // info!(
+                //     "outdated block, idx {}, start_page_off {:#x}",
+                //     idx, start_off
+                // );
                 file_info.data_states[idx] = DataState::Load;
             }
             if file_info.data_states[idx] != DataState::Dirty {

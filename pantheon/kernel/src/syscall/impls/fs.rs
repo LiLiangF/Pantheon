@@ -1,5 +1,9 @@
 //! 文件相关的系统调用
-use alloc::{string::ToString, sync::Arc, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    sync::Arc,
+    vec::Vec,
+};
 use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
@@ -367,7 +371,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             return_errno!(Errno::EINVAL, "fd is not readable, fd: {}", fd);
         }
         let file: Arc<dyn File> = file.clone();
-        info!("file_name {}", file.name());
+        println!("file_name {}", file.name());
         drop(fd_table);
         let token = current_user_token();
         // 对 /dev/zero 的处理，暂时先加在这里
@@ -378,31 +382,36 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             userbuffer.write(zero.as_slice());
             return Ok(userbuffer.buffers.len() as isize);
         }
-        // if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
-        //     let old_offset = file.offset();
-        //     file.seek(0);
-        //     let task = current_task().unwrap();
-        //     let lock = task.interupt_count.read();
-        //     let mut string_data = String::new();
-        //     for (k, v) in lock.iter() {
-        //         let s = format!("{}: {}\n", k, v);
-        //         string_data += s.as_str();
-        //     }
-        //     let data = string_data.as_bytes().to_vec();
-        //     file.write_from_kspace(&data);
-        //     file.seek(old_offset);
-        // }
+        if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
+            let old_offset = file.offset();
+            file.lseek(SeekFrom::SeekSet(0));
+            let task = take_current_task();
+            let lock = task.interrupt_count.lock();
+            let mut string_data = String::new();
+            for (k, v) in lock.iter() {
+                let s = format!("{}: {}\n", k, v);
+                string_data += s.as_str();
+            }
+            let data = string_data.as_bytes();
+            _ = file.write(data.len(), data).await;
+            file.lseek(SeekFrom::SeekSet(old_offset as i64));
+            info!(
+                "file offset {:x} file size :{:?}",
+                file.offset(),
+                file.file_size()
+            );
+        }
         let file_size = file.file_size();
         if file_size == 0 {
             warn!("[WARNING] sys_read: file_size is zero!");
         }
-        trace!("buf addr {:#x}", buf);
         check_mut_slice(buf as *mut u8, len);
-        let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
-        // let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8,
-        // len) };
-        let buffer: &mut [u8] = buf_writer.buffer(0)?;
-        let readsize = file.read(len, buffer).await as isize;
+        // let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
+        let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
+        // let buffer: &mut [u8] = buf_writer.buffer(0)?;
+
+        let readsize = file.read(buf.len(), buf).await as isize;
+        // println!("buf {:?}", buf);
         trace!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {
@@ -413,9 +422,11 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
 
 /// #define SYS_write 64
 pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
-    debug!(
+    trace!(
         "sys_write @ fd: {} buf_ptr: {:#x} count: {}",
-        fd as isize, buf, len
+        fd as isize,
+        buf,
+        len
     );
     let task = take_current_task();
     let fd_table = &task.fd_table.lock().table;
@@ -424,10 +435,13 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     if !file.writable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
     }
-    let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
-    let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
-    // let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = file.write(user_buf.len(), user_buf).await;
+    if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
+        return_errno!(Errno::EINVAL);
+    }
+    // let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
+    // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
+    let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
+    let len = file.write(buf.len(), buf).await;
     Ok(len as isize)
 }
 
@@ -456,7 +470,7 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
             );
         }
         let iovec_size = size_of::<Iovec>();
-        trace!("iovp addr {:#x}", iovp as usize);
+
         // let mut addr = iovp as *const _ as usize;
         let mut total_write_len = 0;
         for i in 0..iovcnt {
@@ -469,7 +483,6 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
             //     addr += iovec_size;
             //     continue;
             // }
-            // check_const_slice(iov.iov_base as *const u8, iov.iov_len);
             check_const_slice(iov_base as *const u8, iov_len);
             // let buf =
             //     unsafe { core::slice::from_raw_parts(iov.iov_base as *const u8,
@@ -480,7 +493,13 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
 
             // addr += iovec_size;
         }
-
+        trace!(
+            "[sys_writev] fd {:?}, iovp addr:{:#x},iovcnt:{:?},total_write_len{:?}",
+            fd,
+            iovp as usize,
+            iovcnt,
+            total_write_len
+        );
         Ok(total_write_len as isize)
     } else {
         return_errno!(Errno::EBADF, "fd {} did not exist", fd);
@@ -505,6 +524,9 @@ pub fn sys_unlinkat(fd: isize, path: *const u8, flags: u32) -> Result {
     // TODO
     _ = flags;
     let path = translated_str(path);
+    if path.ends_with("interrupts") {
+        return_errno!(Errno::EINVAL);
+    }
     let open_path = inner.get_work_path().cd(path);
 
     if fd == AT_FDCWD {
@@ -935,17 +957,17 @@ pub fn sys_lseek(fd: usize, off_t: isize, whence: usize) -> Result {
                     return_errno!(Errno::EINVAL, "offset is negtive");
                 }
                 let ret = file.lseek(SeekFrom::SeekSet(off_t as i64))?;
-                trace!("[sys_lseek] return off_t: {}", ret);
+                trace!("[sys_lseek] return seekset off_t: {}", ret);
                 Ok(ret as isize)
             }
             SeekFlags::SEEK_CUR => {
                 let ret = file.lseek(SeekFrom::SeekCurrent(off_t as i64))?;
-                trace!("[sys_lseek] return off_t: {}", ret);
+                trace!("[sys_lseek] return seekcurrent off_t: {}", ret);
                 Ok(ret as isize)
             }
             SeekFlags::SEEK_END => {
                 let ret = file.lseek(SeekFrom::SeekEnd(off_t as i64))?;
-                trace!("[sys_lseek] return off_t: {}", ret);
+                trace!("[sys_lseek] return seekend off_t: {}", ret);
                 Ok(ret as isize)
             }
             // flag wrong
@@ -1043,8 +1065,10 @@ pub async fn sys_copy_file_range(
     let file_in_size = file_in.file_size();
     let old_off_in = file_in.lseek(SeekFrom::SeekCurrent(0))?;
     let old_off_out = file_out.lseek(SeekFrom::SeekCurrent(0))?;
-
-    println!("file size {}", file_in_size);
+    println!(
+        "old off in {:?} , old off out {:?}",
+        old_off_in, old_off_out
+    );
     if len == 0 {
         return Ok(0);
     }
@@ -1070,23 +1094,13 @@ pub async fn sys_copy_file_range(
     } else {
         buf.as_slice()[0..read_len].as_ref()
     };
-    // let file_out_size = file_out.file_size();
     let write_len = if off_out as usize == 0 {
-        // TODO fill gap when no actual write
-        // if write_size > 0 && file_out_offset > file_out_size {
-        //     let vec = vec![0; file_out_offset - file_out_size];
-        //     file_out.write(file_out_size, &vec).await;
-        // }
         file_out.write(wbuf.len(), wbuf).await as usize
     } else {
         let off_out_val = unsafe { *(off_out as *const usize) };
         _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64));
         let write_size = file_out.write(wbuf.len(), wbuf).await;
         _ = file_out.lseek(SeekFrom::SeekSet(old_off_out as i64));
-        // if write_size > 0 && off_out_val > file_out_size {
-        //     let vec = vec![0; off_out_val - file_out_size];
-        //     file_out.write(file_out_size, &vec).await;
-        // }
         unsafe { *(off_out as *mut usize) = off_out_val + write_size as usize }
         write_size as usize
     };
@@ -1102,9 +1116,11 @@ pub async fn sys_copy_file_range(
 
 // ftruncate64 46
 pub fn sys_ftruncate64(fd: usize, length: usize) -> Result {
+    // println!("fd {:x}, length {:x}", fd, length);
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     if let Some(file) = &fd_table.table[fd] {
+        // file.lseek(SeekFrom::SeekSet((length as i64)));
         file.truncate(length);
         Ok(0)
     } else {

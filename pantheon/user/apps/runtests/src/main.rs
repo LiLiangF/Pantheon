@@ -18,26 +18,37 @@ fn main() -> i32 {
 
 pub fn run_tests() {
     let commands = [
-        "./time-test\0",
+        // time test
+        // "./time-test\0",
+        // lseek
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
-        // "./interrupts-test-1\0",      // no records
-        // "./interrupts-test-2\0",
-
+        // "./lua_testcode.sh\0",
+        // no records
+        "./interrupts-test-1\0",
+        "./interrupts-test-2\0",
         // "./cyclictest_testcode.sh\0",
-        // "./netperf_testcode.sh\0",
-        // "./iperf_testcode.sh\0",
+
         // "./lmbench_testcode.sh\0",
         // "./iozone_testcode.sh\0",
         // "./unixbench_testcode.sh\0",
-        // "./lua_testcode.sh\0",
-        //"./libc-bench\0",              // some test not pass
 
-        // "./run-static.sh\0",          // pass the test
-        // "./busybox_testcode.sh\0",    // pass the test
-        // "./run-dynamic.sh\0",         // pass the test
-        // "./copy-file-range-test-1\0", // pass the test
-        // "./copy-file-range-test-2\0", // pass the test
+        // not do
+        // "./netperf_testcode.sh\0",
+        // not do
+        // "./iperf_testcode.sh\0",
+        // some test not pass
+        // "./libc-bench\0",
+        // pass the test but dlopen error loading shared library
+        // "./run-dynamic.sh\0",
+        // pass the test
+        // "./run-static.sh\0",
+        // pass the test
+        // "./busybox_testcode.sh\0",
+        // pass the test
+        // "./copy-file-range-test-1\0",
+        // pass the test
+        // "./copy-file-range-test-2\0",
     ];
     commands.into_iter().for_each(|app| {
         let args = [app.as_ptr(), core::ptr::null::<u8>()];

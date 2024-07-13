@@ -29,10 +29,7 @@ use crate::{
         pipe::make_pipe,
         stdio::Stdin,
     },
-    kmm::{
-        check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_ref,
-        translated_str,
-    },
+    kmm::{check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_str},
     return_errno,
     syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -395,11 +392,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             let data = string_data.as_bytes();
             _ = file.write(data.len(), data).await;
             file.lseek(SeekFrom::SeekSet(old_offset as i64));
-            info!(
-                "file offset {:x} file size :{:?}",
-                file.offset(),
-                file.file_size()
-            );
         }
         let file_size = file.file_size();
         if file_size == 0 {
@@ -409,7 +401,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         // let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
         // let buffer: &mut [u8] = buf_writer.buffer(0)?;
-
         let readsize = file.read(buf.len(), buf).await as isize;
         // println!("buf {:?}", buf);
         trace!("[sys_read]: return readsize: {}", readsize);

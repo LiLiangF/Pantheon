@@ -7,9 +7,11 @@ use nix::{
     UContext, UserSigInfo, SIG_NUM,
 };
 use trap::ctx::TrapContext;
+use utils::errno::Result;
 
 use crate::{
-    kmm::copyout,
+    kmm::{check_mut_slice, copyout},
+    syscall::user_access::UserBufferWriter,
     task::{
         exit::terminate_all_tasks,
         processor::{current_user_token, take_current_task, take_current_trap_cx},
@@ -23,7 +25,7 @@ use crate::{
 
 // Pushing the signal processing context onto the stack.
 // [man7: 关于 signal context 的要求](https://man7.org/linux/man-pages/man7/signal.7.html)
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 #[repr(C)]
 pub struct SignalContext {
     pub context: TrapContext,
@@ -118,10 +120,10 @@ extern "C" {
     fn user_sigreturn();
 }
 
-pub fn check_signal() {
+pub fn check_signal() -> Result {
     let task = take_current_task();
     if task.pending_signals.lock().is_empty() {
-        return;
+        return Ok(0);
     }
     let total_len = task.pending_signals.lock().total_len();
     info!("total_len {:?}", total_len);
@@ -161,25 +163,30 @@ pub fn check_signal() {
                     .add_other(ksig_action.sig_action.sa_mask);
 
                 trace!("handle signal , siginfo: {:?}", siginfo);
-                // let memory_set = task.memory_set.lock();
-                // let token = memory_set.token();
-                // drop(memory_set);
-                // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
-                // todo
                 let trap_cx = task.trap_context_mut();
+                // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
+
                 let sigstack = task.sig_stack_mut().take();
                 let stack_top = trap_cx.sp();
-                // trap_cx.sub_sp(core::mem::size_of::<UContext>()); // sp -= sizeof(ucontext)
                 let ucontext_sz = Layout::new::<UContext>().pad_to_align().size();
+                // let sigcontext_sz = core::mem::size_of::<SignalContext>();
                 let ucontext_ptr = stack_top - ucontext_sz;
                 task.set_sig_ucontext_ptr(ucontext_ptr);
                 // trap_cx.sub_sp(core::mem::size_of::<UserSigInfo>()); // sp -= sizeof(siginfo)
-                // let siginfo_ptr = trap_cx.sp();
+                // let siginfo_ptr = ucontext_ptr - core::mem::size_of::<UserSigInfo>(); //
+                // unknown to add let sigcontext_ptr = siginfo_ptr -
+                // sigcontext_sz;
                 let mut ucontext = UContext::create(old_sigmask, sigstack);
                 ucontext.uc_mcontext.greps = trap_cx.x;
                 ucontext.uc_mcontext.sepc = trap_cx.sepc;
-                unsafe { ptr::write(ucontext_ptr as *mut UContext, ucontext) }
-                // sp -= sizeof(sigcontext)
+                trace!("[check signal] ucontext sepc {:#x}", trap_cx.sepc);
+                let mut user_writer =
+                    UserBufferWriter::new(ucontext_ptr as *mut UContext, ucontext_sz)?;
+                user_writer.copy_one_to_user(&ucontext, 0)?;
+                // let mut user_writer_sigcontext =
+                //     UserBufferWriter::new(sigcontext_ptr as *mut SignalContext,
+                // sigcontext_sz)?; user_writer_sigcontext.copy_one_to_user(&
+                // sig_context, 0)?; sp -= sizeof(sigcontext)
                 // trap_cx.sub_sp(core::mem::size_of::<SignalContext>());
                 // let sig_context_ptr = trap_cx.sp();
                 // can not use ptr::write
@@ -199,17 +206,8 @@ pub fn check_signal() {
             }
         }
     }
+    Ok(0)
 }
-
-// fn save_context(blocked_sigs: &mut SigMask) {
-//     // let signal_context =
-//     // UserContext::from_trap_context(take_current_task().trap_context());
-//     let task = take_current_task();
-//     let cx = take_current_trap_cx();
-//     let mut ucx = UContext::empty();
-//     ucx.uc_mcontext.set_greps(cx.x);
-//     // task.set_signal_context(ucx);
-// }
 
 pub fn handle_default(signo: i32) {
     let sig: Signal = signo.into();

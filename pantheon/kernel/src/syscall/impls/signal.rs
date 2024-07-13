@@ -191,8 +191,11 @@ pub fn sys_sigreturn() -> Result {
     // let ucontext_ptr = trap_cx.sp();
     // trap_cx.add_sp(core::mem::size_of::<UContext>());
     let ucontext_ptr = task.sig_ucontext_ptr();
+    // let siginfo_sz = core::mem::size_of::<UserSigInfo>();
+    // let sigcontext_sz = core::mem::size_of::<SignalContext>();
+    // let sigcontext_ptr: usize = ucontext_ptr - siginfo_sz - sigcontext_sz;
     let ucx_ptr = ucontext_ptr as *const UContext;
-    // let scx_ptr = sig_context_ptr as *mut SignalContext;
+    // let scx_ptr = sigcontext_ptr as *const SignalContext;
 
     let ucontext = unsafe { &(*ucx_ptr) };
     // let sig_context = unsafe { &(*scx_ptr) };
@@ -200,6 +203,11 @@ pub fn sys_sigreturn() -> Result {
     let sigmask = ucontext.sigmask.clone();
     // 还原 signal handler 之前的 trap context
     // *trap_cx = sig_context.context.clone();
+    trace!(
+        "[sys_sigreturn] sig return1, sepc {:#x} trap_cx.x {:?}",
+        trap_cx.sepc,
+        trap_cx.x
+    );
     // 还原 signal handler 之前的 signal mask
     task.set_sig_mask(sigmask);
     trace!("[sys_sigreturn] blocked sigs: {:?}", task.sig_mask());
@@ -208,7 +216,11 @@ pub fn sys_sigreturn() -> Result {
     }
     trap_cx.sepc = ucontext.uc_mcontext.sepc;
     trap_cx.x = ucontext.uc_mcontext.greps;
-    trace!("[sys_sigreturn] sig return, sepc {:#x}", trap_cx.sepc);
+    trace!(
+        "[sys_sigreturn] sig return2, sepc {:#x} trap_cx.x {:?}",
+        trap_cx.sepc,
+        trap_cx.x
+    );
     Ok(trap_cx.x[10] as isize)
 }
 

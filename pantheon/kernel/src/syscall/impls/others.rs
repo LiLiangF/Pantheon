@@ -12,7 +12,7 @@ use utils::{
 };
 
 use crate::{
-    kmm::{translated_bytes_buffer, translated_mut, translated_ref},
+    kmm::translated_bytes_buffer,
     return_errno,
     syscall::user_access,
     task::processor::{current_user_token, take_current_task},
@@ -76,7 +76,7 @@ pub fn sys_getitimer(which: i32, curr_value: *mut itimerval) -> Result {
         match itimer_type {
             IntervalTimerType::Real => {
                 let pcb = task.pcb();
-                let cv = translated_mut(task.token(), curr_value);
+                let cv = unsafe { &mut *curr_value };
                 *cv = if let Some(itimerval) = &pcb.interval_timer {
                     itimerval.timer_value
                 } else {
@@ -111,8 +111,8 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
     if let Ok(itimer_type) = IntervalTimerType::try_from(which) {
         let task = take_current_task();
         if ovp_usize != 0 {
-            let tcb = task.pcb();
-            if let Some(itimer) = &tcb.interval_timer {
+            let pcb = task.pcb();
+            if let Some(itimer) = &pcb.interval_timer {
                 let ov = unsafe { &mut *old_value };
                 *ov = itimer.timer_value;
             }

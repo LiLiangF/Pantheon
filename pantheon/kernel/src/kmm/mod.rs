@@ -64,30 +64,30 @@ pub fn translated_str(ptr: *const u8) -> String {
     string
 }
 
-/// todo delete
-/// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的不可变切片
-pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
-    let offset = ptr as usize % PAGE_SIZE;
-    assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
-    let page_table = PageTable::from_token(token);
-    page_table
-        .translate_va(VirtAddr::from(ptr as usize))
-        .unwrap()
-        .as_ref()
-}
+// /// todo delete
+// /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的不可变切片
+// pub fn translated_ref<T>(token: usize, ptr: *const T) -> &'static T {
+//     let offset = ptr as usize % PAGE_SIZE;
+//     assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
+//     let page_table = PageTable::from_token(token);
+//     page_table
+//         .translate_va(VirtAddr::from(ptr as usize))
+//         .unwrap()
+//         .as_ref()
+// }
 
-/// todo delete
-/// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的切片
-pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
-    let offset: usize = ptr as usize % PAGE_SIZE;
-    assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
-    let page_table = PageTable::from_token(token);
-    let va = ptr as usize;
-    page_table
-        .translate_va(VirtAddr::from(va))
-        .unwrap()
-        .as_mut()
-}
+// /// todo delete
+// /// 根据 多级页表token (satp) 和 虚拟地址 获取大小为 T 的空间的切片
+// pub fn translated_mut<T>(token: usize, ptr: *mut T) -> &'static mut T {
+//     let offset: usize = ptr as usize % PAGE_SIZE;
+//     assert!(PAGE_SIZE - offset >= size_of::<T>(), "cross-page access");
+//     let page_table = PageTable::from_token(token);
+//     let va = ptr as usize;
+//     page_table
+//         .translate_va(VirtAddr::from(va))
+//         .unwrap()
+//         .as_mut()
+// }
 
 /// 以向量的形式返回一组可以在内存空间中直接访问的字节数组切片
 ///

@@ -404,8 +404,8 @@ pub struct UContext {
     pub uc_link: usize,
     pub uc_stack: SignalStack,
     pub sigmask: SigMask,
-    pub uc_mcontext: MContext,
     pub __unused: [u8; 1024 / 8 - core::mem::size_of::<SigMask>()],
+    pub uc_mcontext: MContext,
 }
 impl UContext {
     pub fn empty() -> Self {

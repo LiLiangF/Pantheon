@@ -1,4 +1,5 @@
 pub mod Block;
+pub mod Random;
 pub mod device_number;
 pub mod init;
 pub mod manager;

@@ -23,7 +23,7 @@ pub fn run_tests() {
         // lseek
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
-        "./cyclictest_testcode.sh\0",
+        // "./cyclictest_testcode.sh\0",
         // "./lmbench_testcode.sh\0",
         // "./iozone_testcode.sh\0",
         // "./unixbench_testcode.sh\0",

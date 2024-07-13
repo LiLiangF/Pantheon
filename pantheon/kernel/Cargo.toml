@@ -66,6 +66,7 @@ smoltcp = { version = "0.11.0", default-features = false, features = [
     "socket-dhcpv4",
     "async",
 ] }
+rand_core = "0.6.4"
 
 managed = { version = "0.8.0",default-features = false, features=["map"] }
 

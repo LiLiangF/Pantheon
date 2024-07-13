@@ -199,7 +199,7 @@ pub fn sys_sigreturn() -> Result {
 
     let ucontext = unsafe { &(*ucx_ptr) };
     // let sig_context = unsafe { &(*scx_ptr) };
-
+    println!("[sigreturn] ucontext {:?}", ucontext);
     let sigmask = ucontext.sigmask.clone();
     // 还原 signal handler 之前的 trap context
     // *trap_cx = sig_context.context.clone();

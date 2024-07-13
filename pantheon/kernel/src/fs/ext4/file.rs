@@ -69,7 +69,7 @@ use vfs::{
 
 use super::{filesystem::EXT4_FS, EXT4Inode};
 use crate::{
-    fs::{ext4::inode::*, CreateMode, OpenFlags},
+    fs::{ext4::inode::*, urandom::UrandomFile, CreateMode, OpenFlags},
     return_errno,
 };
 unsafe impl Send for ExtFile {}
@@ -206,7 +206,11 @@ pub fn open(
     flags: OpenFlags,
     _mode: CreateMode,
 ) -> Result<Arc<dyn File>, Errno> {
+    if path.name() == String::from("urandom") {
+        return Ok(Arc::new(UrandomFile {}));
+    }
     let mut pathv = path.as_vec_str();
+
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
     }

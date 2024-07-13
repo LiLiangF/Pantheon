@@ -486,6 +486,7 @@ dependencies = [
  "lwext4_rust",
  "managed",
  "nix",
+ "rand_core",
  "riscv 0.11.1",
  "sbi-rt",
  "smoltcp",
@@ -564,6 +565,12 @@ checksum = "0fa76aaf39101c457836aec0ce2316dbdc3ab723cdda1c6bd4e6ad4208acaca7"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "rand_core"
+version = "0.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
 
 [[package]]
 name = "riscv"

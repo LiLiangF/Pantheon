@@ -16,7 +16,7 @@ use impls::{
     sys_sched_setaffinity, sys_sched_setscheduler, sys_sendfile, sys_set_robust_list,
     sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget,
     sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigtimedwait, sys_socketpair, sys_statfs,
-    sys_sysinfo, sys_syslog, sys_tkill, sys_utimensat, sys_writev,
+    sys_sync, sys_sysinfo, sys_syslog, sys_tkill, sys_utimensat, sys_writev,
 };
 use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -103,7 +103,7 @@ gen_syscallid! {
      SYS_READLINKAT = 78,
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
-    //  SYS_SYNC = 81,
+     SYS_SYNC = 81,
      SYS_UTIMENSAT = 88,
      SYS_EXIT = 93,
      SYS_EXIT_GROUP = 94,
@@ -416,6 +416,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_GETEGID => Ok(0),
         SyscallId::SYS_SET_ROBUST_LIST => sys_set_robust_list(args[0], args[1]),
         SyscallId::SYS_STATFS => sys_statfs(args[0] as *const u8, args[1] as *const u8),
+        SyscallId::SYS_SYNC => sys_sync(),
     };
 
     match ret {

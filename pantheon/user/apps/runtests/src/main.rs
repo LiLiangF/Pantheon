@@ -23,24 +23,26 @@ pub fn run_tests() {
         // lseek
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
-        // "./lua_testcode.sh\0",
-        // no records
-        "./interrupts-test-1\0",
-        "./interrupts-test-2\0",
-        // "./cyclictest_testcode.sh\0",
 
+        // "./cyclictest_testcode.sh\0",
         // "./lmbench_testcode.sh\0",
         // "./iozone_testcode.sh\0",
         // "./unixbench_testcode.sh\0",
 
+        // some test not pass
+        // "./libc-bench\0",
+
+        // pass the test but dlopen error loading shared library
+        // "./run-dynamic.sh\0",
         // not do
         // "./netperf_testcode.sh\0",
         // not do
         // "./iperf_testcode.sh\0",
-        // some test not pass
-        // "./libc-bench\0",
-        // pass the test but dlopen error loading shared library
-        // "./run-dynamic.sh\0",
+        // pass the test
+        // "./interrupts-test-1\0",
+        // "./interrupts-test-2\0",
+        // pass the test
+        // "./lua_testcode.sh\0",
         // pass the test
         // "./run-static.sh\0",
         // pass the test

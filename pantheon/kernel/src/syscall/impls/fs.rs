@@ -7,6 +7,7 @@ use alloc::{
 use core::{cmp::min, mem::size_of, ops::Add};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
+use fat32::sync_all;
 use kmem::address::VirtAddr;
 use ktime::{get_time, time_trace};
 use log::{debug, info, trace, warn};
@@ -226,7 +227,7 @@ pub fn sys_chdir(path: *const u8) -> Result {
 /// int ret = syscall(SYS_openat, fd, filename, flags, mode);
 /// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
-    info!(
+    trace!(
         "[sys_openat] dirfd {}, flags {:?}, filename {}",
         fd,
         flags,
@@ -242,15 +243,14 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
     let mode = CreateMode::from_bits(mode).unwrap_or(CreateMode::empty());
     let flags = OpenFlags::from_bits(flags).unwrap_or(OpenFlags::empty());
     let task = take_current_task();
+    // println!("flags {:?}", flags);
     let inner = task.pcb();
     let mut fd_table = task.fd_table.lock();
-
     let fd_limit = fd_table.rlimit.rlim_cur;
     if fd == AT_FDCWD {
         // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), flags, mode)?;
-
         let fd = fd_table.alloc_fd().unwrap() as usize;
         if fd >= fd_limit {
             return_errno!(Errno::EMFILE);
@@ -755,7 +755,6 @@ pub fn sys_newfstatat(
             let open_path = inner.get_work_path().cd(path);
             let inode = open(open_path, OpenFlags::O_RDONLY, CreateMode::empty())?;
             inode.fstat(&mut kstat);
-            println!("4444444444");
             userbuf.write(kstat.as_bytes());
             Ok(0)
         } else {
@@ -1210,5 +1209,11 @@ pub fn sys_statfs(path: *const u8, buf: *const u8) -> Result {
     let token = current_user_token();
     let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(token, buf, size_of::<Statfs>()));
     userbuf.write(Statfs::new().as_bytes());
+    Ok(0)
+}
+
+// sync 81
+pub fn sys_sync() -> Result {
+    // sync_all();
     Ok(0)
 }

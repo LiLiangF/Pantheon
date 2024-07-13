@@ -297,7 +297,7 @@ pub fn open(
             true => {
                 let name =
                     AbsolutePath::from_string(file.lock().get_path().into_string().unwrap()).name();
-                println!("OPEN FILE:{}", name);
+                // println!("OPEN FILE:{}", name);
                 file.lock().file_open(path.to_string().as_str(), O_RDONLY);
                 // println!("file size : {:?}", file.lock().file_size());
                 file.lock().file_close();

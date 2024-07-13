@@ -101,7 +101,7 @@ impl Inode for EXT4Inode {
         let mut file = x.lock();
         if flags.contains(OpenFlags::O_TRUNC) {
             // 张锦轩可能需要改:截断到0？，原来实现是clear清空
-            file.file_truncate(0);
+            // file.file_truncate(0);
         }
         let _ = file.file_open(self.path().to_string().as_str(), O_RDONLY);
         let file_size = file.file_size() as usize;

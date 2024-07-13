@@ -208,7 +208,8 @@ pub fn sys_sigreturn() -> Result {
     }
     trap_cx.sepc = ucontext.uc_mcontext.sepc;
     trap_cx.x = ucontext.uc_mcontext.greps;
-    Ok(0)
+    trace!("[sys_sigreturn] sig return, sepc {:#x}", trap_cx.sepc);
+    Ok(trap_cx.x[10] as isize)
 }
 
 // sys_sigtimedwait 137

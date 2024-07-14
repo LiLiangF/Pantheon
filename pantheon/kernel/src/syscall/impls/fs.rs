@@ -1153,24 +1153,25 @@ pub fn sys_readlinkat(dirfd: isize, pathname: *const u8, buf: usize, bufsiz: usi
             "[sys_readlinkat]: dirfd {}, pathname {} buf {:#x} buf size {}, this should be modified",
             dirfd, pathname as usize, buf as usize, bufsiz
         );
-        let token = current_user_token();
+
+        // let mut userbuf =
+        //     UserBuffer::wrap(translated_bytes_buffer(token, buf as *const u8,
+        // bufsiz)); let procinfo = "/lmbench_all\0";
+        // userbuf.write(procinfo.as_bytes());
+        // let ret = procinfo.len() - 1;
+
         let path = translated_str(pathname);
         if path.as_str() != "/proc/self/exe" {
             panic!("sys_readlinkat: pathname not support");
         }
-        // todo can not pass copy_from_slice
-        // let mut user_write_buf = UserBufferWriter::new(buf as *mut u8, bufsiz)?;
-        // let userbuf: &mut [u8] = user_write_buf.buffer(0)?;
-        // let procinfo = "/lmbench_all\0".as_bytes();
-        // let len = procinfo.len();
-        // userbuf[0..len].copy_from_slice(procinfo);
+        check_mut_slice(buf as *mut u8, bufsiz);
 
-        let mut userbuf =
-            UserBuffer::wrap(translated_bytes_buffer(token, buf as *const u8, bufsiz));
-        let procinfo = "/lmbench_all\0";
-        userbuf.write(procinfo.as_bytes());
-        let ret = procinfo.len() - 1;
-        return Ok(ret as isize);
+        let procinfo = "/lmbench_all".to_string();
+        unsafe {
+            (buf as *mut u8).copy_from(procinfo.as_ptr(), procinfo.len());
+            *((buf + procinfo.len()) as *mut u8) = 0;
+        }
+        return Ok(0);
     } else {
         panic!("sys_readlinkat: fd not support");
     }

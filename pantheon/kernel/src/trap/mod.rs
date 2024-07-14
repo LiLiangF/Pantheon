@@ -5,10 +5,16 @@ use core::arch::global_asm;
 
 use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_enable};
 use log::{debug, error, info};
-use riscv::register::{mtvec::TrapMode, stvec};
+use riscv::register::{mtvec::TrapMode, sstatus, stvec};
 use trap::ctx::TrapContext;
 
-use crate::{ipc::signal::check_signal, task::task::Task};
+use crate::{
+    ipc::signal::check_signal,
+    task::{
+        processor::{current_user_token, take_current_trap_cx},
+        task::Task,
+    },
+};
 
 global_asm!(include_str!("./trap.S"));
 
@@ -46,8 +52,14 @@ pub fn trap_return(task: &Arc<Task>) {
     debug!("trap return, sp {:#x}", cx.x[2]);
     debug!("trap return, fp {:#x}", cx.kernel_fp);
     task.timeinfo_mut().record_kernel_to_user();
+    take_current_trap_cx().freg.restore();
+    unsafe { sstatus::set_fs(sstatus::FS::Clean) };
     unsafe {
-        user_trapret(cx);
+        user_trapret(take_current_trap_cx());
     }
+    take_current_trap_cx()
+        .freg
+        .mark_save_if_needed(take_current_trap_cx().sstatus);
+
     task.timeinfo_mut().record_user_to_kernel();
 }

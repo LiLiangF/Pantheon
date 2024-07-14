@@ -20,7 +20,7 @@ use utils::errno::{Errno, Result};
 
 use crate::{
     fs::{ext4::open, fdtable::RLimit, pipe::make_pipe},
-    kmm::{copyout, translated_str},
+    kmm::{check_mut_slice, copyout, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr_array, UserBufferWriter},
     task::{
@@ -47,17 +47,20 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
         trap_cx.set_sp(stack);
     }
     if flags.contains(CloneFlags::PARENT_SETTID) {
+        new_task.set_tid_address(ctid);
+        check_mut_slice(ptid as *mut u8, core::mem::size_of::<usize>());
         unsafe {
             *(ptid as *mut usize) = new_taskid;
         }
     }
     if flags.contains(CloneFlags::CHILD_SETTID) {
+        check_mut_slice(ctid as *mut u8, core::mem::size_of::<usize>());
         unsafe {
             *(ctid as *mut usize) = new_taskid;
         }
     }
     if flags.contains(CloneFlags::CHILD_CLEARTID) {
-        new_task.set_tid_address(ctid);
+        new_task.set_clear_tid_address(ctid);
     }
     if flags.contains(CloneFlags::SETTLS) {
         trap_cx.set_tp(tls);
@@ -601,7 +604,6 @@ pub fn sys_tkill(tid: usize, signal: i32) -> Result {
 
 // getrusgae 165
 pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
-    unimplemented!();
     if who != RUSAGE_SELF {
         return_errno!(Errno::EINVAL, "currently only supports RUSAGE_SELF");
     }
@@ -637,9 +639,5 @@ pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
         rusage.ru_stime,
         get_time_duration(),
     );
-    // let mut inner = task.inner_mut();
-    // rusage.ru_stime = inner.stime;
-    // rusage.ru_utime = inner.utime;
-    // userbuf.write(rusage.as_bytes());
     Ok(0)
 }

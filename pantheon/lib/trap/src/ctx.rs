@@ -29,8 +29,10 @@
 // 用于函数调用，传递参数和返回值 X18 ~ X27	           s2 ~ s11
 // 用于函数调用 ，被调用函数需要保存的数据
 
+use core::arch::asm;
+
 use hart::hartid;
-use riscv::register::sstatus::{self, Sstatus, SPP};
+use riscv::register::sstatus::{self, Sstatus, FS, SPP};
 
 #[derive(Clone, Copy, Debug)]
 #[repr(C)]
@@ -39,7 +41,7 @@ pub struct TrapContext {
     pub x: [usize; 32], // 0-31
 
     /// 提供状态信息
-    sstatus: Sstatus, // 32
+    pub sstatus: Sstatus, // 32
 
     /// 记录 trap 发生前执行的最后一条指令的地址
     pub sepc: usize, // 33
@@ -53,9 +55,11 @@ pub struct TrapContext {
     ///
     pub kernel_fp: usize, // 48
 
-    pub executor_id: usize, /* 49 */
+    pub executor_id: usize, // 49
 
-                            /* pub freg: [usize; 32], // Floating point registers */
+    // pub freg: [usize; 32],
+    // Floating point registers
+    pub freg: UserFloatContext,
 }
 
 // #[derive(Clone, Copy, Debug)]
@@ -95,6 +99,7 @@ impl TrapContext {
             kernel_s: [0; 12],
             kernel_fp: 0,
             executor_id: hartid!(),
+            freg: UserFloatContext::new(),
             // freg: [0; 32],
         };
         cx.set_sp(sp);
@@ -115,6 +120,8 @@ impl TrapContext {
         self.set_a0(argc);
         self.set_a1(argv);
         self.set_a2(envp);
+        self.sstatus = sstatus::read();
+        self.freg = UserFloatContext::new();
         // self.set_a3(auxv);
     }
 
@@ -219,4 +226,130 @@ gen_register_getter_setter! {
     t4, 29
     t5, 30
     t6, 31
+}
+
+#[derive(Clone, Copy, Debug)]
+#[repr(C)]
+pub struct UserFloatContext {
+    pub user_fx: [f64; 32], // 50 - 81
+    pub fcsr: u32,          // 32bit
+    pub need_save: u8,
+    pub need_restore: u8,
+    pub signal_dirty: u8,
+}
+
+impl UserFloatContext {
+    pub fn new() -> Self {
+        unsafe { core::mem::zeroed() }
+    }
+
+    pub fn mark_save_if_needed(&mut self, sstatus: Sstatus) {
+        self.need_save |= (sstatus.fs() == FS::Dirty) as u8;
+        self.signal_dirty |= (sstatus.fs() == FS::Dirty) as u8;
+    }
+
+    pub fn yield_task(&mut self) {
+        self.save();
+        self.need_restore = 1;
+    }
+
+    pub fn encounter_signal(&mut self) {
+        self.save();
+    }
+
+    /// Save reg -> mem
+    pub fn save(&mut self) {
+        if self.need_save == 0 {
+            return;
+        }
+        self.need_save = 0;
+        unsafe {
+            let mut _t: usize = 1; // alloc a register but not zero.
+            asm!("
+            fsd  f0,  0*8({0})
+            fsd  f1,  1*8({0})
+            fsd  f2,  2*8({0})
+            fsd  f3,  3*8({0})
+            fsd  f4,  4*8({0})
+            fsd  f5,  5*8({0})
+            fsd  f6,  6*8({0})
+            fsd  f7,  7*8({0})
+            fsd  f8,  8*8({0})
+            fsd  f9,  9*8({0})
+            fsd f10, 10*8({0})
+            fsd f11, 11*8({0})
+            fsd f12, 12*8({0})
+            fsd f13, 13*8({0})
+            fsd f14, 14*8({0})
+            fsd f15, 15*8({0})
+            fsd f16, 16*8({0})
+            fsd f17, 17*8({0})
+            fsd f18, 18*8({0})
+            fsd f19, 19*8({0})
+            fsd f20, 20*8({0})
+            fsd f21, 21*8({0})
+            fsd f22, 22*8({0})
+            fsd f23, 23*8({0})
+            fsd f24, 24*8({0})
+            fsd f25, 25*8({0})
+            fsd f26, 26*8({0})
+            fsd f27, 27*8({0})
+            fsd f28, 28*8({0})
+            fsd f29, 29*8({0})
+            fsd f30, 30*8({0})
+            fsd f31, 31*8({0})
+            csrr {1}, fcsr
+            sw  {1}, 32*8({0})
+        ", in(reg) self,
+                inout(reg) _t
+            );
+        };
+    }
+
+    /// Restore mem -> reg
+    pub fn restore(&mut self) {
+        if self.need_restore == 0 {
+            return;
+        }
+        self.need_restore = 0;
+        unsafe {
+            asm!("
+            fld  f0,  0*8({0})
+            fld  f1,  1*8({0})
+            fld  f2,  2*8({0})
+            fld  f3,  3*8({0})
+            fld  f4,  4*8({0})
+            fld  f5,  5*8({0})
+            fld  f6,  6*8({0})
+            fld  f7,  7*8({0})
+            fld  f8,  8*8({0})
+            fld  f9,  9*8({0})
+            fld f10, 10*8({0})
+            fld f11, 11*8({0})
+            fld f12, 12*8({0})
+            fld f13, 13*8({0})
+            fld f14, 14*8({0})
+            fld f15, 15*8({0})
+            fld f16, 16*8({0})
+            fld f17, 17*8({0})
+            fld f18, 18*8({0})
+            fld f19, 19*8({0})
+            fld f20, 20*8({0})
+            fld f21, 21*8({0})
+            fld f22, 22*8({0})
+            fld f23, 23*8({0})
+            fld f24, 24*8({0})
+            fld f25, 25*8({0})
+            fld f26, 26*8({0})
+            fld f27, 27*8({0})
+            fld f28, 28*8({0})
+            fld f29, 29*8({0})
+            fld f30, 30*8({0})
+            fld f31, 31*8({0})
+            lw  {0}, 32*8({0})
+            csrw fcsr, {0}
+        ", in(reg) self
+            );
+        }
+    }
 }

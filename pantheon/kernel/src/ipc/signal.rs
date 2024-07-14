@@ -164,8 +164,9 @@ pub fn check_signal() -> Result {
 
                 trace!("handle signal , siginfo: {:?}", siginfo);
                 let trap_cx = task.trap_context_mut();
-                // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
 
+                // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
+                trap_cx.freg.encounter_signal();
                 let sigstack = task.sig_stack_mut().take();
                 let stack_top = trap_cx.sp();
                 let ucontext_sz = Layout::new::<UContext>().pad_to_align().size();

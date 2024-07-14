@@ -76,21 +76,26 @@ impl Processor {
         //     }
         // }
         self.push_task(Arc::clone(task));
+        task.timeinfo_mut().record_task_push_in();
         // core::mem::swap(self.env_mut(), env);
 
         task.memory_set.lock().change_pagetable();
-        // info!("[push_utask] push user task");
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
         if is_interrupt_enable() {
             interrupt_disable();
         }
+        take_current_trap_cx().freg.yield_task();
         // EnvContext::env_change(env, &self.env);
         // refresh_tlb();
         // core::mem::swap(self.env_mut(), env);
+        self.task
+            .as_ref()
+            .unwrap()
+            .timeinfo_mut()
+            .record_task_pop_out();
         self.pop_task();
-        // info!("[pop_utask] pop user task");
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {

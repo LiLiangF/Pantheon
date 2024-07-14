@@ -272,6 +272,10 @@ impl Task {
         unsafe { (*self.threadinfo.get()).clear_child_tid = Some(tidptr) };
     }
 
+    pub fn set_clear_tid_address(&self, tidptr: usize) {
+        unsafe { (*self.threadinfo.get()).clear_child_tid = Some(tidptr) };
+    }
+
     pub fn waker(&self, waker: Waker) {
         unsafe { (*self.threadinfo.get()).waker = Some(waker) };
     }
@@ -349,7 +353,9 @@ impl Debug for Task {
 }
 
 impl Drop for Task {
-    fn drop(&mut self) {}
+    fn drop(&mut self) {
+        info!("Task {} died!", self.get_taskid());
+    }
 }
 
 impl ProcessInfo {

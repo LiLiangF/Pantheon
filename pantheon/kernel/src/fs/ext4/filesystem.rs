@@ -1,4 +1,4 @@
-use alloc::sync::Arc;
+use alloc::{string::String, sync::Arc};
 use core::borrow::BorrowMut;
 
 use kpath::AbsolutePath;
@@ -41,9 +41,11 @@ impl EXT4FileSystem {
         let mut root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
         let file = root_file.lock();
         let dir = file.lwext4_dir_entries();
-        // for name in dir.unwrap().0 {
-        //     println!("file_name : {:?} ", name.as_ascii());
-        // }
+        for mut name in dir.unwrap().0 {
+            name.pop();
+            let name = String::from_utf8(name).unwrap();
+            println!("-- {:?} ", name);
+        }
         let mut root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
         let root_inode = EXT4Inode::new(
             None,

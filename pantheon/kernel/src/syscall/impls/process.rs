@@ -36,11 +36,6 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
     info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
-    // let new_ctid = if flags.contains(CloneFlags::CHILD_CLEARTID) {
-    //     Some(ctid)
-    // } else {
-    //     None
-    // };
     let new_task = match flags.contains(CloneFlags::THREAD) {
         true => current_task.thread_fork(flags),
         false => current_task.process_fork(flags),
@@ -97,6 +92,9 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path, argv, envp
     );
+    let task = take_current_task();
+    task.check_lazy(argv.into());
+    task.check_lazy(envp.into());
     let path = path as *const u8;
     let argv = argv as *const *const u8;
     let envp = envp as *const *const u8;
@@ -110,15 +108,16 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         //     wake_other_harts_hsm();
         // }
         path = "busybox".to_string();
+        // args_vec.push("busybox".to_string());
         args_vec.push("sh".to_string());
-    } else if path.ends_with("ls") {
+    } else if path.ends_with("ls") || path.ends_with("sleep") {
         path = "/busybox".to_string();
         args_vec.push("busybox".to_string());
     }
     let task = take_current_task();
     let inner = task.pcb();
-    check_and_clone_cstr_array(&mut args_vec, argv)?;
-    check_and_clone_cstr_array(&mut envs_vec, envp)?;
+    _ = check_and_clone_cstr_array(&mut args_vec, argv)?;
+    _ = check_and_clone_cstr_array(&mut envs_vec, envp)?;
 
     envs_vec.push("PATH=/".to_string());
     envs_vec.push("LD_LIBRARY_PATH=/".to_string());
@@ -155,76 +154,6 @@ impl WaitFuture {
         }
     }
 }
-
-// // #define SYS_wait4 260
-// pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) ->
-// Result {     info!("[sys_wait] begin");
-//     let process = take_current_task();
-//     loop {
-//         if let Some((found_pid, exit_code)) = process.pcb_map(|proc| {
-//             // find a child process
-//             if !proc
-//                 .children
-//                 .iter()
-//                 .any(|p| pid as isize == -1 || pid as usize ==
-// p.get_taskid())             {
-//                 if pid == 1 && proc.children.is_empty() {
-//                     info!("[kernel] kernel will shutdown...");
-//                     shutdown();
-//                 }
-//                 info!(
-//                     "proc[{}] no such pid {} exit code addr {:#x}",
-//                     take_current_task().get_taskid(),
-//                     pid,
-//                     exit_status_addr
-//                 );
-//                 // return_errno!(Errno::ECHILD, "pid {} does not exist",
-// pid);                 return_errno!(Errno::ECHILD);
-//             }
-//             let idx = proc.check_child(pid);
-//             if let Some(idx) = idx {
-//                 let child = proc.children.remove(idx);
-
-//                 // After being removed, the child process may still not be
-// destructed                 // because the child process's threads may still
-// alive and own its reference                 // TODO: not sure whether we
-// should exit all of its threads in advance                 // // confirm that
-// child will be deallocated after removing from children list
-// let found_pid = child.get_taskid();                 // get child's exit code
-//                 let exit_code = child.exitcode();
-//                 info!(
-//                     "[sys_waitpid]: found pid {} exit code {:?}",
-//                     found_pid, exit_code
-//                 );
-//                 Ok(Some((found_pid as isize, exit_code as i32)))
-//             } else {
-//                 // the child still alive
-//                 Ok(None)
-//             }
-//         })? {
-//             if exit_status_addr != 0 {
-//                 let task = take_current_task();
-//                 task.check_lazy(exit_status_addr.into());
-//                 info!(
-//                     "[sys_waitpid]: write pid to exit_status_ptr {:#x}
-// before",                     exit_status_addr
-//                 );
-//                 let exit_status_ptr = exit_status_addr as *mut i32;
-//                 unsafe {
-//                     exit_status_ptr.write_volatile((exit_code & 0xff) << 8);
-//                     info!(
-//                         "[sys_waitpid]: write pid to exit_code_ptr after,
-// exit code {:#x}",                         (*exit_status_ptr & 0xff00) >> 8
-//                     );
-//                 };
-//             }
-//             return Ok(found_pid);
-//         } else {
-//             info!("[sys_wait] yield_now");
-//             yield_now().await;
-//         };
-//     }
-// }
 
 // #define SYS_wait4 260
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Result {
@@ -366,9 +295,9 @@ pub fn sys_setpgid(pid: usize, pgid: usize) -> Result {
     if (pgid as isize) < 0 {
         return Err(Errno::EINVAL);
     }
+    let current_task = take_current_task();
     info!("set pgid, pid {}, pgid {}", pid, pgid);
     if pid == 0 {
-        let current_task = take_current_task();
         let current_pgid = current_task.get_pgid();
         let current_pid = current_task.get_taskid();
         let new_pgid = match pgid {
@@ -385,11 +314,9 @@ pub fn sys_setpgid(pid: usize, pgid: usize) -> Result {
             let proc = proc.unwrap();
             let old_pgid = proc.get_pgid();
             let new_pgid = match pgid {
-                0 => proc.get_taskid(),
+                0 => old_pgid,
                 _ => pgid,
             };
-
-            let current_task = take_current_task();
             let current_pid = current_task.get_taskid();
             PROCESS_GROUP_MANAGER.set_pgid_by_pid(current_pid, new_pgid, old_pgid);
             current_task.set_pgid(new_pgid);
@@ -418,22 +345,7 @@ pub fn sys_getpgid(pid: usize) -> Result {
             return Ok(pgid as isize);
         }
     }
-    // if pid == 0 {
-    //     let task = take_current_task();
-    //     let pgid = task.get_leader_id();
-    //     info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
-    //     Ok(pgid as isize)
-    // } else {
-    //     let task = TASK_MANAGER.get(pid);
-    //     if !task.is_none() {
-    //         let pgid = task.unwrap().get_leader_id();
-    //         info!("[sys_getpgid] pid :{}, pgid :{}", pid, pgid);
-    //         Ok(pgid as isize)
-    //     } else {
-    //         Err(Errno::ESRCH)
-    //     }
-    // }
-    // Ok(0)
+    Ok(0)
 }
 
 // getuid 174

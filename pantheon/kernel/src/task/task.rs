@@ -38,7 +38,7 @@ use crate::{
     syscall::futex::FutexQueue,
     task::{
         exit::terminate_all_tasks_except_process,
-        manager::{TaskManager, TASK_MANAGER},
+        manager::{TaskManager, PROCESS_GROUP_MANAGER, TASK_MANAGER},
         schedule::spawn_utask,
         time::TimeInfo,
     },
@@ -264,6 +264,10 @@ impl Task {
         unsafe { &(*self.sig_struct.get()).sigstack }
     }
 
+    pub fn clear_child_tid(&self) -> Option<usize> {
+        unsafe { (*self.threadinfo.get()).clear_child_tid }
+    }
+
     pub fn set_tid_address(&self, tidptr: usize) {
         unsafe { (*self.threadinfo.get()).clear_child_tid = Some(tidptr) };
     }
@@ -393,11 +397,10 @@ impl Task {
         } = MemorySet::load_elf(initproc.clone()).await;
         let _ = initproc.delete();
         let taskid = tid_alloc();
-        let pgid: usize = taskid.0;
         let tgid: usize = taskid.0;
         let task = Arc::new(Self {
             task_id: taskid,
-            pgid: AtomicUsize::new(pgid),
+            pgid: AtomicUsize::new(0),
             tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
@@ -433,6 +436,7 @@ impl Task {
         task.pcb().thread_group.add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
+        PROCESS_GROUP_MANAGER.add_new_group(task.get_pgid());
         spawn_utask(task);
     }
     // todo:
@@ -675,6 +679,7 @@ impl Task {
 
         child_task.pcb().thread_group.add_leader(child_task.clone());
         parent_pcb.children.push(child_task.clone());
+        PROCESS_GROUP_MANAGER.add_process(child_task.get_pgid(), child_task.get_taskid());
         child_task
     }
 

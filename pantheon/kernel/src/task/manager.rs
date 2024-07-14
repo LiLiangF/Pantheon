@@ -8,7 +8,7 @@ use config::INIT_PROCESS;
 use kalloc::imp;
 use ksync::mutex::SpinMutex;
 use spin::Lazy;
-use utils::errno::{GernelRes, Result};
+use utils::errno::{GeneralRes, Result};
 
 use super::task::Task;
 
@@ -50,7 +50,7 @@ impl TaskManager {
         self.0.lock().len()
     }
 
-    pub fn for_each(&self, f: impl Fn(&Arc<Task>) -> GernelRes<()>) -> GernelRes<()> {
+    pub fn for_each(&self, f: impl Fn(&Arc<Task>) -> GeneralRes<()>) -> GeneralRes<()> {
         let mut pids: BTreeSet<usize> = BTreeSet::new();
         for (_, p) in self.0.lock().iter() {
             if let Some(p) = p.upgrade() {

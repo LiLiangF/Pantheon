@@ -2,7 +2,7 @@ use config::USER_STACK_SIZE;
 use ktime::get_timeval;
 use log::{debug, info};
 use nix::{CreateMode, OpenFlags, RLIMIT_NOFILE, RLIMIT_STACK};
-use utils::errno::{Errno, GernelRes, Result};
+use utils::errno::{Errno, GeneralRes, Result};
 use vfs::{file::File, inode::Inode};
 extern crate alloc;
 use alloc::{
@@ -84,7 +84,7 @@ impl FdTable {
 
     /// Open a file according to the inode.
     /// Return file descriptor.
-    pub fn open(&mut self, inode: Arc<dyn Inode>, flags: OpenFlags) -> GernelRes<isize> {
+    pub fn open(&mut self, inode: Arc<dyn Inode>, flags: OpenFlags) -> GeneralRes<isize> {
         let inner_lock = inode.inode_meta().unwrap();
         inner_lock.time_info.lock().set_access_time(get_timeval()); // 设置inode的access时间
         debug!(
@@ -101,7 +101,7 @@ impl FdTable {
     }
 
     // 根据另一个fdtable复制一份,用于fork
-    pub fn from_another(fd_table: &FdTable) -> GernelRes<FdTable> {
+    pub fn from_another(fd_table: &FdTable) -> GeneralRes<FdTable> {
         // if fd_table.fd_table.len() >=
         // MAX_FD.load(core::sync::atomic::Ordering::Relaxed) {     return
         // Err(SyscallErr::EMFILE); }

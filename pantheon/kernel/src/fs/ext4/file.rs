@@ -102,10 +102,9 @@ impl ExtFile {
             _ => panic!("11"),
         };
         let mut file = x.lock();
-        // println!("file type get {:?}", file.file_type_get());
-        let is_dir = match file.file_type_get() {
+        let filetype = file.file_type_get();
+        let is_dir = match filetype {
             InodeTypes::EXT4_DE_DIR => true,
-            InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
             _ => false,
         };
         is_dir
@@ -403,10 +402,10 @@ impl File for ExtFile {
         drop(file);
     }
 
-    fn dirent(&self, dirent: &mut Dirent) -> isize {
+    fn dirent(&self) -> Option<Vec<Dirent>> {
         // return size of Dirent as read size
         if !self.is_dir() {
-            return -1;
+            return None;
         }
         let temp = self
             .inode()
@@ -419,10 +418,36 @@ impl File for ExtFile {
             .clone();
         let x = match temp.as_ref() {
             FileData::EXT4File(vfile) => vfile.clone(),
-            _ => return 1 as isize,
+            _ => return None,
         };
         let mut file = x.lock();
-        panic!("dirent ");
+        let dir = file.lwext4_dir_entries().unwrap();
+        let (mut name, mut ino, mut nxt_offset, mut file_type) = dir;
+        // for (name, nxt_offset, tpe) in dir {
+        //     name.pop();
+        //     let name = String::from_utf8(name).unwrap();
+        // }
+        let mut dir_entry: Vec<Dirent> = Vec::new();
+        loop {
+            if (name.is_empty()) {
+                break;
+            }
+            let mut name1 = name.pop().unwrap();
+            name1.pop();
+            let name1 = String::from_utf8(name1).unwrap();
+            let ino1 = ino.pop().unwrap();
+            let mut nxt_offset1 = nxt_offset.pop().unwrap();
+            let mut file_type = file_type.pop().unwrap();
+            let mut dir1 = Dirent::new();
+            dir1.init(
+                name1.as_str(),
+                nxt_offset1.clone(),
+                ino1 as usize,
+                file_type as u8,
+            );
+            dir_entry.push(dir1);
+        }
+        Some(dir_entry)
     }
     fn fstat(&self, kstat: &mut Kstat) {
         // 张锦轩要修改
@@ -447,7 +472,7 @@ impl File for ExtFile {
         let st_size = self.file_size();
         let st_blksize = 512;
         let st_blocks = st_size / 512;
-
+        // println!("path {:?} name {:?}", self.path(), self.name());
         if self.is_dir() {
             st_mode = S_IFDIR;
         } else {
@@ -459,6 +484,9 @@ impl File for ExtFile {
             || self.name() == "ZERO"
         {
             st_mode = S_IFCHR;
+        }
+        if self.name() == "/" && self.path().to_string() == "/" {
+            st_mode = S_IFDIR;
         }
         let time_info = self.file_meta.inode.time_info();
 

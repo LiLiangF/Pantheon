@@ -179,7 +179,7 @@ pub fn check_signal() -> Result {
                 let mut ucontext = UContext::create(old_sigmask, sigstack);
                 ucontext.uc_mcontext.greps = trap_cx.x;
                 ucontext.uc_mcontext.sepc = trap_cx.sepc;
-                println!("[check signal] ucontext {:?}", ucontext);
+                // println!("[check signal] ucontext {:?}", ucontext);
                 trace!("[check signal] ucontext sepc {:#x}", trap_cx.sepc);
                 let mut user_writer =
                     UserBufferWriter::new(ucontext_ptr as *mut UContext, ucontext_sz)?;

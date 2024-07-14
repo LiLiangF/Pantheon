@@ -15,11 +15,12 @@ use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
     OpenFlags, SeekFlags, SigMask, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
 };
+use spin::barrier::BarrierWaitResult;
 use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
-use vfs::{file::SeekFrom, File};
+use vfs::{file::SeekFrom, inode::FileType, File};
 
 use crate::{
     fs::{
@@ -294,6 +295,7 @@ pub fn sys_close(fd: usize) -> Result {
 }
 
 /// #define SYS_getdents64 61
+/// maybe error
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let token = current_user_token();
     let task = take_current_task();
@@ -301,7 +303,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let work_path = inner.current_path.clone();
     let buf_vec = translated_bytes_buffer(token, buf, len);
     let mut userbuf = UserBuffer::wrap(buf_vec);
-    let mut dirent = Dirent::new();
+    // let mut dirent = Dirent::new();
     let dent_len = size_of::<Dirent>();
     let mut total_len: usize = 0;
     let fd_table = &task.fd_table.lock().table;
@@ -311,32 +313,64 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             OpenFlags::O_RDONLY | OpenFlags::O_CREATE,
             CreateMode::empty(),
         )?;
-        loop {
+        // if file.inode().unwrap().inode_meta().unwrap().file_type != FileType::Dir {
+        //     return Ok(0);
+        // }
+        let dirent = match file.dirent() {
+            Some(dirent) => dirent,
+            None => return_errno!(Errno::EINVAL),
+        };
+        for buff in dirent {
             if total_len + dent_len > len {
                 break;
             }
-            if file.dirent(&mut dirent) > 0 {
-                userbuf.write_at(total_len, dirent.as_bytes());
-                total_len += dent_len;
-            } else {
-                break;
-            }
+
+            userbuf.write_at(total_len, buff.as_bytes());
+            total_len += dent_len;
         }
+
+        // if file.dirent(&mut dirent) > 0 {
+        //     userbuf.write_at(total_len, dirent.as_bytes());
+        //     total_len += dent_len;
+        // } else {
+        //     break;
+        // }
         Ok(total_len as isize)
     } else {
         let fd = fd as usize;
         if let Some(file) = &fd_table[fd] {
-            loop {
+            // println!("file name {:?}", file.name());
+            // if file.inode().unwrap().inode_meta().unwrap().file_type != FileType::Dir {
+            //     return Ok(0);
+            // }
+
+            let mut dirent = match file.dirent() {
+                Some(dirent) => dirent,
+                None => return_errno!(Errno::EINVAL),
+            };
+
+            for buff in dirent {
                 if total_len + dent_len > len {
                     break;
                 }
-                if file.dirent(&mut dirent) > 0 {
-                    userbuf.write_at(total_len, dirent.as_bytes());
-                    total_len += dent_len;
-                } else {
-                    break;
-                }
+                // println!("total len {:x}", total_len);
+                // println!("buff dname {:?}", String::from_utf8(buff.d_name.to_vec()));
+                // println!("buff d_ino {:?}", buff.d_ino);
+                // println!("buff d_off {:?}", buff.d_off);
+                userbuf.write_at(total_len, buff.as_bytes());
+                total_len += dent_len;
             }
+            // loop {
+            //     if total_len + dent_len > len {
+            //         break;
+            //     }
+            //     if file.dirent(&mut dirent) > 0 {
+            //         userbuf.write_at(total_len, dirent.as_bytes());
+            //         total_len += dent_len;
+            //     } else {
+            //         break;
+            //     }
+            // }
             Ok(total_len as isize)
         } else {
             return_errno!(Errno::EBADF, "could not find fd {}", fd);
@@ -368,7 +402,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             return_errno!(Errno::EINVAL, "fd is not readable, fd: {}", fd);
         }
         let file: Arc<dyn File> = file.clone();
-        println!("file_name {}", file.name());
+        // println!("file_name {}", file.name());
         drop(fd_table);
         let token = current_user_token();
         // 对 /dev/zero 的处理，暂时先加在这里
@@ -707,13 +741,7 @@ pub fn sys_ppoll(
 }
 
 // newfstatat 79
-pub fn sys_newfstatat(
-    dirfd: isize,
-    pathname: *const u8,
-    satabuf: *const usize,
-    _flags: usize,
-) -> Result {
-    let token = current_user_token();
+pub fn sys_newfstatat(dirfd: isize, pathname: *const u8, satabuf: usize, _flags: usize) -> Result {
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     let mut path = translated_str(pathname);
@@ -722,8 +750,8 @@ pub fn sys_newfstatat(
         dirfd, _flags, path
     );
     let inner = task.pcb();
-    let buf_vec = translated_bytes_buffer(token, satabuf as *const u8, size_of::<Kstat>());
-    let mut userbuf = UserBuffer::wrap(buf_vec);
+    check_mut_slice(satabuf as *mut u8, size_of::<Kstat>());
+    let mut user_writer = UserBufferWriter::new(satabuf as *mut Kstat, size_of::<Kstat>())?;
     let mut kstat = Kstat::new();
     let fd_limit = inner.rlimit_nofile.rlim_cur;
     // 相对路径, 在当前工作目录
@@ -731,7 +759,7 @@ pub fn sys_newfstatat(
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
         inode.fstat(&mut kstat);
-        userbuf.write(kstat.as_bytes());
+        user_writer.copy_one_to_user(&kstat, 0);
         Ok(0)
     } else {
         let dirfd = dirfd as usize;
@@ -746,7 +774,7 @@ pub fn sys_newfstatat(
             let open_path = inner.get_work_path().cd(path);
             let inode = open(open_path, OpenFlags::O_RDONLY, CreateMode::empty())?;
             inode.fstat(&mut kstat);
-            userbuf.write(kstat.as_bytes());
+            user_writer.copy_one_to_user(&kstat, 0);
             Ok(0)
         } else {
             return_errno!(Errno::EBADF, "fd {} could not be found", dirfd);

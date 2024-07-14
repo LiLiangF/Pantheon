@@ -9,7 +9,7 @@ use thiserror::Error;
 
 // 用于syscall返回值
 pub type Result = core::result::Result<isize, Errno>;
-pub type GernelRes<T> = core::result::Result<T, Errno>;
+pub type GeneralRes<T> = core::result::Result<T, Errno>;
 // 异步的syscall返回值
 pub type SysFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type AsyscallRet<'a> = SysFuture<'a, Result>;

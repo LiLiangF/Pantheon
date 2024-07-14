@@ -1,5 +1,5 @@
 use config::INIT_PROCESS;
-use log::{info, trace};
+use log::{debug, info, trace};
 use nix::{
     KSigAction, MaskFlags, OtherInfo, SAFlags, SaHandlerType, SigAction, SigCode, SigInfo, SigMask,
     SigSet, Signal, UContext, UserSigInfo, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
@@ -8,9 +8,10 @@ use utils::errno::{Errno, Result};
 
 use crate::{
     ipc::signal::SignalContext,
+    kmm::{check_const_slice, check_mut_slice},
     return_errno,
     task::{
-        manager::{TaskManager, TASK_MANAGER},
+        manager::{TaskManager, PROCESS_GROUP_MANAGER, TASK_MANAGER},
         processor::{current_user_token, take_current_task, take_current_trap_cx},
     },
 };
@@ -59,10 +60,10 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         // let mut sa = SigAction::new();
         // copyin(token, &mut sa, act);
         // kill 和 stop 信号不能被屏蔽
-        // sa.sa_mask.sub(Signal::SIGKILL as u32);
-        // sa.sa_mask.sub(Signal::SIGSTOP as u32);
-        // sa.sa_mask.sub(Signal::SIGILL as u32);
-        // sa.sa_mask.sub(Signal::SIGSEGV as u32);
+        sigaction.sa_mask.sub(Signal::SIGKILL as u32);
+        sigaction.sa_mask.sub(Signal::SIGSTOP as u32);
+        sigaction.sa_mask.sub(Signal::SIGILL as u32);
+        sigaction.sa_mask.sub(Signal::SIGSEGV as u32);
         let new_sigaction = match sigaction.sa_handler {
             SIG_DFL => KSigAction::new(Signal::from(signum as i32)),
             SIG_IGN => {
@@ -81,11 +82,15 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
                 }
             }
         };
+        // if println will block on
         trace!(
             "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?}, sa_flags: {:#x}, sa_restorer: {:#x}",
             signum, new_sigaction.sig_action.sa_handler as *const usize as usize, new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags, new_sigaction.sig_action.sa_restorer,
         );
+        // warning
         task.set_sigaction(signum as usize, new_sigaction);
+        // task.sig_actions_mut()
+        //     .set_sigaction(signum as usize, new_sigaction);
     }
 
     Ok(0)
@@ -107,10 +112,10 @@ pub fn sys_sigprocmask(
     if set as usize != 0 {
         let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
 
-        // new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
-        // new_set.sub(Signal::SIGSTOP as u32);
-        // new_set.sub(Signal::SIGILL as u32);
-        // new_set.sub(Signal::SIGSEGV as u32);
+        new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
+        new_set.sub(Signal::SIGSTOP as u32);
+        new_set.sub(Signal::SIGILL as u32);
+        new_set.sub(Signal::SIGSEGV as u32);
         trace!(
             "[sys_sigprocmask](how {} new_set: {:?},old_set: {:?})",
             how,
@@ -133,31 +138,47 @@ pub fn sys_sigprocmask(
 /// if pid = 0 add process group and send signal to every process in group
 
 pub fn sys_kill(pid: isize, signal: u32) -> Result {
-    info!("[sys_kill] send signal {} to proc {}", signal, pid);
+    // println!("[sys_kill] send signal {} to proc {}", signal, pid);
     if signal == 0 {
         return Ok(0);
     }
     // let signal = 1 << (signal - 1);
     match pid {
         0 => {
-            let pid = take_current_task().get_taskid();
-            if let Some(task) = TASK_MANAGER.get(pid) {
-                if task.is_group_leader() {
-                    let siginfo = SigInfo {
-                        si_signo: signal as i32,
-                        si_code: SigCode::User,
-                        si_errno: 0,
-                        otherinfo: OtherInfo::Extend {
-                            si_pid: pid as u32,
-                            si_status: None,
-                            si_utime: None,
-                            si_stime: None,
-                        },
-                    };
-                    task.proc_recv_siginfo(siginfo);
+            let current_pid = take_current_task().get_taskid();
+            if let Some(task) = TASK_MANAGER.get(current_pid) {
+                let pgid = task.get_pgid();
+                let vec = PROCESS_GROUP_MANAGER.get_group_by_pgid(pgid);
+                let len = vec.len();
+                for id in vec {
+                    debug!("[sys_kill] pid {} in pgid {}", id, pgid);
+                    if id == current_pid {
+                        continue;
+                    }
+
+                    if let Some(proc) = TASK_MANAGER.get(id) {
+                        debug!("send signal {} to proc {} in pgid {} ", signal, id, pgid);
+                        if proc.is_group_leader() {
+                            let siginfo = SigInfo {
+                                si_signo: signal as i32,
+                                si_code: SigCode::User,
+                                si_errno: 0,
+                                otherinfo: OtherInfo::Extend {
+                                    si_pid: current_pid as u32,
+                                    si_status: None,
+                                    si_utime: None,
+                                    si_stime: None,
+                                },
+                            };
+                            task.proc_recv_siginfo(siginfo);
+                        }
+                    } else {
+                        debug!("[sys_kill] cannot find proc {}", id);
+                        return_errno!(Errno::ESRCH);
+                    }
                 }
             } else {
-                return_errno!(Errno::ESRCH, "could not find task with pid:{}", pid);
+                return_errno!(Errno::ESRCH, "could not find task with pid:{}", current_pid);
             }
         }
         -1 => {
@@ -165,7 +186,22 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
                 if t.tgid() == INIT_PROCESS {
                     return Ok(());
                 }
-                if t.is_group_leader() && signal != 0 {}
+                let current_pid = t.get_taskid();
+
+                if t.is_group_leader() {
+                    let siginfo = SigInfo {
+                        si_signo: signal as i32,
+                        si_code: SigCode::User,
+                        si_errno: 0,
+                        otherinfo: OtherInfo::Extend {
+                            si_pid: current_pid as u32,
+                            si_status: None,
+                            si_utime: None,
+                            si_stime: None,
+                        },
+                    };
+                    t.proc_recv_siginfo(siginfo)
+                }
                 Ok(())
             })?;
         }
@@ -199,7 +235,7 @@ pub fn sys_sigreturn() -> Result {
 
     let ucontext = unsafe { &(*ucx_ptr) };
     // let sig_context = unsafe { &(*scx_ptr) };
-    println!("[sigreturn] ucontext {:?}", ucontext);
+    // println!("[sigreturn] ucontext {:?}", ucontext);
     let sigmask = ucontext.sigmask.clone();
     // 还原 signal handler 之前的 trap context
     // *trap_cx = sig_context.context.clone();

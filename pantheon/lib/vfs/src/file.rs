@@ -232,7 +232,8 @@ pub trait File: Send + Sync {
     fn time(&self) -> InodeTime {
         self.file_meta().unwrap().inode.time_info()
     }
-    fn dirent(&self, _dirent: &mut Dirent) -> isize {
+
+    fn dirent(&self) -> Option<Vec<Dirent>> {
         panic!("{} not implement get_dirent", self.name());
     }
 

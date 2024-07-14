@@ -288,7 +288,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_NEWFSTATAT => sys_newfstatat(
             args[0] as isize,
             args[1] as *const u8,
-            args[2] as *const usize,
+            args[2] as usize,
             args[3],
         ),
         SyscallId::SYS_GETTID => sys_gettid(),

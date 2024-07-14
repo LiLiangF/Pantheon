@@ -37,7 +37,6 @@ pub fn kernel_trap_handler() {
 /// 用户态 trap 发生时的处理函数
 #[no_mangle]
 pub async fn user_trap_handler() {
-    info!("[user_trap_handler]");
     set_kernel_trap_entry();
     let mut cx = take_current_trap_cx();
     let scause = scause::read();
@@ -61,7 +60,7 @@ pub async fn user_trap_handler() {
                 [cx.a0(), cx.a1(), cx.a2(), cx.a3(), cx.a4(), cx.a5()],
             )
             .await;
-            info!("result :{:?}", result as usize);
+            // info!("result :{:?}", result as usize);
             cx = take_current_trap_cx();
             cx.set_a0(result as usize);
         }

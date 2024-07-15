@@ -7,15 +7,16 @@ use alloc::{
 use core::{
     fmt::{self, Debug, Formatter},
     sync::atomic::{AtomicUsize, Ordering},
+    task::Waker,
 };
 
 use klog::println;
 use kpath::AbsolutePath;
-use log::trace;
+use log::{info, trace};
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use riscv::register::sepc;
 use spin::{Mutex, MutexGuard};
-use utils::errno::Errno;
+use utils::errno::{Errno, GeneralRes};
 
 use super::inode::Inode;
 use crate::{inode::FileType, FileRet};
@@ -196,9 +197,10 @@ pub trait File: Send + Sync {
         };
         // 根据linux man page, lseek允许超出文件末尾，并且不改变文件大小
         // 当pos超出文件末尾时，read返回0。直到开始写入数据时，才会改变文件大小
-        if pos < 0 {
-            panic!("lseek");
-        }
+        // delete by lee iozone error
+        // if pos < 0 {
+        //     panic!("lseek");
+        // }
         self.file_meta()?
             .offset
             .store(pos as usize, Ordering::SeqCst);
@@ -261,6 +263,19 @@ pub trait File: Send + Sync {
     }
     fn fid(&self) -> u64 {
         self.file_meta().unwrap().inode.fid()
+    }
+
+    fn pollin(&self, waker: Option<Waker>) -> GeneralRes<bool> {
+        // todo:一定要实现，io相关，ioqueue
+        info!("[File::pollin] enter default");
+        // todo!()
+        Ok(true)
+    }
+    fn pollout(&self, _waker: Option<Waker>) -> GeneralRes<bool> {
+        // todo:一定要实现，io相关，ioqueue
+        info!("[File::pollout] enter default");
+        // todo!()
+        Ok(true)
     }
 }
 impl dyn File {}

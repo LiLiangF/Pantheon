@@ -26,6 +26,7 @@ mod entry;
 // pub mod ext4fs3;
 pub mod fs;
 pub mod impls;
+pub mod io;
 pub mod ipc;
 pub mod kmm;
 pub mod knet;

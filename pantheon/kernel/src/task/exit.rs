@@ -14,24 +14,6 @@ use crate::{
     },
 };
 
-/// Exit and terminate all tasks of the current process.
-/// Note that the caller cannot hold the process inner's lock
-// pub fn exit_and_terminate_all_tasks(exit_code: i8) {
-//     debug!("exit and terminate all tasks, exit code {}", exit_code);
-//     let tasks = take_current_task().pcb_map(|proc| {
-//         let mut tasks: Vec<Arc<Task>> = Vec::new();
-//         proc.exit_code = exit_code;
-//         proc.task_status = TaskStatus::Zombie;
-//         for task in proc.tasks.iter_mut() {
-//             tasks.push(task.upgrade().unwrap());
-//         }
-//         tasks
-//     });
-//     for task in tasks {
-//         task.terminate();
-//     }
-// }
-
 pub fn terminate_all_tasks() {
     let tasks = take_current_task().pcb_map(|proc| {
         let mut tasks: Vec<Arc<Task>> = Vec::new();

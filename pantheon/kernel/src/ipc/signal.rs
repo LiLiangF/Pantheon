@@ -126,7 +126,6 @@ pub fn check_signal() -> Result {
         return Ok(0);
     }
     let total_len = task.pending_signals.lock().total_len();
-    info!("total_len {:?}", total_len);
     let mut cnt = 0;
     while cnt < total_len {
         let mut pending_sig = task.pending_signals.lock();
@@ -162,7 +161,7 @@ pub fn check_signal() -> Result {
                 task.sig_mask_mut()
                     .add_other(ksig_action.sig_action.sa_mask);
 
-                trace!("handle signal , siginfo: {:?}", siginfo);
+                info!("handle signal , siginfo: {:?}", siginfo);
                 let trap_cx = task.trap_context_mut();
 
                 // let mut sig_context = SignalContext::from_another(trap_cx, old_sigmask);
@@ -180,8 +179,6 @@ pub fn check_signal() -> Result {
                 let mut ucontext = UContext::create(old_sigmask, sigstack);
                 ucontext.uc_mcontext.greps = trap_cx.x;
                 ucontext.uc_mcontext.sepc = trap_cx.sepc;
-                // println!("[check signal] ucontext {:?}", ucontext);
-                trace!("[check signal] ucontext sepc {:#x}", trap_cx.sepc);
                 let mut user_writer =
                     UserBufferWriter::new(ucontext_ptr as *mut UContext, ucontext_sz)?;
                 user_writer.copy_one_to_user(&ucontext, 0)?;

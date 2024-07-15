@@ -127,7 +127,6 @@ pub(crate) fn first_init(hart_id: usize, dtb: usize) {
 #[no_mangle]
 pub(crate) extern "C" fn second_init(hart_id: usize, dtb: usize) {
     enable_visit_user_memory();
-    info!("second_init finish");
     rust_main(hart_id, dtb);
 }
 
@@ -145,7 +144,7 @@ pub fn init_other_hart(hart_id: usize) {
 
             let res = hart_start(i, aux_core_func, 0);
             if res.error == 0 {
-                info!("[init_other_hart] hart {:x} start successfully", i);
+                println!("[init_other_hart] hart {:x} start successfully", i);
                 break;
             }
         }

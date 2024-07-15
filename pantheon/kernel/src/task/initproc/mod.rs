@@ -19,7 +19,6 @@ pub async fn get_busybox_data() -> Option<Arc<dyn File>> {
     let entry = initproc_entry as usize;
     let tail = initproc_tail as usize;
     let siz = tail - entry;
-    info!("{:x}  {:x}", entry, tail);
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/initproc");
     let inode = open(
@@ -43,7 +42,6 @@ pub async fn get_shell_data() -> Option<Arc<dyn File>> {
     let entry = shell_entry as usize;
     let tail = shell_tail as usize;
     let siz = tail - entry;
-    info!("{:x}  {:x}", entry, tail);
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/shell");
@@ -69,7 +67,6 @@ pub async fn get_preliminary_data() -> Option<Arc<dyn File>> {
     let entry = step1_entry as usize;
     let tail = step1_tail as usize;
     let siz = tail - entry;
-    info!("{:x}  {:x}", entry, tail);
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/step1");
@@ -95,7 +92,6 @@ pub async fn get_test_data() -> Option<Arc<dyn File>> {
     let entry = test_entry as usize;
     let tail = test_tail as usize;
     let siz = tail - entry;
-    info!("{:x}  {:x}", entry, tail);
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/runtests");

@@ -18,7 +18,7 @@ use crate::{
 
 // sigaction 134
 pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigAction) -> Result {
-    trace!(
+    info!(
         "[sys_sigaction]: signum {}, new act ptr {:#x}, old act ptr {:#x}, act size {}",
         signum,
         act as usize,
@@ -33,7 +33,6 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         || signum == Signal::SIGKILL as i32
         || signum == Signal::SIGSTOP as i32
     {
-        info!("[Kernel] syscall/impl/process: sys_sigaction(signum: {}, sigaction = {:#x?}, old_sigaction = {:#x?} ) = {}", signum, act, oldact, Errno::EINVAL);
         return Err(Errno::EINVAL);
     }
     if oldact as usize != 0 {

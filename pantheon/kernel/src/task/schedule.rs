@@ -15,7 +15,6 @@ use crate::{
 };
 
 pub async fn user_loop(task: Arc<Task>) {
-    info!("into user_loop");
     task.waker(async_utils::take_waker().await);
     loop {
         trap_return(&task);
@@ -91,12 +90,12 @@ impl<F: Future<Output = ()> + Send + 'static> Future for KernelTaskFuture<F> {
 
 pub fn spawn_utask(task: Arc<Task>) {
     let future = UserTaskFuture::new(task.clone(), user_loop(task));
-    info!("spawn_utask");
+    // info!("spawn_utask");
     executor::spawn(future);
 }
 
 pub fn spawn_ktask<F: Future<Output = ()> + Send + 'static>(ktask: F) {
     let future = KernelTaskFuture::new(ktask);
-    info!("spawn_ktask");
+    // info!("spawn_ktask");
     executor::spawn(future);
 }

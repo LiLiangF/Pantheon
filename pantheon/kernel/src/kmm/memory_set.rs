@@ -290,7 +290,6 @@ impl MemorySet {
         let ph_offset = elf.header.pt2.ph_offset() as usize;
         let ph_count = elf.header.pt2.ph_count() as usize;
         let mut entry_point = elf.header.pt2.entry_point() as usize;
-        info!("[map_elf]: entry point {:#x}", entry_point);
 
         // 进行第二次读取，这样的elf对象才能正确解析程序段头的信息
         let mut elf_head_data = vec![0u8; ph_offset + ph_count * ph_entry_size];
@@ -637,7 +636,6 @@ impl MemorySet {
 
     #[no_mangle]
     pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) -> isize {
-        info!("[cow_alloc] begin");
         // 如果只有一个引用，那么改回 writable, 而不是重新分配 ppn
         if enquire_refcount(former_ppn) == 1 {
             unsafe { &mut (*self.page_table.get()) }.reset_cow(vpn);

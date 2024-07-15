@@ -35,7 +35,7 @@ use crate::{
 pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
-    info!("[sys_do_fork] flags:{:x} stack:{:x} ", flags, stack);
+    info!("[sys_do_fork] flags:{:?} stack:{:x} ", flags, stack);
     let new_task = match flags.contains(CloneFlags::THREAD) {
         true => current_task.thread_fork(flags),
         false => current_task.process_fork(flags),
@@ -47,7 +47,6 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
         trap_cx.set_sp(stack);
     }
     if flags.contains(CloneFlags::PARENT_SETTID) {
-        new_task.set_tid_address(ctid);
         check_mut_slice(ptid as *mut u8, core::mem::size_of::<usize>());
         unsafe {
             *(ptid as *mut usize) = new_taskid;
@@ -55,6 +54,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
     }
     if flags.contains(CloneFlags::CHILD_SETTID) {
         check_mut_slice(ctid as *mut u8, core::mem::size_of::<usize>());
+        new_task.set_tid_address(ctid);
         unsafe {
             *(ctid as *mut usize) = new_taskid;
         }
@@ -68,7 +68,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
 
     TASK_MANAGER.add(&new_task);
 
-    trace!("[sys_do_fork],fork a new task {:x}", new_taskid);
+    // trace!("[sys_do_fork],fork a new task {:x}", new_taskid);
     new_task.trap_context_mut().set_a0(0);
     spawn_utask(new_task);
     Ok(new_taskid as isize)
@@ -172,7 +172,6 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 .any(|p| pid as isize == -1 || pid as usize == p.get_taskid())
             {
                 if pid == 1 && proc.children.is_empty() {
-                    info!("[kernel] kernel will shutdown...");
                     shutdown();
                 }
                 info!(
@@ -227,7 +226,6 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 info!("[sys_waitpid]: no child process found, options WNOHANG, return ECHILD");
                 return Ok(0);
             } else {
-                info!("[sys_wait] yield_now");
                 yield_now().await;
             }
         };
@@ -283,7 +281,7 @@ pub async fn sys_sched_yield() -> Result {
 pub fn sys_set_tid_address(tidptr: usize) -> Result {
     let task = take_current_task();
     info!("[sys_set_tid_address] tid_ptr: {:#x}", tidptr);
-    task.set_tid_address(tidptr);
+    task.set_clear_tid_address(tidptr);
     Ok(task.get_taskid() as isize)
 }
 

@@ -41,7 +41,7 @@ pub async fn user_trap_handler() {
     let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
-    info!(
+    debug!(
         "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
         cx.sepc, cx.x[2], cx.kernel_sp,
     );
@@ -60,7 +60,6 @@ pub async fn user_trap_handler() {
                 [cx.a0(), cx.a1(), cx.a2(), cx.a3(), cx.a4(), cx.a5()],
             )
             .await;
-            // info!("result :{:?}", result as usize);
             cx = take_current_trap_cx();
             cx.set_a0(result as usize);
         }
@@ -69,7 +68,7 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::StorePageFault)
         | Trap::Exception(Exception::LoadFault)
         | Trap::Exception(Exception::LoadPageFault) => {
-            info!(
+            debug!(
                 "user_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x}",
                 VirtAddr::from(stval as usize).0,
                 VirtAddr::from(stval as usize).floor().0,
@@ -79,7 +78,7 @@ pub async fn user_trap_handler() {
             let va: VirtAddr = (stval as usize).into();
             let task = take_current_task();
 
-            info!(
+            debug!(
                 "user_trap_handler: lazy mapping, task: {:?}",
                 task.get_taskid()
             );
@@ -92,7 +91,7 @@ pub async fn user_trap_handler() {
 
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
-            info!("Trap InstructionPageFault");
+            debug!("Trap InstructionPageFault");
             let task = take_current_task();
             warn!(
                 "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
@@ -120,7 +119,7 @@ pub async fn user_trap_handler() {
 
         // 时间片到了
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
-            info!(
+            debug!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
                 take_current_trap_cx().sepc
             );

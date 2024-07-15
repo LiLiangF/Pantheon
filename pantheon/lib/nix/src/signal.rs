@@ -418,6 +418,7 @@ impl UContext {
             uc_mcontext: MContext {
                 greps: [0; 32],
                 sepc: 0,
+                __reserved: [0; 520],
             },
         }
     }
@@ -432,6 +433,7 @@ impl UContext {
             uc_mcontext: MContext {
                 greps: [0; 32],
                 sepc: 0,
+                __reserved: [0; 520],
             },
         }
     }
@@ -472,6 +474,7 @@ impl SignalStack {
 pub struct MContext {
     pub greps: [usize; 32], // general registers
     pub sepc: usize,
+    pub __reserved: [u8; 520], // size of mcontext_t is 784 bytes
 }
 
 impl MContext {

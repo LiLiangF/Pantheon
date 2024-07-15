@@ -84,10 +84,10 @@ impl FilePage {
     /// Write this page.
     /// `offset`: page offset
     pub async fn write(&self, offset: usize, buf: &[u8]) -> Result<usize, Errno> {
-        info!(
-            "[Page::write]: page addr {:#x}",
-            self as *const Self as usize
-        );
+        // info!(
+        //     "[Page::write]: page addr {:#x}",
+        //     self as *const Self as usize
+        // );
         if offset >= PAGE_SIZE {
             Err(Errno::E2BIG)
         } else {
@@ -202,7 +202,7 @@ impl FilePage {
     ) -> Result<(), Errno> {
         let start_buffer_idx = start_off / BLOCK_SIZE;
         let end_buffer_idx = (end_off - 1 + BLOCK_SIZE) / BLOCK_SIZE;
-        info!("start {}, end {}", start_buffer_idx, end_buffer_idx);
+        // info!("start {}, end {}", start_buffer_idx, end_buffer_idx);
         let mut file_info = self.file_info.as_ref().unwrap().lock().await;
 
         for idx in start_buffer_idx..end_buffer_idx {

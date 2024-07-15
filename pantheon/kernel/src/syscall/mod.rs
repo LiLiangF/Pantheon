@@ -11,12 +11,13 @@ use impls::{
     sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep, sys_copy_file_range, sys_exit_group,
     sys_faccessat, sys_fcntl, sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid,
     sys_getpgid, sys_getrusage, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek,
-    sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64, sys_readlinkat, sys_readv,
-    sys_recvfrom, sys_renameat2, sys_sched_getaffinity, sys_sched_getparam, sys_sched_getscheduler,
-    sys_sched_setaffinity, sys_sched_setscheduler, sys_sendfile, sys_set_robust_list,
-    sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget,
-    sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigtimedwait, sys_socketpair, sys_statfs,
-    sys_sync, sys_sysinfo, sys_syslog, sys_tkill, sys_utimensat, sys_writev,
+    sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64, sys_pselect6,
+    sys_readlinkat, sys_readv, sys_recvfrom, sys_renameat2, sys_sched_getaffinity,
+    sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
+    sys_sendfile, sys_set_robust_list, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
+    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn,
+    sys_sigtimedwait, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog, sys_tkill,
+    sys_utimensat, sys_writev,
 };
 use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
 
@@ -99,11 +100,13 @@ gen_syscallid! {
      SYS_WRITEV = 66,
      SYS_PREAD64 = 67,
      SYS_SENDFILE = 71,
+     SYS_PSELECT = 72,
      SYS_PPOLL = 73,
      SYS_READLINKAT = 78,
      SYS_NEWFSTATAT = 79,
      SYS_FSTAT = 80,
      SYS_SYNC = 81,
+     SYS_FSYNC = 82,
      SYS_UTIMENSAT = 88,
      SYS_EXIT = 93,
      SYS_EXIT_GROUP = 94,
@@ -417,6 +420,10 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_SET_ROBUST_LIST => sys_set_robust_list(args[0], args[1]),
         SyscallId::SYS_STATFS => sys_statfs(args[0] as *const u8, args[1] as *const u8),
         SyscallId::SYS_SYNC => sys_sync(),
+        SyscallId::SYS_PSELECT => {
+            sys_pselect6(args[0], args[1], args[2], args[3], args[4], args[5]).await
+        }
+        SyscallId::SYS_FSYNC => Ok(0),
     };
 
     match ret {

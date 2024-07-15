@@ -13,7 +13,6 @@ pub mod time;
 
 /// 将初始进程 `initproc` 加入任务管理器
 pub async fn add_initproc() {
-    info!("begin add initproc");
     #[cfg(feature = "busybox")]
     let data = get_busybox_data().await.unwrap();
     #[cfg(feature = "runtests")]

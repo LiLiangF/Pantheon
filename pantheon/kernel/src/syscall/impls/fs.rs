@@ -4,16 +4,19 @@ use alloc::{
     sync::Arc,
     vec::Vec,
 };
-use core::{cmp::min, mem::size_of, ops::Add};
+use core::{cmp::min, mem::size_of, ops::Add, time::Duration};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
 use fat32::sync_all;
 use kmem::address::VirtAddr;
-use ktime::{get_time, time_trace};
+use ktime::{
+    get_time, time_trace,
+    timeout::{TimeoutTaskFuture, TimeoutTaskResult},
+};
 use log::{debug, info, trace, warn};
 use nix::{
     CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
-    OpenFlags, SeekFlags, SigMask, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
+    OpenFlags, SeekFlags, SigMask, SigSet, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
 };
 use spin::barrier::BarrierWaitResult;
 use utils::{
@@ -29,6 +32,12 @@ use crate::{
         mount::MNT_TABLE,
         pipe::make_pipe,
         stdio::Stdin,
+    },
+    io::{
+        fdset::{FdSet, FD_SET_LEN},
+        ioformat::{FdSetPtr, IOMulFormat},
+        pollfd::{PollEvent, PollFd},
+        IOMulFuture,
     },
     kmm::{check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_str},
     return_errno,
@@ -225,7 +234,7 @@ pub fn sys_chdir(path: *const u8) -> Result {
 /// int ret = syscall(SYS_openat, fd, filename, flags, mode);
 /// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
-    trace!(
+    info!(
         "[sys_openat] dirfd {}, flags {:?}, filename {}",
         fd,
         flags,
@@ -297,6 +306,7 @@ pub fn sys_close(fd: usize) -> Result {
 /// #define SYS_getdents64 61
 /// maybe error
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
+    info!("[sys_getdents64] fd :{:?}", fd);
     let token = current_user_token();
     let task = take_current_task();
     let inner = task.pcb();
@@ -1236,4 +1246,213 @@ pub fn sys_statfs(path: *const u8, buf: *const u8) -> Result {
 pub fn sys_sync() -> Result {
     // sync_all();
     Ok(0)
+}
+
+/// pselect主要目的是监视一组文件描述符的状态变化，
+/// 并在任何一个文件描述符准备好读、写或有异常时返回。 readfds_ptr，
+/// writefds_ptr，exceptfds_ptr：这些是指向文件描述符集的指针，分别用于监视读、
+/// 写和异常条件。 timeout_ptr：指向TimeSpec结构的指针，用于指定等待的超时时间。
+/// sigmask_ptr：指向信号掩码的指针，用于在pselect调用期间阻止特定的信号。
+pub async fn sys_pselect6(
+    nfds: usize,
+    readfds_ptr: usize,
+    writefds_ptr: usize,
+    exceptfds_ptr: usize,
+    timeout_ptr: usize,
+    sigmask_ptr: usize,
+) -> Result {
+    // 检查每个文件描述符集的指针是否为0，如果不为0，
+    // 则将其转换为FdSet类型的可变引用。然后，它检查超时指针，如果不为0，
+    // 则将其转换为Duration类型。
+    let mut readfds = {
+        if readfds_ptr != 0 {
+            Some(unsafe { &mut *(readfds_ptr as *mut FdSet) })
+        } else {
+            None
+        }
+    };
+    let mut writefds = {
+        if writefds_ptr != 0 {
+            Some(unsafe { &mut *(writefds_ptr as *mut FdSet) })
+        } else {
+            None
+        }
+    };
+    let mut exceptfds = {
+        if exceptfds_ptr != 0 {
+            Some(unsafe { &mut *(exceptfds_ptr as *mut FdSet) })
+        } else {
+            None
+        }
+    };
+
+    let timeout = match timeout_ptr {
+        0 => {
+            debug!("[sys_pselect]: infinite timeout");
+            None
+        }
+        _ => Some(Duration::from(unsafe { *(timeout_ptr as *const TimeSpec) })),
+    };
+    info!(
+        "[sys_pselect]: readfds {:?}, writefds {:?}, exceptfds {:?}, timeout {:?}",
+        readfds, writefds, exceptfds, timeout
+    );
+
+    // 函数遍历每个文件描述符，并检查它是否在每个文件描述符集中。如果在，
+    // 它将创建一个PollFd结构，并将其添加到fds向量中。
+    let fd_slot_bits = 8 * core::mem::size_of::<usize>();
+    let fd_table = take_current_task().fd_table.lock();
+
+    let mut fds: Vec<PollFd> = Vec::new();
+    for fd_slot in 0..FD_SET_LEN {
+        for offset in 0..fd_slot_bits {
+            let fd = fd_slot * fd_slot_bits + offset;
+            if fd >= nfds as usize {
+                break;
+            }
+            if let Some(readfds) = readfds.as_ref() {
+                if readfds.is_valid(fd_slot, offset) {
+                    if fd_table.get_ref(fd).is_none() {
+                        log::warn!("[sys_pselect] bad fd {}", fd);
+                        return Err(Errno::EBADF);
+                    }
+
+                    fds.push(PollFd {
+                        fd: fd as i32,
+                        events: PollEvent::POLLIN.bits() as i16,
+                        revents: PollEvent::empty().bits() as i16,
+                    })
+                }
+            }
+            if let Some(writefds) = writefds.as_ref() {
+                if writefds.is_valid(fd_slot, offset) {
+                    // if let Some(last_fd) = fds.last()
+                    //     && last_fd.fd == fd as i32
+                    if let Some(last_fd) = fds.last() {
+                        if last_fd.fd == fd as i32 {
+                            let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
+                                | PollEvent::POLLOUT;
+                            fds.last_mut().unwrap().events = events.bits() as i16;
+                        }
+                    } else {
+                        if fd_table.get_ref(fd).is_none() {
+                            log::warn!("[sys_pselect] bad fd {}", fd);
+                            return Err(Errno::EBADF);
+                        }
+                        fds.push(PollFd {
+                            fd: fd as i32,
+                            events: PollEvent::POLLOUT.bits() as i16,
+                            revents: PollEvent::empty().bits() as i16,
+                        })
+                    }
+                }
+            }
+            if let Some(exceptfds) = exceptfds.as_ref() {
+                if exceptfds.is_valid(fd_slot, offset) {
+                    if let Some(last_fd) = fds.last() {
+                        if last_fd.fd == fd as i32 {
+                            let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
+                                | PollEvent::POLLPRI;
+                            fds.last_mut().unwrap().events = events.bits() as i16;
+                        }
+                    } else {
+                        if fd_table.get_ref(fd).is_none() {
+                            log::warn!("[sys_pselect] bad fd {}", fd);
+                            return Err(Errno::EBADF);
+                        }
+                        fds.push(PollFd {
+                            fd: fd as i32,
+                            events: PollEvent::POLLPRI.bits() as i16,
+                            revents: PollEvent::empty().bits() as i16,
+                        })
+                    }
+                }
+            }
+        }
+    }
+    drop(fd_table);
+    if let Some(fds) = readfds.as_mut() {
+        fds.clear_all();
+    }
+    if let Some(fds) = writefds.as_mut() {
+        fds.clear_all();
+    }
+    if let Some(fds) = exceptfds.as_mut() {
+        fds.clear_all();
+    }
+    info!(
+        "[sys_pselect]: concerned fds {:?}, timeout {:?}",
+        fds, timeout
+    );
+
+    // 函数检查信号掩码指针，如果不为0，它将更新当前任务的阻塞信号集。
+    if sigmask_ptr != 0 {
+        let sigmask = unsafe { *(sigmask_ptr as *const u32) };
+        if let Some(new_sig_mask) = SigSet::from_bits(sigmask as usize) {
+            *take_current_task().sig_mask_mut() |= new_sig_mask;
+        } else {
+            warn!("[sys_ppoll]: invalid set arg");
+        }
+    }
+    info!("[sys_pselect] concerned fds {:?}", fds);
+
+    // #[cfg(not(feature = "multi_hart"))]
+    // let times = {
+    //     let times = current_process().inner_handler(|proc| {
+    //         let times = proc.pselect_times;
+    //         proc.pselect_times += 1;
+    //         times
+    //     });
+    //     info!("[sys_pselect] current times: {}", times);
+    //     times
+    // };
+
+    // 函数创建一个IOMultiplexFuture，并等待它完成。如果提供了超时，
+    // 它将使用TimeoutTaskFuture来等待。 如果在超时期间完成，它将返回结果，
+    // 否则，它将返回0。如果没有提供超时，
+    // 它将等待IOMultiplexFuture或线程退出事件完成。
+    let poll_future = IOMulFuture::new(
+        fds,
+        IOMulFormat::FdSets(FdSetPtr::new(readfds_ptr, writefds_ptr, exceptfds_ptr)),
+    );
+    if let Some(timeout) = timeout {
+        if !timeout.is_zero() {
+            info!("[sys_pselect]: timeout {:?}", timeout);
+        }
+        match TimeoutTaskFuture::new(timeout, poll_future).await {
+            TimeoutTaskResult::Ok(ret) => {
+                if !timeout.is_zero() {
+                    info!("[sys_pselect]: ready");
+                } else {
+                    info!("[sys_pselect]: ready");
+                }
+                // #[cfg(not(feature = "multi_hart"))]
+                // {
+                //     if times == MAX_PSELECT_TIMES {
+                //         current_process().inner_handler(|proc| proc.pselect_times = 0);
+                //         thread::yield_now().await;
+                //     }
+                // }
+                return ret;
+            }
+            TimeoutTaskResult::TimeOut => {
+                if !timeout.is_zero() {
+                    info!("[sys_pselect]: timeout!, {:?}", timeout);
+                } else {
+                    debug!("[sys_pselect]: timeout!");
+                }
+                // #[cfg(not(feature = "multi_hart"))]
+                // current_process().inner_handler(|proc| proc.pselect_times = 0);
+                return Ok(0);
+            }
+        }
+    } else {
+        info!("[sys_pselect]: timeout is None");
+        let a = poll_future.await;
+        info!(
+            "[sys_pselect]: return from poll_future.await return {:?}",
+            a
+        );
+        return a;
+    }
 }

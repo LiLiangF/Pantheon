@@ -269,7 +269,7 @@ impl Task {
     }
 
     pub fn set_tid_address(&self, tidptr: usize) {
-        unsafe { (*self.threadinfo.get()).clear_child_tid = Some(tidptr) };
+        unsafe { (*self.threadinfo.get()).set_child_tid = Some(tidptr) };
     }
 
     pub fn set_clear_tid_address(&self, tidptr: usize) {
@@ -758,20 +758,20 @@ impl Task {
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
-                    info!("[check_lazy] pte is valid");
+                    debug!("[check_lazy] pte is valid");
                     return -4;
                 }
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
-            info!("[check_lazy] lazy_alloc_heap");
+            debug!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
         } else if va >= mmap_start && va < mmap_end {
-            info!("[check_lazy] lazy_alloc_mmap");
+            debug!("[check_lazy] lazy_alloc_mmap");
             memory_set.lazy_mmap(vpn).await;
             0
         } else {
@@ -804,17 +804,17 @@ impl Task {
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
-                    info!("[check_lazy] pte is valid");
+                    debug!("[check_lazy] pte is valid");
                     return -4;
                 }
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
-            info!("[check_lazy] lazy_alloc_heap");
+            debug!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
         } else {
             warn!("[check_lazy] {:x?}", va);

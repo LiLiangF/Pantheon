@@ -25,7 +25,6 @@ extern "C" {
 }
 /// trap 初始化
 pub fn init() {
-    info!("interrupt init");
     external_interrupt_enable();
     set_kernel_trap_entry();
     enable_stimer_interrupt();

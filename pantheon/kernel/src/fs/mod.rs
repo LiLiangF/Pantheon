@@ -16,7 +16,6 @@ use nix::{CreateMode, OpenFlags};
 use crate::fs::ext4::{list_apps, open};
 
 pub fn init() {
-    info!("Pantheon OS Fs Begin Init");
     open(
         "/proc".into(),
         OpenFlags::O_DIRECTROY | OpenFlags::O_CREATE,

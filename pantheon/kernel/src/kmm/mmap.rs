@@ -6,7 +6,7 @@ use kmem::{
     frame_allocator::FrameTracker,
 };
 use ktime::time_trace;
-use log::info;
+use log::{debug, info};
 use nix::{MmapFlags, MmapProts};
 use utils::user_buffer::UserBuffer;
 use vfs::{file::SeekFrom, File};
@@ -51,9 +51,8 @@ impl MmapManager {
         let end = VirtAddr(start_va.0 + len);
         // use lazy map
         let mut offset = offset;
-        info!("mmap push");
         for vpn in VPNRange::from_va(start_va, end) {
-            info!("[DEBUG] mmap map vpn:{:x?}", vpn);
+            debug!("[DEBUG] mmap map vpn:{:x?}", vpn);
             let mmap_page = MmapPage::new(vpn, prot, flags, false, file.clone(), offset);
             self.mmap_map.insert(vpn, mmap_page);
             offset += PAGE_SIZE;
@@ -66,7 +65,6 @@ impl MmapManager {
     }
     pub fn remove(&mut self, start_va: VirtAddr, len: usize) {
         let end_va = VirtAddr(start_va.0 + len);
-        info!("mmap remove");
         for vpn in VPNRange::from_va(start_va, end_va) {
             self.mmap_map.remove(&vpn);
             self.frame_trackers.remove(&vpn);

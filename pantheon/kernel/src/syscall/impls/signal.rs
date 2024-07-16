@@ -36,7 +36,8 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
         return Err(Errno::EINVAL);
     }
     if oldact as usize != 0 {
-        let old_action = task.sig_actions().get(signum as usize).unwrap();
+        let sigactions = task.sigactions.lock();
+        let old_action = sigactions.get(signum as usize).unwrap();
         unsafe {
             match old_action.sa_type {
                 SaHandlerType::Customized { handler } => {
@@ -48,6 +49,7 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
                     oldact.copy_from(&action as *const SigAction, 1);
                 }
             }
+            // oldact.copy_from(&old_action.sig_action as *const SigAction, 1);
             info!("[sys_sigaction]: sig {}, get old sig handler {:#x}, sa_mask {:#x}, sa_flags: {:#x}", signum, (*oldact).sa_handler as *const usize as usize, (*oldact).sa_mask, (*oldact).sa_flags);
         }
     }
@@ -55,14 +57,6 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
     if act as usize != 0 {
         let mut sigaction = unsafe { *act };
 
-        // 在 pcb 中注册给定的 signaction
-        // let mut sa = SigAction::new();
-        // copyin(token, &mut sa, act);
-        // kill 和 stop 信号不能被屏蔽
-        sigaction.sa_mask.sub(Signal::SIGKILL as u32);
-        sigaction.sa_mask.sub(Signal::SIGSTOP as u32);
-        sigaction.sa_mask.sub(Signal::SIGILL as u32);
-        sigaction.sa_mask.sub(Signal::SIGSEGV as u32);
         let new_sigaction = match sigaction.sa_handler {
             SIG_DFL => KSigAction::new(Signal::from(signum as i32)),
             SIG_IGN => {
@@ -87,9 +81,10 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
             signum, new_sigaction.sig_action.sa_handler as *const usize as usize, new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags, new_sigaction.sig_action.sa_restorer,
         );
         // warning
-        task.set_sigaction(signum as usize, new_sigaction);
-        // task.sig_actions_mut()
-        //     .set_sigaction(signum as usize, new_sigaction);
+        // task.set_sigaction(signum as usize, new_sigaction);
+        task.sigactions
+            .lock()
+            .set_sigaction(signum as usize, new_sigaction);
     }
 
     Ok(0)
@@ -111,10 +106,6 @@ pub fn sys_sigprocmask(
     if set as usize != 0 {
         let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
 
-        new_set.sub(Signal::SIGKILL as u32); // sub 函数保证即使不存在SIGKILL也无影响
-        new_set.sub(Signal::SIGSTOP as u32);
-        new_set.sub(Signal::SIGILL as u32);
-        new_set.sub(Signal::SIGSEGV as u32);
         trace!(
             "[sys_sigprocmask](how {} new_set: {:?},old_set: {:?})",
             how,
@@ -124,7 +115,7 @@ pub fn sys_sigprocmask(
         let how = MaskFlags::from_how(how);
         match how {
             MaskFlags::SIG_BLOCK => *task.sig_mask_mut() |= new_set,
-            MaskFlags::SIG_UNBLOCK => task.sig_mask_mut().remove(new_set),
+            MaskFlags::SIG_UNBLOCK => *task.sig_mask_mut() &= !new_set,
             MaskFlags::SIG_SETMASK => *task.sig_mask_mut() = new_set,
             _ => panic!("ENOSYS"),
         }
@@ -137,7 +128,7 @@ pub fn sys_sigprocmask(
 /// if pid = 0 add process group and send signal to every process in group
 
 pub fn sys_kill(pid: isize, signal: u32) -> Result {
-    // println!("[sys_kill] send signal {} to proc {}", signal, pid);
+    info!("[sys_kill] send signal {} to proc {}", signal, pid);
     if signal == 0 {
         return Ok(0);
     }

@@ -63,8 +63,10 @@ bitflags! {
          const CHILD_CLEARTID = 0x00200000;
          /* Unused, ignored */
          const CLONE_DETACHED = 0x00400000;
-        /* set the TID in the child */
+         /* set the TID in the child */
          const CHILD_SETTID = 0x01000000;
+         /* clear child signal handler */
+         const CHILD_CLEAR_SIGHAND = 0x100000000;
     }
 }
 

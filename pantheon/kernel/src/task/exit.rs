@@ -44,6 +44,12 @@ pub fn terminate_all_tasks_except_process() {
 
 /// Things the task need to do when it terminated
 pub fn handle_exit(task: &Arc<Task>) {
+    assert_ne!(
+        task.get_taskid(),
+        INIT_PROCESS,
+        "initproc die!!!, sepc {:#x}",
+        task.trap_context_mut().sepc
+    );
     info!("[handle_exit]: into handle");
     let tid = task.get_taskid();
     if tid == INIT_PROCESS {
@@ -56,11 +62,10 @@ pub fn handle_exit(task: &Arc<Task>) {
     }
     for child in tcb.children.iter() {
         let initproc = TASK_MANAGER.init_proc();
-        child.terminate();
+        // child.terminate();
         child.pcb().parent = Some(Arc::downgrade(&initproc));
         initproc.pcb().children.push(child.clone());
     }
-
     if let Some(tidaddress) = task.clear_child_tid() {
         check_mut_slice(tidaddress as *mut u8, core::mem::size_of::<usize>());
         unsafe {
@@ -74,20 +79,20 @@ pub fn handle_exit(task: &Arc<Task>) {
         TASK_MANAGER.remove(tid);
     } else {
         if let Some(proc) = tcb.parent.clone() {
-            let task = proc.upgrade().unwrap();
-            let signo: usize = Signal::SIGCHLD.into();
+            let parent = proc.upgrade().unwrap();
+            let signo: i32 = Signal::SIGCHLD.into();
             let siginfo = SigInfo {
-                si_signo: signo as i32,
+                si_signo: signo,
                 si_code: SigCode::User,
                 si_errno: 0,
                 otherinfo: OtherInfo::Extend {
                     si_pid: task.tgid() as u32,
-                    si_status: None,
+                    si_status: Some(task.exitcode()),
                     si_utime: None,
                     si_stime: None,
                 },
             };
-            task.proc_recv_siginfo(siginfo);
+            parent.proc_recv_siginfo(siginfo);
         }
     }
 }

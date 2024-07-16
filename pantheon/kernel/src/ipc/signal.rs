@@ -1,5 +1,12 @@
-use alloc::{collections::VecDeque, task::Wake};
-use core::{alloc::Layout, clone, ptr, task::Waker};
+use alloc::{collections::VecDeque, sync::Arc, task::Wake};
+use core::{
+    alloc::Layout,
+    clone,
+    future::Future,
+    pin::Pin,
+    ptr,
+    task::{Context, Poll, Waker},
+};
 
 use log::{debug, error, info, trace};
 use nix::{
@@ -15,6 +22,7 @@ use crate::{
     task::{
         exit::terminate_all_tasks,
         processor::{current_user_token, take_current_task, take_current_trap_cx},
+        task::Task,
     },
 };
 
@@ -67,10 +75,10 @@ impl PendingSigs {
         self.sigs_queue.push_back(siginfo);
     }
 
-    // #[inline]
-    // pub fn set_waker(&mut self, waker: Option<Waker>) {
-    //     self.waker = waker;
-    // }
+    #[inline]
+    pub fn set_waker(&mut self, waker: Option<Waker>) {
+        self.waker = waker;
+    }
 
     pub fn push_with_check(&mut self, siginfo: SigInfo) {
         if self.signal.if_contains(siginfo.si_signo as u32) {
@@ -78,6 +86,26 @@ impl PendingSigs {
         } else {
             self.signal.add(siginfo.si_signo as u32);
             self.push(siginfo);
+        }
+    }
+
+    #[inline]
+    pub fn has_expect_signals(&self, expect: SigMask) -> bool {
+        !(expect & self.signal).is_empty()
+    }
+
+    #[inline]
+    pub fn has_expect_signal(&self, expect: Signal) -> Option<SigInfo> {
+        if self.signal.if_contains(expect as u32) {
+            Some(
+                self.sigs_queue
+                    .iter()
+                    .find(|si| si.si_signo == expect as i32)
+                    .unwrap()
+                    .clone(),
+            )
+        } else {
+            None
         }
     }
 
@@ -89,7 +117,8 @@ impl PendingSigs {
         self.sigs_queue.len()
     }
 }
-
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
 pub struct SigActions {
     pub sigactions: [KSigAction; SIG_NUM],
 }
@@ -130,7 +159,7 @@ pub fn check_signal() -> Result {
     while cnt < total_len {
         let mut pending_sig = task.pending_signals.lock();
         let siginfo = pending_sig.pop().unwrap();
-        let sig_handler = task.sig_actions();
+        let sig_handler = task.sigactions.lock();
         let signo = siginfo.si_signo;
         trace!("[check_signal] find a signal {}", signo);
         cnt += 1;
@@ -274,4 +303,89 @@ fn sig_continue(sig: Signal) {
 /// 信号默认处理函数——忽略
 fn sig_ignore(_sig: Signal) {
     return;
+}
+
+/// wait for signals and don't need siginfo as return value
+pub struct WaitExpectSignals<'a> {
+    task: &'a Arc<Task>,
+    expect: SigMask,
+    set_waker: bool,
+}
+
+impl<'a> WaitExpectSignals<'a> {
+    pub fn new(task: &'a Arc<Task>, expect: SigMask) -> Self {
+        Self {
+            task,
+            expect,
+            set_waker: false,
+        }
+    }
+}
+
+impl<'a> Future for WaitExpectSignals<'a> {
+    type Output = ();
+    fn poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<Self::Output> {
+        if !self.set_waker {
+            self.task
+                .pending_signals
+                .lock()
+                .set_waker(Some(cx.waker().clone()));
+        };
+        // self.task
+        //     .with_mut_sig_pending(|pending| -> Poll<Self::Output> {
+        //         match pending.has_expect_signals(self.expect) {
+        //             true => {
+        //                 pending.set_waker(None);
+        //                 Poll::Ready(())
+        //             }
+        //             false => Poll::Pending,
+        //         }
+        //     })
+        let mut pending = self.task.pending_signals.lock();
+        if pending.has_expect_signals(self.expect) {
+            pending.set_waker(None);
+            Poll::Ready(())
+        } else {
+            Poll::Pending
+        }
+    }
+}
+
+/// wait for a signal and need the siginfo of the expected signal
+pub struct WaitExpectSignal<'a> {
+    task: &'a Arc<Task>,
+    expect: Signal,
+    set_waker: bool,
+}
+
+impl<'a> WaitExpectSignal<'a> {
+    pub fn new(task: &'a Arc<Task>, expect: Signal) -> Self {
+        Self {
+            task,
+            expect,
+            set_waker: false,
+        }
+    }
+}
+
+impl<'a> Future for WaitExpectSignal<'a> {
+    type Output = SigInfo;
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context) -> Poll<Self::Output> {
+        if !self.set_waker {
+            self.task
+                .pending_signals
+                .lock()
+                .set_waker(Some(cx.waker().clone()));
+            self.set_waker = true;
+            return Poll::Pending;
+        };
+
+        let mut pending = self.task.pending_signals.lock();
+        if let Some(siginfo) = pending.has_expect_signal(self.expect) {
+            pending.set_waker(None);
+            Poll::Ready(siginfo)
+        } else {
+            Poll::Pending
+        }
+    }
 }

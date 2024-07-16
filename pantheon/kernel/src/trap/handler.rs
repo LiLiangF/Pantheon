@@ -5,7 +5,7 @@
 use kmem::address::VirtAddr;
 use ktime::{get_time_duration, get_timeval, set_next_trigger, timer::TIMER_QUEUE};
 use log::{debug, error, info, trace, warn};
-use nix::TimeVal;
+use nix::{OtherInfo, SigCode, SigInfo, Signal, TimeVal};
 use riscv::register::{
     scause::{self, Exception, Interrupt, Trap},
     sepc, stval,
@@ -102,7 +102,7 @@ pub async fn user_trap_handler() {
             );
             // current_add_signal(Signal::SIGSEGV);
             task.set_zombie();
-            panic!()
+            // panic!()
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {
@@ -137,8 +137,6 @@ pub async fn user_trap_handler() {
     }
 }
 
-// todo
-#[allow(unused)]
 pub fn check_interval_timer() {
     let task = take_current_task();
     let mut inner = task.pcb();
@@ -156,6 +154,11 @@ pub fn check_interval_timer() {
         } else {
             itimer.timer_value.it_value = itimer.timer_value.it_interval;
         }
-        // inner.pending_signals.set(SigMask::SIGALRM, true);
+        take_current_task().proc_recv_siginfo(SigInfo {
+            si_signo: Signal::SIGALRM.into(),
+            si_code: SigCode::Kernel,
+            si_errno: 0,
+            otherinfo: OtherInfo::Basic,
+        })
     }
 }

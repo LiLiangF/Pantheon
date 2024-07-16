@@ -106,6 +106,12 @@ impl Into<usize> for Signal {
     }
 }
 
+impl Into<i32> for Signal {
+    fn into(self) -> i32 {
+        self as i32
+    }
+}
+
 impl From<i32> for Signal {
     fn from(value: i32) -> Self {
         if value < 0 {

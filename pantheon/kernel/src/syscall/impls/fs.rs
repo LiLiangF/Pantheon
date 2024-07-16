@@ -446,7 +446,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
         // let buffer: &mut [u8] = buf_writer.buffer(0)?;
         let readsize = file.read(buf.len(), buf).await as isize;
-        // println!("buf {:?}", buf);
         trace!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {
@@ -519,21 +518,14 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
             //     continue;
             // }
             check_const_slice(iov_base as *const u8, iov_len);
-            // let buf =
-            //     unsafe { core::slice::from_raw_parts(iov.iov_base as *const u8,
-            // iov.iov_len) };
             let buf = unsafe { core::slice::from_raw_parts(iov_base as *const u8, iov_len) };
-
             total_write_len += file.write(buf.len(), buf).await;
 
             // addr += iovec_size;
         }
-        trace!(
+        info!(
             "[sys_writev] fd {:?}, iovp addr:{:#x},iovcnt:{:?},total_write_len{:?}",
-            fd,
-            iovp as usize,
-            iovcnt,
-            total_write_len
+            fd, iovp as usize, iovcnt, total_write_len
         );
         Ok(total_write_len as isize)
     } else {

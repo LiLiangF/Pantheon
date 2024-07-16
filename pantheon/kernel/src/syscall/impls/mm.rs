@@ -43,11 +43,6 @@ pub fn sys_mmap(
     fd: isize,
     offset: usize,
 ) -> Result {
-    info!(
-        "[sys_mmap]: start...  addr {:#x}, len {:#x}, fd {}, offset {:#x}, flags {:?}, prot {:?}",
-        addr, length, fd, offset, flags, prot
-    );
-
     let mut padding = PAGE_SIZE - length % PAGE_SIZE;
     if padding == PAGE_SIZE {
         padding = 0;
@@ -57,8 +52,12 @@ pub fn sys_mmap(
     let fd_table = task.fd_table.lock();
     let prot = MmapProts::from_bits(prot).expect("unsupported mmap prot");
     let mut flags = MmapFlags::from_bits(flags).expect("unsupported mmap flags");
-    flags.remove(MmapFlags::MAP_PRIVATE);
-    flags |= MmapFlags::MAP_SHARED;
+    info!(
+        "[sys_mmap]: start...  addr {:#x}, len {:#x}, fd {}, offset {:#x}, flags {:?}, prot {:?}",
+        addr, length, fd, offset, flags, prot
+    );
+    // flags.remove(MmapFlags::MAP_PRIVATE);
+    // flags |= MmapFlags::MAP_SHARED;
     if length == 0 {
         return Err(Errno::EINVAL);
     }

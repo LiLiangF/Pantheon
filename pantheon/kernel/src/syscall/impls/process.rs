@@ -2,6 +2,7 @@
 
 use alloc::{
     string::{String, ToString},
+    sync::Arc,
     vec::Vec,
 };
 use core::{borrow::Borrow, time::Duration};
@@ -15,11 +16,13 @@ use nix::{
     CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, RobustList,
     SchedParam, SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
 };
+use sbi_rt::NoReason;
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
 use crate::{
     fs::{ext4::open, fdtable::RLimit, pipe::make_pipe},
+    ipc::signal::WaitExpectSignal,
     kmm::{check_mut_slice, copyout, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr_array, UserBufferWriter},
@@ -139,6 +142,23 @@ bitflags! {
         const WNOHANG = 1;
         const WUNTRACED = 1 << 1;
         const WCONTINUED = 1 << 3;
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum PidSelection {
+    Group(Option<usize>),
+    Task(Option<usize>),
+}
+
+impl From<isize> for PidSelection {
+    fn from(value: isize) -> Self {
+        match value {
+            -1 => PidSelection::Task(None),
+            0 => PidSelection::Group(None),
+            x if x > 0 => PidSelection::Task(Some(x as usize)),
+            x => PidSelection::Group(Some(x as usize)),
+        }
     }
 }
 
@@ -606,12 +626,6 @@ pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
         return_errno!(Errno::EINVAL, "currently only supports RUSAGE_SELF");
     }
     let mut userbuf_writer = UserBufferWriter::new(usage, core::mem::size_of::<RUsage>())?;
-    // let userbuf: &mut [u8] = userbuf_writer.buffer(0)?;
-    // let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(
-    //     token,
-    //     usage,
-    //     core::mem::size_of::<RUsage>(),
-    // ));
     let mut rusage = RUsage::new();
     // todo change way
     take_current_task().pcb_map(|proc| {

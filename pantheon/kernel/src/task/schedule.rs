@@ -10,8 +10,12 @@ use log::info;
 use utils::async_utils;
 
 use crate::{
+    ipc::signal::check_signal,
     task::{exit::handle_exit, processor::get_current_processor, task::Task},
-    trap::{handler::user_trap_handler, trap_return},
+    trap::{
+        handler::{check_interval_timer, user_trap_handler},
+        trap_return,
+    },
 };
 
 pub async fn user_loop(task: Arc<Task>) {
@@ -25,6 +29,7 @@ pub async fn user_loop(task: Arc<Task>) {
         if task.is_zombie() {
             break;
         }
+        check_interval_timer();
     }
     info!("task {} terminated", task.get_taskid());
     handle_exit(&task);

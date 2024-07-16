@@ -21,8 +21,9 @@ use log::{debug, info, trace, warn};
 use nix::{
     info, AuxEntry, CloneFlags, CpuMask, IntervalTimer, KSigAction, MmapFlags, MmapProts,
     RobustList, SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
+    MAX_SIGNUM,
 };
-use riscv::register::scause::Scause;
+use riscv::{asm::sfence_vma_all, register::scause::Scause};
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::TrapContext;
 use vfs::File;
@@ -66,6 +67,7 @@ pub struct Task {
 
     // signal
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
+    pub sigactions: Arc<SpinMutex<SigActions>>,
     pub sig_struct: SyncUnsafeCell<SignalStruct>,
 
     // irq
@@ -114,8 +116,7 @@ pub struct ThreadInfo {
 pub struct SignalStruct {
     pub sigmask: SigMask, // 用于表明被阻塞的信号，任务不处理这些信号
 
-    pub sigactions: SigActions,
-
+    // pub sigactions: SigActions,
     pub sigucontext_ptr: AtomicUsize,
 
     pub sigstack: Option<SignalStack>,
@@ -125,7 +126,7 @@ impl SignalStruct {
     pub fn new() -> Self {
         Self {
             sigmask: SigMask::empty(),
-            sigactions: SigActions::new(),
+            // sigactions: SigActions::new(),
             sigucontext_ptr: AtomicUsize::new(0),
             sigstack: None,
         }
@@ -240,13 +241,13 @@ impl Task {
         unsafe { (*self.sig_struct.get()).sigstack = Some(sigstack) }
     }
 
-    pub fn sig_actions(&self) -> &SigActions {
-        unsafe { &(*self.sig_struct.get()).sigactions }
-    }
+    // pub fn sig_actions(&self) -> &SigActions {
+    //     unsafe { &(*self.sig_struct.get()).sigactions }
+    // }
 
-    pub fn sig_actions_mut(&self) -> &mut SigActions {
-        unsafe { &mut (*self.sig_struct.get()).sigactions }
-    }
+    // pub fn sig_actions_mut(&self) -> &mut SigActions {
+    //     unsafe { &mut (*self.sig_struct.get()).sigactions }
+    // }
 
     pub fn cpu_mask_mut(&self) -> &mut CpuMask {
         unsafe { &mut (*self.threadinfo.get()).cpu_mask }
@@ -321,13 +322,15 @@ impl Task {
         // pending_sig.push_with_check(siginfo);
     }
 
+    #[allow(unused)]
     /// Set sigaction for all threads in  process
     pub fn set_sigaction(&self, signum: usize, new_sigaction: KSigAction) {
         self.pcb_map(|proc| {
             for (_, thread) in proc.thread_group.tasks.iter() {
                 if let Some(thread) = thread.upgrade() {
                     thread
-                        .sig_actions_mut()
+                        .sigactions
+                        .lock()
                         .set_sigaction(signum, new_sigaction)
                 }
             }
@@ -341,6 +344,12 @@ impl Task {
         } else {
             lock.insert(interupt_num, 0);
         };
+    }
+
+    pub fn remove_child(self: &Arc<Self>, child: &Arc<Task>) {
+        let mut children = &mut self.pcb().children;
+        let index = children.iter().position(|c| Arc::ptr_eq(c, child)).unwrap();
+        children.remove(index);
     }
 }
 
@@ -378,7 +387,7 @@ impl ProcessInfo {
             .iter()
             .enumerate()
             .find(|(_, child)| {
-                child.pcb().is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
+                child.is_zombie() && (child.get_taskid() == pid as usize || pid == -1)
             })
             .map(|(index, _)| index);
         res
@@ -409,6 +418,7 @@ impl Task {
             pgid: AtomicUsize::new(0),
             tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            sigactions: Arc::new(SpinMutex::new(SigActions::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
@@ -622,7 +632,7 @@ impl Task {
             memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
             )));
-            unsafe { core::arch::asm!("sfence.vma") }
+            riscv::asm::sfence_vma_all();
         }
         let taskid = tid_alloc();
         info!(
@@ -651,11 +661,21 @@ impl Task {
         };
         let tgid = taskid.0;
         let pgid = self.get_pgid();
+        // do not know if need sighand
         let child_task = Arc::new(Self {
             task_id: taskid,
             pgid: AtomicUsize::new(pgid),
             tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            sigactions: if flags.contains(CloneFlags::SIGHAND) {
+                self.sigactions.clone()
+            } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
+                Arc::new(SpinMutex::new(SigActions::new()))
+            } else {
+                // parent sigactions
+                self.sigactions.clone()
+                // Arc::new(SpinMutex::new(SigActions::new()))
+            },
             memory_set,
             fd_table: Arc::new(SpinMutex::new(fd_table)),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
@@ -701,7 +721,7 @@ impl Task {
             memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
             )));
-            unsafe { core::arch::asm!("sfence.vma") }
+            unsafe { riscv::asm::sfence_vma_all() };
         }
         let taskid = tid_alloc();
         info!(
@@ -714,6 +734,15 @@ impl Task {
             tgid: AtomicUsize::new(tgid),
             pgid: AtomicUsize::new(pgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            sigactions: if flags.contains(CloneFlags::SIGHAND) {
+                self.sigactions.clone()
+            } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
+                Arc::new(SpinMutex::new(SigActions::new()))
+            } else {
+                // parent sigactions
+                // Arc::new(SpinMutex::new(SigActions::new()))
+                self.sigactions.clone()
+            },
             memory_set,
             fd_table: self.fd_table.clone(),
             pcb: self.pcb.clone(),
@@ -857,10 +886,15 @@ impl Task {
         } else {
             fd_table[fd as usize].clone()
         };
+        info!(
+            "mmap_manager push start va :{:#x} , length {:#x}",
+            start_va.0, length
+        );
 
         memory_set
             .mmap_manager
             .push(start_va, length, prot, flags, offset, file);
+        // memory_set.lazy_mmap(start_va.floor()).await;
         drop(memory_set);
         start_va.0
     }

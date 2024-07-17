@@ -13,7 +13,7 @@ use core::{
     task::Waker,
 };
 
-use config::{FD_LIMIT, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
+use config::{FD_LIMIT, INIT_PROCESS, PAGE_SIZE, USER_HEAP_SIZE, USER_STACK_SIZE};
 use kmem::address::{VirtAddr, VirtPageNum};
 use kpath::AbsolutePath;
 use ksync::mutex::{KernelLockAction, SpinMutex};
@@ -23,6 +23,7 @@ use nix::{
     RobustList, SigAction, SigInfo, SigMask, SignalStack, UContext, AT_EXECFN, AT_NULL, AT_RANDOM,
     MAX_SIGNUM,
 };
+use rand_core::le;
 use riscv::{asm::sfence_vma_all, register::scause::Scause};
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::TrapContext;
@@ -97,6 +98,8 @@ pub struct ProcessInfo {
 
     // process resource
     pub rlimit_nofile: RLimit,
+    #[cfg(not(feature = "multicore"))]
+    pub pselect_times: u8,
 }
 
 pub struct ThreadInfo {
@@ -281,6 +284,16 @@ impl Task {
         unsafe { (*self.threadinfo.get()).waker = Some(waker) };
     }
 
+    pub fn get_waker(&self) -> &Option<Waker> {
+        unsafe { &(*self.threadinfo.get()).waker }
+    }
+
+    pub fn wake(&self) {
+        debug_assert!(!(self.is_zombie()));
+        let waker = self.get_waker();
+        waker.as_ref().unwrap().wake_by_ref();
+    }
+
     /// Set the signal context for the current task
     // pub fn set_signal_context(&self, signal_context: UContext) {
     //     unsafe {
@@ -306,10 +319,15 @@ impl Task {
 
     ///
     pub fn proc_recv_siginfo(&self, siginfo: SigInfo) {
+        // let mut sig_delivered = false;
         self.pcb_map(|proc| {
             for (_, task) in proc.thread_group.tasks.iter() {
                 if let Some(task) = task.upgrade() {
+                    // if task.sig_mask().if_contains(siginfo.si_signo) {
+                    //     continue;
+                    // };
                     task.thread_recv_siginfo(siginfo);
+                    // sig_delivered = true;
                 }
             }
         });
@@ -318,8 +336,14 @@ impl Task {
     /// todo:: Add signal waker
     pub fn thread_recv_siginfo(&self, siginfo: SigInfo) {
         self.pending_signals.lock().push_with_check(siginfo);
-        // let mut pending_sig = self.pending_signals.lock();
-        // pending_sig.push_with_check(siginfo);
+        if self
+            .pending_signals
+            .lock()
+            .should_wake
+            .if_contains(siginfo.si_signo as u32)
+        {
+            self.wake()
+        };
     }
 
     #[allow(unused)]
@@ -433,6 +457,8 @@ impl Task {
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
                 futex_queue: FutexQueue::new(),
+                #[cfg(not(feature = "multicore"))]
+                pselect_times: 0,
             })),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context: {
@@ -673,8 +699,8 @@ impl Task {
                 Arc::new(SpinMutex::new(SigActions::new()))
             } else {
                 // parent sigactions
-                self.sigactions.clone()
-                // Arc::new(SpinMutex::new(SigActions::new()))
+                // self.sigactions.clone()
+                Arc::new(SpinMutex::new(SigActions::new()))
             },
             memory_set,
             fd_table: Arc::new(SpinMutex::new(fd_table)),
@@ -689,6 +715,8 @@ impl Task {
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
                 futex_queue: FutexQueue::new(),
+                #[cfg(not(feature = "multicore"))]
+                pselect_times: 0,
             })),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
@@ -740,8 +768,7 @@ impl Task {
                 Arc::new(SpinMutex::new(SigActions::new()))
             } else {
                 // parent sigactions
-                // Arc::new(SpinMutex::new(SigActions::new()))
-                self.sigactions.clone()
+                Arc::new(SpinMutex::new(SigActions::new()))
             },
             memory_set,
             fd_table: self.fd_table.clone(),

@@ -19,6 +19,7 @@ use nix::{
     OpenFlags, SeekFlags, SigMask, SigSet, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
 };
 use spin::barrier::BarrierWaitResult;
+use task::ops::yield_now;
 use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
@@ -1240,6 +1241,9 @@ pub fn sys_sync() -> Result {
     Ok(0)
 }
 
+#[cfg(not(feature = "multicore"))]
+const MAX_PSELECT_TIMES: u8 = 5;
+
 /// pselect主要目的是监视一组文件描述符的状态变化，
 /// 并在任何一个文件描述符准备好读、写或有异常时返回。 readfds_ptr，
 /// writefds_ptr，exceptfds_ptr：这些是指向文件描述符集的指针，分别用于监视读、
@@ -1388,16 +1392,16 @@ pub async fn sys_pselect6(
     }
     info!("[sys_pselect] concerned fds {:?}", fds);
 
-    // #[cfg(not(feature = "multi_hart"))]
-    // let times = {
-    //     let times = current_process().inner_handler(|proc| {
-    //         let times = proc.pselect_times;
-    //         proc.pselect_times += 1;
-    //         times
-    //     });
-    //     info!("[sys_pselect] current times: {}", times);
-    //     times
-    // };
+    #[cfg(not(feature = "multicore"))]
+    let times = {
+        let times = take_current_task().pcb_map(|proc| {
+            let times = proc.pselect_times;
+            proc.pselect_times += 1;
+            times
+        });
+        info!("[sys_pselect] current times: {}", times);
+        times
+    };
 
     // 函数创建一个IOMultiplexFuture，并等待它完成。如果提供了超时，
     // 它将使用TimeoutTaskFuture来等待。 如果在超时期间完成，它将返回结果，
@@ -1418,13 +1422,13 @@ pub async fn sys_pselect6(
                 } else {
                     info!("[sys_pselect]: ready");
                 }
-                // #[cfg(not(feature = "multi_hart"))]
-                // {
-                //     if times == MAX_PSELECT_TIMES {
-                //         current_process().inner_handler(|proc| proc.pselect_times = 0);
-                //         thread::yield_now().await;
-                //     }
-                // }
+                #[cfg(not(feature = "multicore"))]
+                {
+                    if times == MAX_PSELECT_TIMES {
+                        take_current_task().pcb_map(|proc| proc.pselect_times = 0);
+                        yield_now().await;
+                    }
+                }
                 return ret;
             }
             TimeoutTaskResult::TimeOut => {
@@ -1433,8 +1437,8 @@ pub async fn sys_pselect6(
                 } else {
                     debug!("[sys_pselect]: timeout!");
                 }
-                // #[cfg(not(feature = "multi_hart"))]
-                // current_process().inner_handler(|proc| proc.pselect_times = 0);
+                #[cfg(not(feature = "multicore"))]
+                take_current_task().pcb_map(|proc| proc.pselect_times = 0);
                 return Ok(0);
             }
         }

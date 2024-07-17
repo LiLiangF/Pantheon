@@ -82,3 +82,32 @@ pub fn block_on<T>(fut: impl Future<Output = T>) -> T {
         }
     }
 }
+pub async fn suspend_now() {
+    SuspendFuture::new().await
+}
+
+struct SuspendFuture {
+    has_suspended: bool,
+}
+
+impl SuspendFuture {
+    const fn new() -> Self {
+        Self {
+            has_suspended: false,
+        }
+    }
+}
+
+impl Future for SuspendFuture {
+    type Output = ();
+
+    fn poll(mut self: Pin<&mut Self>, _cx: &mut Context) -> Poll<Self::Output> {
+        match self.has_suspended {
+            true => Poll::Ready(()),
+            false => {
+                self.has_suspended = true;
+                Poll::Pending
+            }
+        }
+    }
+}

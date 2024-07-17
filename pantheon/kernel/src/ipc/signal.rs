@@ -53,6 +53,7 @@ pub struct PendingSigs {
     pub signal: SigMask,
     pub sigs_queue: VecDeque<SigInfo>,
     pub waker: Option<Waker>,
+    pub should_wake: SigMask,
 }
 
 impl PendingSigs {
@@ -61,6 +62,7 @@ impl PendingSigs {
             sigs_queue: VecDeque::new(),
             signal: SigMask::empty(),
             waker: None,
+            should_wake: SigMask::empty(),
         }
     }
     pub fn pop(&mut self) -> Option<SigInfo> {
@@ -115,6 +117,22 @@ impl PendingSigs {
 
     pub fn total_len(&self) -> usize {
         self.sigs_queue.len()
+    }
+
+    pub fn dequeue_except(&mut self, except: SigMask) -> Option<SigInfo> {
+        let x = self.signal & except;
+        if x.is_empty() {
+            return None;
+        }
+        for i in 0..self.sigs_queue.len() {
+            let sig = self.sigs_queue[i].si_signo;
+            if x.if_contains(sig as u32) {
+                self.signal.sub(sig as u32);
+                return self.sigs_queue.remove(i);
+            }
+        }
+        error!("[dequeue_except] I suppose it won't go here");
+        None
     }
 }
 #[derive(Debug, Clone, Copy)]
@@ -377,7 +395,7 @@ impl<'a> Future for WaitExpectSignal<'a> {
                 .lock()
                 .set_waker(Some(cx.waker().clone()));
             self.set_waker = true;
-            return Poll::Pending;
+            // Poll::Pending
         };
 
         let mut pending = self.task.pending_signals.lock();
@@ -387,5 +405,12 @@ impl<'a> Future for WaitExpectSignal<'a> {
         } else {
             Poll::Pending
         }
+    }
+}
+
+impl Task {
+    pub fn set_wake_up_signal(&self, except: SigMask) {
+        // debug_assert!(self.is_interruptable());
+        self.pending_signals.lock().should_wake = except;
     }
 }

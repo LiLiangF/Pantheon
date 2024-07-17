@@ -14,11 +14,15 @@ use ktime::{get_time, get_time_duration};
 use log::{debug, info, trace, warn};
 use nix::{
     CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, RobustList,
-    SchedParam, SigCode, SigInfo, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF, SCHED_OTHER,
+    SchedParam, SigCode, SigInfo, SigMask, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF,
+    SCHED_OTHER,
 };
 use sbi_rt::NoReason;
 use task::ops::yield_now;
-use utils::errno::{Errno, Result};
+use utils::{
+    async_utils::suspend_now,
+    errno::{Errno, Result},
+};
 
 use crate::{
     fs::{ext4::open, fdtable::RLimit, pipe::make_pipe},
@@ -162,93 +166,111 @@ impl From<isize> for PidSelection {
     }
 }
 
-struct WaitFuture {
-    options: WaitOption,
-    pid: usize,
-    exit_status_addr: usize,
-}
-
-impl WaitFuture {
-    fn new(options: WaitOption, pid: usize, exit_status_addr: usize) -> Self {
-        Self {
-            options,
-            pid,
-            exit_status_addr,
-        }
-    }
-}
-
 // #define SYS_wait4 260
 pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Result {
     info!("[sys_wait4]: enter, pid {}, options {:#x}", pid, options);
-    let process = take_current_task();
+    let task = take_current_task();
     let options = WaitOption::from_bits(options).ok_or(Errno::EINVAL)?;
-    loop {
-        if let Some((found_pid, exit_code)) = process.pcb_map(|proc| {
-            // find a child process
-            if !proc
-                .children
+    let target: PidSelection = pid.into();
+    let children = task.pcb().children.clone();
+    if children.is_empty() {
+        return_errno!(Errno::ECHILD);
+    }
+    let target_task = match target {
+        PidSelection::Task(None) => children.into_iter().find(|task| task.is_zombie()),
+        PidSelection::Group(None) => unimplemented!(),
+        PidSelection::Task(pid) => {
+            if let Some(task) = children
                 .iter()
-                .any(|p| pid as isize == -1 || pid as usize == p.get_taskid())
+                .find(|task| task.get_taskid() == pid.unwrap())
+                .cloned()
             {
-                if pid == 1 && proc.children.is_empty() {
-                    shutdown();
+                if task.is_zombie() {
+                    Some(task)
+                } else {
+                    None
                 }
-                info!(
-                    "proc[{}] no such pid {} exit code addr {:#x}",
-                    take_current_task().get_taskid(),
-                    pid,
-                    exit_status_addr
-                );
-                // return_errno!(Errno::ECHILD, "pid {} does not exist", pid);
+            } else {
                 return_errno!(Errno::ECHILD);
             }
-            let idx = proc.check_child(pid);
-            if let Some(idx) = idx {
-                let child = proc.children.remove(idx);
-
-                // After being removed, the child process may still not be destructed
-                // because the child process's threads may still alive and own its reference
-                // TODO: not sure whether we should exit all of its threads in advance
-                // // confirm that child will be deallocated after removing from children list
-                let found_pid = child.get_taskid();
-                // get child's exit code
-                let exit_code = child.exitcode();
+        }
+        PidSelection::Group(x) => unimplemented!(),
+    };
+    if let Some(res_task) = target_task {
+        if exit_status_addr != 0 {
+            task.check_lazy(exit_status_addr.into());
+            info!(
+                "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
+                exit_status_addr
+            );
+            let exit_status_ptr = exit_status_addr as *mut i32;
+            unsafe {
+                exit_status_ptr.write_volatile((res_task.exitcode() & 0xff) << 8);
                 info!(
-                    "[sys_waitpid]: found pid {} exit code {:?}",
-                    found_pid, exit_code
+                    "[sys_waitpid]: write pid to exit_code_ptr after, exit code {:#x}",
+                    (*exit_status_ptr & 0xff00) >> 8
                 );
-                Ok(Some((found_pid as isize, exit_code as i32)))
+            };
+        }
+        let taskid = res_task.get_taskid();
+        task.remove_child(&res_task);
+        // assert_eq!(Arc::strong_count(&res_task), 1);
+        // children.remove(taskid);
+        TASK_MANAGER.remove(taskid);
+        return Ok(res_task.tgid() as isize);
+    } else if options.contains(WaitOption::WNOHANG) {
+        return Ok(0);
+    } else {
+        let (found_pid, exit_code) = loop {
+            task.set_wake_up_signal(!*task.sig_mask() | SigMask::SIGCHLD);
+            info!("suspend_now");
+            suspend_now().await;
+            let siginfo = task.pending_signals.lock().dequeue_except(SigMask::SIGCHLD);
+            if let Some(siginfo) = siginfo {
+                if let OtherInfo::Extend {
+                    si_pid,
+                    si_status,
+                    si_stime,
+                    si_utime,
+                } = siginfo.otherinfo
+                {
+                    match target {
+                        PidSelection::Task(None) => break (si_pid, si_status),
+                        PidSelection::Task(target_pid) => {
+                            if si_pid as usize == target_pid.unwrap() {
+                                break (si_pid, si_status);
+                            }
+                        }
+                        PidSelection::Group(_) => unimplemented!(),
+                        PidSelection::Group(None) => unimplemented!(),
+                    }
+                }
             } else {
-                // the child still alive
-                Ok(None)
-            }
-        })? {
-            if exit_status_addr != 0 {
-                let task = take_current_task();
-                task.check_lazy(exit_status_addr.into());
-                info!(
-                    "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
-                    exit_status_addr
-                );
-                let exit_status_ptr = exit_status_addr as *mut i32;
-                unsafe {
-                    exit_status_ptr.write_volatile((exit_code & 0xff) << 8);
-                    info!(
-                        "[sys_waitpid]: write pid to exit_code_ptr after, exit code {:#x}",
-                        (*exit_status_ptr & 0xff00) >> 8
-                    );
-                };
-            }
-            return Ok(found_pid);
-        } else {
-            if options.contains(WaitOption::WNOHANG) {
-                info!("[sys_waitpid]: no child process found, options WNOHANG, return ECHILD");
-                return Ok(0);
-            } else {
-                yield_now().await;
+                return_errno!(Errno::EINTR);
             }
         };
+        if exit_status_addr != 0 {
+            task.check_lazy(exit_status_addr.into());
+            info!(
+                "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
+                exit_status_addr
+            );
+            let exit_status_ptr = exit_status_addr as *mut i32;
+            unsafe {
+                exit_status_ptr.write_volatile((exit_code.unwrap() & 0xff) << 8);
+                info!(
+                    "[sys_waitpid]: write pid to exit_code_ptr after, exit code {:#x}",
+                    (*exit_status_ptr & 0xff00) >> 8
+                );
+            };
+        }
+        let found_task = TASK_MANAGER.get(found_pid as usize).unwrap();
+        task.remove_child(&found_task);
+        // assert_eq!(Arc::strong_count(&found_task), 1);
+        // children.remove(found_pid);
+        TASK_MANAGER.remove(found_pid as usize);
+        drop(found_task);
+        return Ok(found_pid as isize);
     }
 }
 

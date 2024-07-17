@@ -57,15 +57,20 @@ pub fn handle_exit(task: &Arc<Task>) {
     }
     let mut tcb = task.pcb();
     // 将进程移到init proc下面
-    if tcb.children.is_empty() {
-        return;
+
+    if !tcb.children.is_empty() {
+        for child in tcb.children.iter() {
+            // if tcb.children.is_empty() {
+            //     return;
+            // }
+            let initproc = TASK_MANAGER.init_proc();
+            // child.terminate();
+            child.pcb().parent = Some(Arc::downgrade(&initproc));
+            initproc.pcb().children.push(child.clone());
+        }
     }
-    for child in tcb.children.iter() {
-        let initproc = TASK_MANAGER.init_proc();
-        // child.terminate();
-        child.pcb().parent = Some(Arc::downgrade(&initproc));
-        initproc.pcb().children.push(child.clone());
-    }
+
+    tcb.children.clear();
     if let Some(tidaddress) = task.clear_child_tid() {
         check_mut_slice(tidaddress as *mut u8, core::mem::size_of::<usize>());
         unsafe {

@@ -75,6 +75,7 @@ pub fn sys_mmap(
 
 // shmget 194
 pub fn sys_shmget(key: usize, size: usize, shmflg: usize) -> Result {
+    info!("create shm");
     let size = (size + PAGE_SIZE - 1) / PAGE_SIZE * PAGE_SIZE;
     assert!(size % PAGE_SIZE == 0);
     let mut new_key = key;
@@ -88,6 +89,7 @@ pub fn sys_shmget(key: usize, size: usize, shmflg: usize) -> Result {
 
 // shmctl 195
 pub fn sys_shmctl(key: usize, cmd: usize, _buf: *const u8) -> Result {
+    info!("remove shm");
     if cmd == IPC_RMID {
         remove_shm(key);
     } else {
@@ -98,6 +100,7 @@ pub fn sys_shmctl(key: usize, cmd: usize, _buf: *const u8) -> Result {
 
 // shmat 196
 pub fn sys_shmat(key: usize, address: usize, _shmflg: usize) -> Result {
+    info!("attach shm");
     let task = take_current_task();
     let mut memory_set = task.memory_set.lock();
     let address = if address == 0 {

@@ -1,12 +1,13 @@
 #![no_std]
 extern crate alloc;
 use alloc::collections::VecDeque;
-use log::info;
 use core::future::Future;
 
 use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use ksync::mutex::SpinMutex;
+use ktime::timer::TimerQueue;
 use lazy_static::*;
+use log::info;
 
 lazy_static! {
     static ref EXECUTOR: Executor = Executor::new();
@@ -65,6 +66,7 @@ pub fn run() {
     loop {
         if let Some(task) = EXECUTOR.fetch() {
             task.run();
+            TimerQueue::handle_timeout_events();
         } else {
             break;
         }

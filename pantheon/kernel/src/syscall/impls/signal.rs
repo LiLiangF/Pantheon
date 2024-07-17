@@ -148,7 +148,7 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
 
                     if let Some(proc) = TASK_MANAGER.get(id) {
                         debug!("send signal {} to proc {} in pgid {} ", signal, id, pgid);
-                        if proc.is_group_leader() {
+                        if proc.is_group_leader() && signal != 0 {
                             let siginfo = SigInfo {
                                 si_signo: signal as i32,
                                 si_code: SigCode::User,
@@ -160,7 +160,7 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
                                     si_stime: None,
                                 },
                             };
-                            task.proc_recv_siginfo(siginfo);
+                            proc.proc_recv_siginfo(siginfo);
                         }
                     } else {
                         debug!("[sys_kill] cannot find proc {}", id);
@@ -178,7 +178,7 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
                 }
                 let current_pid = t.get_taskid();
 
-                if t.is_group_leader() {
+                if t.is_group_leader() && signal != 0 {
                     let siginfo = SigInfo {
                         si_signo: signal as i32,
                         si_code: SigCode::User,
@@ -195,8 +195,54 @@ pub fn sys_kill(pid: isize, signal: u32) -> Result {
                 Ok(())
             })?;
         }
-        _ if pid > 0 => {}
-        _ if pid < -1 => {}
+        _ if pid > 0 => {
+            if let Some(task) = TASK_MANAGER.get(pid as usize) {
+                if task.is_group_leader() && signal != 0 {
+                    let siginfo = SigInfo {
+                        si_signo: signal as i32,
+                        si_code: SigCode::User,
+                        si_errno: 0,
+                        otherinfo: OtherInfo::Extend {
+                            si_pid: task.tgid() as u32,
+                            si_status: None,
+                            si_utime: None,
+                            si_stime: None,
+                        },
+                    };
+                    task.proc_recv_siginfo(siginfo)
+                } else {
+                    return_errno!(Errno::ESRCH);
+                }
+            } else {
+                return_errno!(Errno::ESRCH);
+            }
+        }
+        _ if pid < -1 => {
+            let pid = -pid;
+            let pgroup = PROCESS_GROUP_MANAGER.get_group_by_pgid(pid as usize);
+            for id in pgroup {
+                if let Some(proc) = TASK_MANAGER.get(id) {
+                    debug!("send signal {} to proc {} in pgid {} ", signal, id, pid);
+                    if proc.is_group_leader() && signal != 0 {
+                        let siginfo = SigInfo {
+                            si_signo: signal as i32,
+                            si_code: SigCode::User,
+                            si_errno: 0,
+                            otherinfo: OtherInfo::Extend {
+                                si_pid: pid as u32,
+                                si_status: None,
+                                si_utime: None,
+                                si_stime: None,
+                            },
+                        };
+                        proc.proc_recv_siginfo(siginfo);
+                    }
+                } else {
+                    debug!("[sys_kill] cannot find proc {}", id);
+                    return_errno!(Errno::ESRCH);
+                }
+            }
+        }
         _ => {}
     }
     Ok(0)

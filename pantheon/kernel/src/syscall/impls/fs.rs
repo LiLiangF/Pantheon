@@ -1237,6 +1237,7 @@ pub fn sys_statfs(path: *const u8, buf: *const u8) -> Result {
 
 // sync 81
 pub fn sys_sync() -> Result {
+    // write back to disk
     // sync_all();
     Ok(0)
 }

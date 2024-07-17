@@ -137,6 +137,7 @@ gen_syscallid! {
      SYS_GETPGID = 155,
      SYS_UNAME = 160,
      SYS_GETRUSAGE = 165,
+     SYS_UMASK = 166,
      SYS_GETTIMEOFDAY = 169,
      SYS_GETPID = 172,
      SYS_GETPPID = 173,
@@ -165,6 +166,7 @@ gen_syscallid! {
      SYS_EXECVE = 221,
      SYS_MMAP = 222,
      SYS_MPROTECT = 226,
+     SYS_MSYNC = 227,
      SYS_MADVISE = 233,
      SYS_WAIT4 = 260,
      SYS_PRLIMIT64 = 261,
@@ -424,6 +426,8 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             sys_pselect6(args[0], args[1], args[2], args[3], args[4], args[5]).await
         }
         SyscallId::SYS_FSYNC => Ok(0),
+        SyscallId::SYS_UMASK => Ok(0),
+        SyscallId::SYS_MSYNC => Ok(0),
     };
 
     match ret {

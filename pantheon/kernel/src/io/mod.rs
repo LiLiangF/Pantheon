@@ -1,4 +1,3 @@
-
 use alloc::vec::Vec;
 use core::{future::Future, task::Poll};
 
@@ -119,7 +118,7 @@ impl Future for IOMulFuture {
             Poll::Ready(Ok(cnt))
         } else {
             info!("[IOMultiplexFuture]: no event happens");
-            cx.waker().wake_by_ref();
+            // cx.waker().wake_by_ref();
             Poll::Pending
         }
     }

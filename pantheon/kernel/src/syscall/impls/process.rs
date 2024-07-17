@@ -10,7 +10,10 @@ use core::{borrow::Borrow, time::Duration};
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
 use klog::sbi::shutdown;
-use ktime::{get_time, get_time_duration};
+use ktime::{
+    get_time, get_time_duration,
+    timer::{CLOCK_MANAGER, CLOCK_PROCESS_CPUTIME_ID},
+};
 use log::{debug, info, trace, warn};
 use nix::{
     CloneFlags, CpuMask, CpuSet, CreateMode, OpenFlags, OtherInfo, RUsage, Resource, RobustList,
@@ -26,7 +29,6 @@ use utils::{
 
 use crate::{
     fs::{ext4::open, fdtable::RLimit, pipe::make_pipe},
-    ipc::signal::WaitExpectSignal,
     kmm::{check_mut_slice, copyout, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr_array, UserBufferWriter},
@@ -230,8 +232,8 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 if let OtherInfo::Extend {
                     si_pid,
                     si_status,
-                    si_stime,
-                    si_utime,
+                    si_stime: _,
+                    si_utime: _,
                 } = siginfo.otherinfo
                 {
                     match target {
@@ -388,7 +390,6 @@ pub fn sys_getpgid(pid: usize) -> Result {
             return Ok(pgid as isize);
         }
     }
-    Ok(0)
 }
 
 // getuid 174
@@ -447,26 +448,73 @@ pub fn sys_exit_group(exit_code: i32) -> Result {
     let task = take_current_task();
     trace!("[sys_exit_group] taskid : {}", task.get_taskid());
     terminate_all_tasks();
-    task.set_exitcode(exit_code);
+    if task.is_group_leader() {
+        task.set_exitcode(exit_code);
+    }
     Ok(0)
 }
 
 // clock_gettime 113
-pub fn sys_clock_gettime(_clk_id: usize, ts: *mut u64) -> Result {
-    if ts as usize == 0 {
+pub fn sys_clock_gettime(clock_id: usize, ts: *mut u64) -> Result {
+    let mut ts = ts as *mut TimeSpec;
+    trace!(
+        "[sys_clock_gettime] enter, clock_id: {}, ts: {:?}",
+        clock_id,
+        ts
+    );
+
+    if clock_id == CLOCK_PROCESS_CPUTIME_ID {
+        let task = take_current_task();
+        let mut user_time = Duration::ZERO;
+        let mut sys_time = Duration::ZERO;
+        for (_, thread) in task.pcb().thread_group.tasks.iter() {
+            if let Some(thread) = thread.upgrade() {
+                let threadinfo = unsafe { &(*thread.threadinfo.get()) };
+                user_time += threadinfo.timeinfo.utime;
+                sys_time += threadinfo.timeinfo.stime;
+            }
+        }
+
+        let cpu_time = user_time + sys_time;
+        trace!("[sys_clock_gettime] get process cpu time: {:?}", cpu_time);
+        unsafe {
+            ts.write_volatile(TimeSpec::from(cpu_time));
+        }
         return Ok(0);
     }
-    // let token = current_user_token();
-    let ticks = get_time();
-    let sec = (ticks / CLOCK_FREQ) as u64;
-    let nsec = ((ticks % CLOCK_FREQ) * (NSEC_PER_SEC / CLOCK_FREQ)) as u64;
-    unsafe {
-        *ts = sec;
-        *{ ts.add(1) } = nsec;
+    let manager_locked = CLOCK_MANAGER.lock();
+    let clock = manager_locked.0.get(&clock_id);
+    match clock {
+        Some(clock) => {
+            trace!("[sys_clock_gettime] find the clock, clock id {}", clock_id);
+            let dev_time = get_time_duration();
+            let clock_time = dev_time + *clock;
+            trace!("[sys_clock_gettime] get time {:?}", clock_time);
+            unsafe {
+                ts.write_volatile(TimeSpec::from(clock_time));
+            }
+            return Ok(0);
+        }
+        None => {
+            trace!("[sys_clock_gettime] Cannot find the clock: {}", clock_id);
+            return Err(Errno::EINVAL);
+        }
     }
-    // *translated_mut(token, ts) = sec;
-    // *translated_mut(token, unsafe { ts.add(1) }) = nsec;
-    Ok(0)
+
+    // if ts as usize == 0 {
+    //     return Ok(0);
+    // }
+    // // let token = current_user_token();
+    // let ticks = get_time();
+    // let sec = (ticks / CLOCK_FREQ) as u64;
+    // let nsec = ((ticks % CLOCK_FREQ) * (NSEC_PER_SEC / CLOCK_FREQ)) as u64;
+    // unsafe {
+    //     *ts = sec;
+    //     *{ ts.add(1) } = nsec;
+    // }
+    // // *translated_mut(token, ts) = sec;
+    // // *translated_mut(token, unsafe { ts.add(1) }) = nsec;
+    // Ok(0)
 }
 
 // prlimit64 261

@@ -183,6 +183,17 @@ pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
     Ok(0)
 }
 
+pub fn check_write_slice(buf: *const u8, len: usize) -> Result {
+    let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
+    let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
+    let mut va = buf_start;
+    while va < buf_end {
+        take_current_task().check_lazy_for_write(va);
+        va.0 += PAGE_SIZE;
+    }
+    Ok(0)
+}
+
 /// Copy data from `src` from memory set indicated by the given token into `dst`
 /// in kernel's memory set.
 pub fn copyin<T>(token: usize, dst: &mut T, src: *const T) {

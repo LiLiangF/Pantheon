@@ -22,7 +22,7 @@ use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
 #[cfg(not(feature = "no-page-cache"))]
-pub const INODE_CACHE_LIMIT: usize = 1024;
+pub const INODE_CACHE_LIMIT: usize = 2048;
 
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.

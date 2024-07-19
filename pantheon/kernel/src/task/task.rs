@@ -9,7 +9,7 @@ use core::{
     cell::SyncUnsafeCell,
     fmt::Debug,
     ptr::null,
-    sync::atomic::{AtomicI32, AtomicUsize, Ordering},
+    sync::atomic::{AtomicI32, AtomicU8, AtomicUsize, Ordering},
     task::Waker,
 };
 
@@ -36,7 +36,10 @@ use crate::{
         stdio::{Stdin, Stdout},
     },
     ipc::signal::{PendingSigs, SigActions, SignalContext},
-    kmm::memory_set::{self, LoadedELF, MemorySet},
+    kmm::{
+        check_mut_slice,
+        memory_set::{self, LoadedELF, MemorySet},
+    },
     syscall::futex::FutexQueue,
     task::{
         exit::terminate_all_tasks_except_process,
@@ -55,17 +58,19 @@ pub enum TaskStatus {
 
 pub struct Task {
     pub task_id: TaskId,
+    pub task_status: SpinMutex<TaskStatus>,
 
     pub tgid: AtomicUsize,
     pub pgid: AtomicUsize,
 
     pub memory_set: Arc<SpinMutex<MemorySet>>,
     pub fd_table: Arc<SpinMutex<FdTable>>,
-
+    pub thread_group: Arc<SpinMutex<ThreadGroup>>,
+    pub futex_queue: Arc<SpinMutex<FutexQueue>>,
     pub pcb: Arc<SpinMutex<ProcessInfo>>,
 
     pub threadinfo: SyncUnsafeCell<ThreadInfo>,
-
+    pub exit_signal: AtomicU8,
     // signal
     pub pending_signals: Arc<SpinMutex<PendingSigs>>,
     pub sigactions: Arc<SpinMutex<SigActions>>,
@@ -78,22 +83,18 @@ pub struct Task {
 }
 
 pub struct ProcessInfo {
-    pub task_status: TaskStatus,
-
     pub trap_cause: Option<Scause>,
 
     pub parent: Option<Weak<Task>>,
 
     pub children: Vec<Arc<Task>>,
 
-    pub thread_group: ThreadGroup,
-
     pub current_path: AbsolutePath,
 
     pub interval_timer: Option<IntervalTimer>,
 
     // futex
-    pub futex_queue: FutexQueue,
+    // pub futex_queue: FutexQueue,
     pub robust_list: RobustList,
 
     // process resource
@@ -165,14 +166,14 @@ impl Task {
     //     self.tgid.store(pid.0, Ordering::SeqCst);
     // }
 
-    pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
-        let task = &self.pcb().thread_group.group_leader;
-        if task.is_none() {
-            self.clone()
-        } else {
-            task.as_ref().unwrap().upgrade().unwrap()
-        }
-    }
+    // pub fn get_leader(self: &Arc<Self>) -> Arc<Task> {
+    //     let task = &self.pcb().thread_group.group_leader;
+    //     if task.is_none() {
+    //         self.clone()
+    //     } else {
+    //         task.as_ref().unwrap().upgrade().unwrap()
+    //     }
+    // }
 
     pub fn is_group_leader(&self) -> bool {
         // self.lock().thread_group.is_group_leader()
@@ -180,11 +181,11 @@ impl Task {
     }
 
     pub fn is_zombie(&self) -> bool {
-        self.pcb.lock().is_zombie()
+        *self.task_status.lock() == TaskStatus::Zombie
     }
 
     pub fn set_zombie(&self) {
-        self.pcb.lock().task_status = TaskStatus::Zombie;
+        *self.task_status.lock() = TaskStatus::Zombie;
     }
 
     pub fn set_exitcode(&self, exitcode: i32) {
@@ -195,8 +196,24 @@ impl Task {
         self.exitcode.load(Ordering::SeqCst)
     }
 
+    pub fn set_exitsignal(&self, exitsignal: u8) {
+        self.exit_signal.store(exitsignal, Ordering::SeqCst);
+    }
+
+    pub fn exitsignal(&self) -> u8 {
+        self.exit_signal.load(Ordering::SeqCst)
+    }
+
     pub fn pcb_map<T>(&self, f: impl FnOnce(&mut ProcessInfo) -> T) -> T {
         f(&mut self.pcb.lock())
+    }
+
+    pub fn thread_group_map<T>(&self, f: impl FnOnce(&mut ThreadGroup) -> T) -> T {
+        f(&mut self.thread_group.lock())
+    }
+
+    pub fn futex_map<T>(&self, f: impl FnOnce(&mut FutexQueue) -> T) -> T {
+        f(&mut self.futex_queue.lock())
     }
 
     /// Terminate this task
@@ -320,8 +337,13 @@ impl Task {
     ///
     pub fn proc_recv_siginfo(&self, siginfo: SigInfo) {
         // let mut sig_delivered = false;
-        self.pcb_map(|proc| {
-            for (_, task) in proc.thread_group.tasks.iter() {
+        info!(
+            "proc {:?} recv signal:{:?}",
+            self.get_taskid(),
+            siginfo.si_signo
+        );
+        self.thread_group_map(|tgroup| {
+            for (_, task) in tgroup.tasks.iter() {
                 if let Some(task) = task.upgrade() {
                     // if task.sig_mask().if_contains(siginfo.si_signo) {
                     //     continue;
@@ -335,6 +357,11 @@ impl Task {
 
     /// todo:: Add signal waker
     pub fn thread_recv_siginfo(&self, siginfo: SigInfo) {
+        info!(
+            "thread {:?} recv signal:{:?}",
+            self.get_taskid(),
+            siginfo.si_signo
+        );
         self.pending_signals.lock().push_with_check(siginfo);
         if self
             .pending_signals
@@ -349,8 +376,8 @@ impl Task {
     #[allow(unused)]
     /// Set sigaction for all threads in  process
     pub fn set_sigaction(&self, signum: usize, new_sigaction: KSigAction) {
-        self.pcb_map(|proc| {
-            for (_, thread) in proc.thread_group.tasks.iter() {
+        self.thread_group_map(|tgroup| {
+            for (_, thread) in tgroup.tasks.iter() {
                 if let Some(thread) = thread.upgrade() {
                     thread
                         .sigactions
@@ -387,18 +414,22 @@ impl Debug for Task {
 
 impl Drop for Task {
     fn drop(&mut self) {
-        info!("Task {} died!", self.get_taskid());
+        info!(
+            "Task {} died! Process id {}",
+            self.get_taskid(),
+            self.tgid()
+        );
     }
 }
 
 impl ProcessInfo {
-    fn status(&self) -> TaskStatus {
-        self.task_status
-    }
+    // fn status(&self) -> TaskStatus {
+    //     self.task_status
+    // }
 
-    pub fn is_zombie(&self) -> bool {
-        self.status() == TaskStatus::Zombie
-    }
+    // pub fn is_zombie(&self) -> bool {
+    //     self.status() == TaskStatus::Zombie
+    // }
 
     pub fn get_work_path(&self) -> AbsolutePath {
         self.current_path.clone()
@@ -439,24 +470,26 @@ impl Task {
         let tgid: usize = taskid.0;
         let task = Arc::new(Self {
             task_id: taskid,
+            task_status: SpinMutex::new(TaskStatus::Ready),
             pgid: AtomicUsize::new(0),
             tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             sigactions: Arc::new(SpinMutex::new(SigActions::new())),
             memory_set: Arc::new(SpinMutex::new(memory_set)),
             fd_table: Arc::new(SpinMutex::new(FdTable::new())),
+            thread_group: Arc::new(SpinMutex::new(ThreadGroup::new())),
+            futex_queue: Arc::new(SpinMutex::new(FutexQueue::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
-                task_status: TaskStatus::Ready,
                 trap_cause: None,
                 parent: None,
                 children: Vec::new(),
-                thread_group: ThreadGroup::new(),
+                // thread_group: ThreadGroup::new(),
                 // exit_code: None,
                 current_path: AbsolutePath::from_str("/"), // cwd
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
-                futex_queue: FutexQueue::new(),
+                // futex_queue: FutexQueue::new(),
                 #[cfg(not(feature = "multicore"))]
                 pselect_times: 0,
             })),
@@ -471,11 +504,12 @@ impl Task {
                 set_child_tid: None,
                 timeinfo: TimeInfo::new(),
             }),
+            exit_signal: AtomicU8::new(0),
             sig_struct: SyncUnsafeCell::new(SignalStruct::new()),
             interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
-        task.pcb().thread_group.add(task.clone());
+        task.thread_group.lock().add(task.clone());
         debug!("create a new task, pid {}", task.get_taskid());
         TASK_MANAGER.add(&task);
         PROCESS_GROUP_MANAGER.add_new_group(task.get_pgid());
@@ -493,7 +527,7 @@ impl Task {
             let mut sp = *user_sp;
             sp -= core::mem::size_of_val(slice);
             sp -= sp % core::mem::align_of::<T>();
-
+            check_mut_slice(sp as *mut u8, slice.len());
             unsafe { core::slice::from_raw_parts_mut(sp as *mut T, slice.len()) }
                 .copy_from_slice(slice);
 
@@ -628,8 +662,7 @@ impl Task {
         let (user_sp, argc, argv_base, envp_base, _auxv_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
-
-        debug!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+        info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
         // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
         // trap_cx.set_a0(argc);
         // trap_cx.set_a1(argv_base);
@@ -690,6 +723,7 @@ impl Task {
         // do not know if need sighand
         let child_task = Arc::new(Self {
             task_id: taskid,
+            task_status: SpinMutex::new(TaskStatus::Ready),
             pgid: AtomicUsize::new(pgid),
             tgid: AtomicUsize::new(tgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
@@ -704,20 +738,23 @@ impl Task {
             },
             memory_set,
             fd_table: Arc::new(SpinMutex::new(fd_table)),
+            thread_group: Arc::new(SpinMutex::new(ThreadGroup::new())),
+            futex_queue: Arc::new(SpinMutex::new(FutexQueue::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
-                task_status: TaskStatus::Ready,
+                // task_status: TaskStatus::Ready,
                 trap_cause: None,
-                thread_group: ThreadGroup::new(),
+                // thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
                 current_path: parent_pcb.current_path.clone(),
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
-                futex_queue: FutexQueue::new(),
+                // futex_queue: FutexQueue::new(),
                 #[cfg(not(feature = "multicore"))]
                 pselect_times: 0,
             })),
+            exit_signal: AtomicU8::new(0),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
                 cpu_mask: CpuMask::new(),
@@ -731,7 +768,10 @@ impl Task {
             exitcode: AtomicI32::new(0),
         });
 
-        child_task.pcb().thread_group.add_leader(child_task.clone());
+        child_task
+            .thread_group
+            .lock()
+            .add_leader(child_task.clone());
         parent_pcb.children.push(child_task.clone());
         PROCESS_GROUP_MANAGER.add_process(child_task.get_pgid(), child_task.get_taskid());
         child_task
@@ -759,9 +799,12 @@ impl Task {
 
         let child_task = Arc::new(Self {
             task_id: taskid,
+            task_status: SpinMutex::new(TaskStatus::Ready),
             tgid: AtomicUsize::new(tgid),
             pgid: AtomicUsize::new(pgid),
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
+            thread_group: self.thread_group.clone(),
+            futex_queue: self.futex_queue.clone(),
             sigactions: if flags.contains(CloneFlags::SIGHAND) {
                 self.sigactions.clone()
             } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
@@ -773,6 +816,7 @@ impl Task {
             memory_set,
             fd_table: self.fd_table.clone(),
             pcb: self.pcb.clone(),
+            exit_signal: AtomicU8::new(0),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context,
                 cpu_mask: CpuMask::new(),
@@ -785,8 +829,7 @@ impl Task {
             interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
-
-        child_task.pcb().thread_group.add(child_task.clone());
+        child_task.thread_group.lock().add(child_task.clone());
         child_task
     }
 
@@ -864,6 +907,41 @@ impl Task {
                     return -4;
                 }
             }
+        }
+        // lazy map / lazy alloc heap / lazy alloc stack
+        if va >= stack_start && va <= stack_end {
+            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            memory_set.lazy_alloc_stack(va.floor())
+        } else if va >= heap_start && va <= heap_end {
+            debug!("[check_lazy] lazy_alloc_heap");
+            memory_set.lazy_alloc_heap(va.floor())
+        } else {
+            warn!("[check_lazy] {:x?}", va);
+            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
+            -2
+        }
+    }
+
+    pub fn check_lazy_for_write(&self, va: VirtAddr) -> isize {
+        let mut memory_set = self.memory_set.lock();
+
+        let mmap_start = memory_set.mmap_manager.mmap_start;
+        let mmap_end = memory_set.mmap_manager.mmap_top;
+        let heap_start = VirtAddr::from(memory_set.brk_start);
+        let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        let stack_end = VirtAddr::from(memory_set.user_stack_end);
+        // fork
+        let vpn: VirtPageNum = va.floor();
+        let pte = memory_set.translate(vpn);
+        if pte.is_some() {
+            let former_ppn = pte.unwrap().ppn();
+            return 0;
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {

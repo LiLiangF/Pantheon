@@ -42,9 +42,13 @@ use crate::{
 
 // #define SYS_clone 220
 pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
+    let sig = flags & 0xff;
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
-    info!("[sys_do_fork] flags:{:?} stack:{:x} ", flags, stack);
+    info!(
+        "[sys_do_fork] flags:{:?} stack:{:x} ptid {:x} tls {:x} ctid {:x}",
+        flags, stack, ptid, tls, ctid
+    );
     let new_task = match flags.contains(CloneFlags::THREAD) {
         true => current_task.thread_fork(flags),
         false => current_task.process_fork(flags),
@@ -74,11 +78,9 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
     if flags.contains(CloneFlags::SETTLS) {
         trap_cx.set_tp(tls);
     }
-
+    new_task.set_exitsignal(sig as u8);
     TASK_MANAGER.add(&new_task);
-
-    // trace!("[sys_do_fork],fork a new task {:x}", new_taskid);
-    new_task.trap_context_mut().set_a0(0);
+    trap_cx.set_a0(0);
     spawn_utask(new_task);
     Ok(new_taskid as isize)
 }
@@ -199,6 +201,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         PidSelection::Group(x) => unimplemented!(),
     };
     if let Some(res_task) = target_task {
+        info!("sys_wait4 find a target task");
         if exit_status_addr != 0 {
             task.check_lazy(exit_status_addr.into());
             info!(
@@ -215,11 +218,12 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
             };
         }
         let taskid = res_task.get_taskid();
-        task.remove_child(&res_task);
-        // assert_eq!(Arc::strong_count(&res_task), 1);
-        // children.remove(taskid);
+        // task.remove_child(&res_task);
+        task.pcb().children.retain(|x| x.get_taskid() != taskid);
         TASK_MANAGER.remove(taskid);
-        return Ok(res_task.tgid() as isize);
+        // assert_eq!(Arc::strong_count(&res_task), 1);
+        drop(res_task);
+        return Ok(taskid as isize);
     } else if options.contains(WaitOption::WNOHANG) {
         return Ok(0);
     } else {
@@ -266,18 +270,19 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
                 );
             };
         }
-        let found_task = TASK_MANAGER.get(found_pid as usize).unwrap();
-        task.remove_child(&found_task);
+        // let found_task = TASK_MANAGER.get(found_pid as usize).unwrap();
+        task.pcb()
+            .children
+            .retain(|x| x.get_taskid() != found_pid as usize);
         // assert_eq!(Arc::strong_count(&found_task), 1);
-        // children.remove(found_pid);
         TASK_MANAGER.remove(found_pid as usize);
-        drop(found_task);
+        // drop(found_task);
         return Ok(found_pid as isize);
     }
 }
 
 // #define SYS_exit 93
-pub fn sys_exit(exit_code: i8) -> Result {
+pub fn sys_exit(exit_code: i32) -> Result {
     let task = take_current_task();
     trace!(
         "[sys_exit]: exit code {}, sepc {:#x} task_id {}",
@@ -285,11 +290,12 @@ pub fn sys_exit(exit_code: i8) -> Result {
         take_current_trap_cx().sepc,
         task.get_taskid(),
     );
-
-    if task.is_group_leader() {
-        task.set_exitcode(exit_code as i32);
-    }
     task.terminate();
+    if task.is_group_leader() {
+        info!("sys_exit task set exitcode");
+        task.set_exitcode((exit_code & 0xFF) << 8 as i32);
+    }
+
     Ok(0)
 }
 
@@ -448,9 +454,7 @@ pub fn sys_exit_group(exit_code: i32) -> Result {
     let task = take_current_task();
     trace!("[sys_exit_group] taskid : {}", task.get_taskid());
     terminate_all_tasks();
-    if task.is_group_leader() {
-        task.set_exitcode(exit_code);
-    }
+    task.set_exitcode((exit_code & 0xFF) << 8);
     Ok(0)
 }
 
@@ -467,7 +471,7 @@ pub fn sys_clock_gettime(clock_id: usize, ts: *mut u64) -> Result {
         let task = take_current_task();
         let mut user_time = Duration::ZERO;
         let mut sys_time = Duration::ZERO;
-        for (_, thread) in task.pcb().thread_group.tasks.iter() {
+        for (_, thread) in task.thread_group.lock().tasks.iter() {
             if let Some(thread) = thread.upgrade() {
                 let threadinfo = unsafe { &(*thread.threadinfo.get()) };
                 user_time += threadinfo.timeinfo.utime;
@@ -486,7 +490,7 @@ pub fn sys_clock_gettime(clock_id: usize, ts: *mut u64) -> Result {
     let clock = manager_locked.0.get(&clock_id);
     match clock {
         Some(clock) => {
-            trace!("[sys_clock_gettime] find the clock, clock id {}", clock_id);
+            // trace!("[sys_clock_gettime] find the clock, clock id {}", clock_id);
             let dev_time = get_time_duration();
             let clock_time = dev_time + *clock;
             trace!("[sys_clock_gettime] get time {:?}", clock_time);
@@ -566,8 +570,8 @@ pub fn sys_sched_getaffinity(pid: usize, cpusetsize: usize, mask: usize) -> Resu
     // is invoked, the scheduler copies the corresponding bits from the bitmap to
     // the memory area pointed to by the mask pointer in the user space.
     if let Some(task) = TASK_MANAGER.get(pid) {
-        if let Some(thread) = task.pcb_map(|proc| {
-            if let Some(thread) = proc.thread_group.tasks.get(&pid) {
+        if let Some(thread) = task.thread_group_map(|tgroup| {
+            if let Some(thread) = tgroup.tasks.get(&pid) {
                 thread.upgrade()
             } else {
                 None
@@ -596,8 +600,8 @@ pub fn sys_sched_setaffinity(pid: usize, cpusetsize: usize, mask: usize) -> Resu
     // is invoked, the scheduler copies the corresponding bits from the bitmap to
     // the memory area pointed to by the mask pointer in the user space.
     if let Some(task) = TASK_MANAGER.get(pid) {
-        if let Some(thread) = task.pcb_map(|proc| {
-            if let Some(thread) = proc.thread_group.tasks.get(&pid) {
+        if let Some(thread) = task.thread_group_map(|tgroup| {
+            if let Some(thread) = tgroup.tasks.get(&pid) {
                 thread.upgrade()
             } else {
                 None
@@ -698,11 +702,11 @@ pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
     let mut userbuf_writer = UserBufferWriter::new(usage, core::mem::size_of::<RUsage>())?;
     let mut rusage = RUsage::new();
     // todo change way
-    take_current_task().pcb_map(|proc| {
+    take_current_task().thread_group_map(|tgroup| {
         let mut utime = Duration::ZERO;
         let mut stime = Duration::ZERO;
         let mut start_time = Duration::ZERO;
-        for (_, thread) in proc.thread_group.tasks.iter() {
+        for (_, thread) in tgroup.tasks.iter() {
             if let Some(thread) = thread.upgrade() {
                 utime += thread.timeinfo().utime;
                 stime += thread.timeinfo().stime;

@@ -13,6 +13,7 @@
 #![feature(core_intrinsics)]
 #![feature(negative_impls)]
 #![feature(ascii_char)]
+#![feature(let_chains)]
 #[macro_use]
 extern crate klog;
 

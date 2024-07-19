@@ -228,7 +228,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             sys_write(args[0] as usize, args[1] as usize, args[2] as usize).await
         }
         SyscallId::SYS_FSTAT => sys_fstat(args[0] as isize, args[1] as *mut u8),
-        SyscallId::SYS_EXIT => sys_exit(args[0] as i8),
+        SyscallId::SYS_EXIT => sys_exit(args[0] as i32),
         SyscallId::SYS_NANOSLEEP => sys_nanosleep(args[0] as usize).await,
         SyscallId::SYS_SCHED_YIELD => sys_sched_yield().await,
         SyscallId::SYS_TIMES => sys_times(args[0] as *const u8),

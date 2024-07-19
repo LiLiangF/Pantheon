@@ -93,7 +93,7 @@ pub async fn user_trap_handler() {
         | Trap::Exception(Exception::InstructionPageFault) => {
             debug!("Trap InstructionPageFault");
             let task = take_current_task();
-            warn!(
+            info!(
                 "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
                 scause.cause(),
                 task.get_taskid(),
@@ -102,7 +102,7 @@ pub async fn user_trap_handler() {
             );
             // current_add_signal(Signal::SIGSEGV);
             task.set_zombie();
-            // panic!()
+            panic!()
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {

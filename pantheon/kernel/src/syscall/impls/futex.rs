@@ -2,7 +2,10 @@ use core::{intrinsics::atomic_load_acquire, time::Duration};
 
 use ktime::timeout::TimeoutTaskFuture;
 use log::{debug, info, trace};
-use nix::{TimeSpec, FUTEX_CLOCK_REALTIME, FUTEX_CMD_MASK, FUTEX_REQUEUE, FUTEX_WAIT, FUTEX_WAKE};
+use nix::{
+    TimeSpec, FUTEX_CLOCK_REALTIME, FUTEX_CMD_MASK, FUTEX_PRIVATE_FLAG, FUTEX_REQUEUE, FUTEX_WAIT,
+    FUTEX_WAKE,
+};
 use task::ops::yield_now;
 use utils::errno::{Errno, Result};
 
@@ -29,7 +32,7 @@ pub async fn sys_futex(
     val3: u32,
 ) -> Result {
     let option = futex_op & FUTEX_CMD_MASK;
-    debug!(
+    info!(
         "[sys_futex] uaddr {:#x}, futex_op {:#x}, val {:#x}, val2 {:#x}, uaddr2 {:#x}, val3 {:#x}",
         uaddr, option, val, val2, uaddr2, val3
     );
@@ -38,36 +41,41 @@ pub async fn sys_futex(
             return_errno!(Errno::EPERM);
         }
     }
-    check_const_slice(uaddr as *const u8, core::mem::size_of::<usize>());
     let task = take_current_task();
     match option {
         FUTEX_WAIT => {
-            trace!("[sys_futex] futex wait");
-            if unsafe { atomic_load_acquire(uaddr as *const u32) } != val {
+            check_const_slice(uaddr as *const u8, core::mem::size_of::<usize>());
+            // trace!("[sys_futex] futex wait");
+            if unsafe { atomic_load_acquire(uaddr as *const u32) } == val {
+                let futex_future = FutexFuture::new(uaddr, val);
+                if val2 as usize != 0 {
+                    check_const_slice(val2 as *const u8, core::mem::size_of::<TimeSpec>());
+                    let limit_time = Duration::from(unsafe { *(val2 as *const TimeSpec) });
+                    info!("[sys_futex]: timeout {:?}", limit_time);
+
+                    TimeoutTaskFuture::new(limit_time, futex_future).await;
+                } else {
+                    futex_future.await;
+                };
+            } else {
                 return_errno!(Errno::EAGAIN);
             }
-            let futex_future = FutexFuture::new(uaddr, val);
-
-            if val2 as usize != 0 {
-                let limit_time = Duration::from(unsafe { *(val2 as *const TimeSpec) });
-                TimeoutTaskFuture::new(limit_time, futex_future).await;
-            } else {
-                futex_future.await;
-            };
         }
         FUTEX_WAKE => {
             // let ret = futex_wake(uaddr as usize, val);
-            let ret = task.pcb_map(|proc| proc.futex_queue.wake(uaddr, val));
+            let ret = task.futex_map(|queue| queue.wake(uaddr, val));
             trace!("[sys_futex] futex wake number {:?}", ret);
             yield_now().await;
             return Ok(ret as isize);
         }
         FUTEX_REQUEUE => {
             // val2 is a limit
-            trace!("[sys_futex] futex requeue_waites");
-            task.pcb_map(|proc| proc.futex_queue.requeue_waiters(uaddr, uaddr2, val, val2));
+            info!("[sys_futex] futex requeue_waites");
+            task.futex_map(|queue| queue.requeue_waiters(uaddr, uaddr2, val, val2));
         }
         _ => panic!("ENOSYS"),
     };
     Ok(0)
 }
+
+// ./runtest.exe -w entry-dynamic.exe pthread_condattr_setclock

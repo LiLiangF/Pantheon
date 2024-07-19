@@ -43,7 +43,6 @@ impl<F: Future + Send + 'static> Future for TimeoutTaskFuture<F> {
         match ret {
             Poll::Pending => {
                 if get_time_duration() >= this.expire_t {
-                    // trace!("[TimeoutTaskFuture] time out");
                     Poll::Ready(TimeoutTaskResult::TimeOut)
                 } else {
                     if !this.in_timermanager {
@@ -52,8 +51,6 @@ impl<F: Future + Send + 'static> Future for TimeoutTaskFuture<F> {
                             waker: Some(cx.waker().clone()),
                         });
                         this.in_timermanager = true;
-                        // trace!("[TimeoutTaskFuture] first add into
-                        // TIME_MANAGER");
                     }
                     Poll::Pending
                 }

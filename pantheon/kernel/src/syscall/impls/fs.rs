@@ -40,7 +40,10 @@ use crate::{
         pollfd::{PollEvent, PollFd},
         IOMulFuture,
     },
-    kmm::{check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_str},
+    kmm::{
+        check_const_slice, check_mut_slice, check_write_slice, copyout, translated_bytes_buffer,
+        translated_str,
+    },
     return_errno,
     syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -452,7 +455,6 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
     } else {
         return_errno!(Errno::EBADF, "fd is not exist, fd: {}", fd);
     }
-    // ok
 }
 
 /// #define SYS_write 64
@@ -475,8 +477,10 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     }
     // let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
     // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
-    let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = file.write(buf.len(), buf).await;
+
+    let bbuf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
+    // check_const_slice(buf as *const u8, len);
+    let len = file.write(bbuf.len(), bbuf).await;
     Ok(len as isize)
 }
 
@@ -1325,12 +1329,12 @@ pub async fn sys_pselect6(
                 if writefds.is_valid(fd_slot, offset) {
                     // if let Some(last_fd) = fds.last()
                     //     && last_fd.fd == fd as i32
-                    if let Some(last_fd) = fds.last() {
-                        if last_fd.fd == fd as i32 {
-                            let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
-                                | PollEvent::POLLOUT;
-                            fds.last_mut().unwrap().events = events.bits() as i16;
-                        }
+                    if let Some(last_fd) = fds.last()
+                        && last_fd.fd == fd as i32
+                    {
+                        let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
+                            | PollEvent::POLLOUT;
+                        fds.last_mut().unwrap().events = events.bits() as i16;
                     } else {
                         if fd_table.get_ref(fd).is_none() {
                             log::warn!("[sys_pselect] bad fd {}", fd);
@@ -1346,15 +1350,15 @@ pub async fn sys_pselect6(
             }
             if let Some(exceptfds) = exceptfds.as_ref() {
                 if exceptfds.is_valid(fd_slot, offset) {
-                    if let Some(last_fd) = fds.last() {
-                        if last_fd.fd == fd as i32 {
-                            let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
-                                | PollEvent::POLLPRI;
-                            fds.last_mut().unwrap().events = events.bits() as i16;
-                        }
+                    if let Some(last_fd) = fds.last()
+                        && last_fd.fd == fd as i32
+                    {
+                        let events = PollEvent::from_bits(last_fd.events as u16).unwrap()
+                            | PollEvent::POLLPRI;
+                        fds.last_mut().unwrap().events = events.bits() as i16;
                     } else {
                         if fd_table.get_ref(fd).is_none() {
-                            log::warn!("[sys_pselect] bad fd {}", fd);
+                            log::trace!("[sys_pselect] bad fd {}", fd);
                             return Err(Errno::EBADF);
                         }
                         fds.push(PollFd {

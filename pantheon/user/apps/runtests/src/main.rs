@@ -18,17 +18,15 @@ fn main() -> i32 {
 
 pub fn run_tests() {
     let commands = [
-        // time test
         // "./time-test\0",
-        // lseek
         // "./copy-file-range-test-3\0",
         // "./copy-file-range-test-4\0",
         // "./iozone_testcode.sh\0",
-        "./unixbench_testcode.sh\0",
-        // some test not pass thread recycle
+
+        // some test not pass
         // "./libc-bench\0",
-        // "./lmbench_testcode.sh\0",
         // pass the test but dlopen error loading shared library
+        // "./run-static.sh\0",
         // "./run-dynamic.sh\0",
         // pass the test but no info
         // "./cyclictest_testcode.sh\0",
@@ -37,15 +35,10 @@ pub fn run_tests() {
         // not do
         // "./iperf_testcode.sh\0",
         // "./lua_testcode.sh\0",
-        // pass the test
+        // "./lmbench_testcode.sh\0",
         // "./interrupts-test-1\0",
         // "./interrupts-test-2\0",
-
-        // pass the test
-
-        // pass the test
-        // "./run-static.sh\0",
-        // pass the test
+        "./unixbench_testcode.sh\0",
         // dirent error
         // "./busybox_testcode.sh\0",
         // pass the test
@@ -91,6 +84,7 @@ const BASH_ENV: &[*const u8] = &[
 // lmbench_all lat_syscall -P 1 null
 // lmbench_all lat_syscall -P 1 read
 // lmbench_all lat_syscall -P 1 write
+
 // busybox mkdir -p /var/tmp
 // busybox touch /var/tmp/lmbench
 // lmbench_all lat_syscall -P 1 stat /var/tmp/lmbench
@@ -99,8 +93,8 @@ const BASH_ENV: &[*const u8] = &[
 // lmbench_all lat_select -n 100 -P 1 file
 // lmbench_all lat_sig -P 1 install //output 3.8268
 // lmbench_all lat_sig -P 1 catch //output 7.1153
-// lmbench_all lat_sig -P 1 prot lat_sig //no output
-// lmbench_all lat_pipe -P 1 // no ouput
+// lmbench_all lat_sig -P 1 prot lat_sig // have output
+// lmbench_all lat_pipe -P 1 // have output
 // lmbench_all lat_proc -P 1 fork // have output
 // lmbench_all lat_proc -P 1 exec // have output
 // busybox cp hello /tmp

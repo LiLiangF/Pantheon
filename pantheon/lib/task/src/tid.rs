@@ -1,22 +1,14 @@
-//! 进程标识符
-//!
-//! 在多核环境下，每个 [`Cpu`] 都缓存了一定数量的 PID，以减少进程创建获取 PID 时
-//! 频繁加锁所带来的性能损耗
-//!
-//! [`Cpu`]: crate::task::processor::cpu::Cpu
-
 use alloc::vec::Vec;
 
-use ksync::cell::SyncRefCell;
+use ksync::mutex::SpinMutex;
 
-static TID_ALLOCATOR: SyncRefCell<TidAllocator> = SyncRefCell::new(TidAllocator::new());
+static TID_ALLOCATOR: SpinMutex<TidAllocator> = SpinMutex::new(TidAllocator::new());
 
 /// 栈式任务标识符分配器
 struct TidAllocator {
     /// 当前可用的最小PID
     current: usize,
-
-    /// 已回收的 PID
+    // 已回收的 PID
     recycled: Vec<usize>,
 }
 
@@ -56,11 +48,11 @@ impl TidAllocator {
 
 impl Drop for TaskId {
     fn drop(&mut self) {
-        TID_ALLOCATOR.borrow_mut().dealloc(self.0);
+        TID_ALLOCATOR.lock().dealloc(self.0);
     }
 }
 
 /// 从全局栈式进程标识符分配器 `TID_ALLOCATOR` 分配一个进程标识符
 pub fn tid_alloc() -> TaskId {
-    TID_ALLOCATOR.borrow_mut().alloc()
+    TID_ALLOCATOR.lock().alloc()
 }

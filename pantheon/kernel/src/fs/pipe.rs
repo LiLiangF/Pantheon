@@ -11,12 +11,15 @@ use core::{
 
 use ksync::mutex::SpinMutex;
 use log::{debug, info, trace};
-use nix::{futex, Kstat, OpenFlags};
+use nix::{futex, Kstat, OpenFlags, Signal};
 use task::ops::yield_now;
-use utils::errno::{Errno, GeneralRes};
+use utils::{
+    async_utils::{Select2Futures, SelectOutput},
+    errno::{Errno, GeneralRes},
+};
 use vfs::{file::FileMeta, File, FileRet};
 
-use crate::return_errno;
+use crate::{ipc::signal::WaitExpectSignal, return_errno, task::processor::take_current_task};
 
 type Mutex<T> = SpinMutex<T>;
 
@@ -269,7 +272,22 @@ impl File for Pipe {
                     buf.len(),
                     PipeOperation::Read,
                 );
-                pipefuture.await
+                let mut signals = Vec::new();
+                signals.push(Signal::SIGCHLD);
+                signals.push(Signal::SIGKILL);
+                match Select2Futures::new(
+                    pipefuture,
+                    WaitExpectSignal::new(&take_current_task(), signals),
+                )
+                .await
+                {
+                    SelectOutput::Output1(want) => want,
+                    SelectOutput::Output2(signal) => {
+                        info!("[pipe read] interrupt by signal {:?}", signal.si_signo);
+                        0
+                    }
+                }
+                // pipefuture.await
             },
         )
     }
@@ -284,7 +302,22 @@ impl File for Pipe {
                 buf.len(),
                 PipeOperation::Write,
             );
-            pipefuture.await
+            let mut signals = Vec::new();
+            signals.push(Signal::SIGCHLD);
+            signals.push(Signal::SIGKILL);
+            match Select2Futures::new(
+                pipefuture,
+                WaitExpectSignal::new(&take_current_task(), signals),
+            )
+            .await
+            {
+                SelectOutput::Output1(want) => want,
+                SelectOutput::Output2(signal) => {
+                    info!("[pipe read] interrupt by signal {:?}", signal.si_signo);
+                    0
+                }
+            }
+            // pipefuture.await
         })
     }
 
@@ -310,7 +343,6 @@ impl File for Pipe {
     }
     fn fstat(&self, _kstat: &mut Kstat) {
         // TODO: if needed to implement?
-        todo!()
     }
     fn set_cloexec(&self) {
         let pipe = unsafe { (self as *const _ as *mut Self).as_mut().unwrap() };

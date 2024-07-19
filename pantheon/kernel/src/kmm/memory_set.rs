@@ -26,6 +26,7 @@ use super::{kvmm::acquire_kvmm, mmap::MmapManager};
 use crate::{
     fs::ext4::open,
     ipc::shm::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
+    task::processor::take_current_task,
 };
 
 /// 虚拟地址空间抽象
@@ -81,6 +82,17 @@ pub struct MemorySet {
     pub user_stack_start: usize,
     pub user_stack_end: usize,
 }
+
+// impl Drop for MemorySet {
+//     fn drop(&mut self) {
+//         debug!(
+//             "ustack_start {:#} ,ustack_end {:#} , taskid {:?}",
+//             self.user_stack_start,
+//             self.user_stack_end,
+//             take_current_task().get_taskid()
+//         );
+//     }
+// }
 
 impl MemorySet {
     /// 新建一个空的地址空间

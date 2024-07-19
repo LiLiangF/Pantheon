@@ -100,7 +100,7 @@ pub fn sys_sigprocmask(
     let task = take_current_task();
     if old_set as usize != 0 {
         unsafe {
-            *old_set = *task.sig_mask_mut();
+            *old_set = *task.sig_mask();
         }
     }
     if set as usize != 0 {
@@ -273,13 +273,6 @@ pub fn sys_sigreturn() -> Result {
     // let sig_context = unsafe { &(*scx_ptr) };
     // println!("[sigreturn] ucontext {:?}", ucontext);
     let sigmask = ucontext.sigmask.clone();
-    // 还原 signal handler 之前的 trap context
-    // *trap_cx = sig_context.context.clone();
-    trace!(
-        "[sys_sigreturn] sig return1, sepc {:#x} trap_cx.x {:?}",
-        trap_cx.sepc,
-        trap_cx.x
-    );
     // 还原 signal handler 之前的 signal mask
     task.set_sig_mask(sigmask);
     trace!("[sys_sigreturn] blocked sigs: {:?}", task.sig_mask());
@@ -289,7 +282,7 @@ pub fn sys_sigreturn() -> Result {
     trap_cx.sepc = ucontext.uc_mcontext.sepc;
     trap_cx.x = ucontext.uc_mcontext.greps;
     trace!(
-        "[sys_sigreturn] sig return2, sepc {:#x} trap_cx.x {:?}",
+        "[sys_sigreturn] sig return, sepc {:#x} trap_cx.x {:?}",
         trap_cx.sepc,
         trap_cx.x
     );
@@ -298,5 +291,6 @@ pub fn sys_sigreturn() -> Result {
 
 // sys_sigtimedwait 137
 pub fn sys_sigtimedwait(_set: *const u32, _info: *const u8, _timeout: *const u8) -> Result {
+    // unimplemented!();
     Ok(0)
 }

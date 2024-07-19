@@ -15,9 +15,9 @@ use crate::{
 };
 
 pub fn terminate_all_tasks() {
-    let tasks = take_current_task().pcb_map(|proc| {
-        let mut tasks: Vec<Arc<Task>> = Vec::new();
-        for (_, task) in proc.thread_group.tasks.iter_mut() {
+    let tasks = take_current_task().thread_group_map(|tgroup| {
+        let mut tasks = Vec::new();
+        for (_, task) in tgroup.tasks.iter_mut() {
             tasks.push(task.upgrade().unwrap());
         }
         tasks
@@ -28,9 +28,9 @@ pub fn terminate_all_tasks() {
 }
 
 pub fn terminate_all_tasks_except_process() {
-    let tasks = take_current_task().pcb_map(|proc| {
-        let mut tasks: Vec<Arc<Task>> = Vec::new();
-        for (_, task) in proc.thread_group.tasks.iter_mut() {
+    let tasks = take_current_task().thread_group_map(|tgroup| {
+        let mut tasks = Vec::new();
+        for (_, task) in tgroup.tasks.iter_mut() {
             tasks.push(task.upgrade().unwrap());
         }
         tasks
@@ -50,40 +50,42 @@ pub fn handle_exit(task: &Arc<Task>) {
         "initproc die!!!, sepc {:#x}",
         task.trap_context_mut().sepc
     );
-    info!("[handle_exit]: into handle");
+    info!("[handle_exit]: process/thread do exit");
     let tid = task.get_taskid();
     if tid == INIT_PROCESS {
         shutdown();
     }
-    let mut tcb = task.pcb();
-    // 将进程移到init proc下面
+    let mut pcb = task.pcb();
 
-    if !tcb.children.is_empty() {
-        for child in tcb.children.iter() {
-            // if tcb.children.is_empty() {
-            //     return;
-            // }
-            let initproc = TASK_MANAGER.init_proc();
-            // child.terminate();
-            child.pcb().parent = Some(Arc::downgrade(&initproc));
-            initproc.pcb().children.push(child.clone());
-        }
-    }
-
-    tcb.children.clear();
     if let Some(tidaddress) = task.clear_child_tid() {
+        info!("[handle exit] clear child tid {:#x}", tidaddress);
         check_mut_slice(tidaddress as *mut u8, core::mem::size_of::<usize>());
         unsafe {
             *(tidaddress as *mut u8) = 0;
         }
-        tcb.futex_queue.wake(tidaddress as u32, 1);
+        // task.pcb_map(|proc| proc.futex_queue.wake(tidaddress as u32, 1));
+        task.futex_queue.lock().wake(tidaddress as u32, 1);
     }
-    // // todo 1.change to push signalinfo  2.lock 3.group leader
+
+    let exit_signal = task.exitsignal();
     if !task.is_group_leader() {
-        tcb.thread_group.remove(tid);
+        pcb.children.clear();
+        task.thread_group.lock().remove(tid);
+        info!(
+            "handle exit thread_group len {:?}",
+            task.thread_group.lock().total_num()
+        );
         TASK_MANAGER.remove(tid);
     } else {
-        if let Some(proc) = tcb.parent.clone() {
+        if !pcb.children.is_empty() {
+            for child in pcb.children.iter() {
+                let initproc = TASK_MANAGER.init_proc();
+                child.terminate();
+                child.pcb().parent = Some(Arc::downgrade(&initproc));
+                initproc.pcb().children.push(child.clone());
+            }
+        }
+        if let Some(proc) = pcb.parent.clone() {
             let parent = proc.upgrade().unwrap();
             let signo: i32 = Signal::SIGCHLD.into();
             let siginfo = SigInfo {
@@ -98,6 +100,8 @@ pub fn handle_exit(task: &Arc<Task>) {
                 },
             };
             parent.proc_recv_siginfo(siginfo);
+        } else {
+            pcb.children.clear();
         }
     }
 }

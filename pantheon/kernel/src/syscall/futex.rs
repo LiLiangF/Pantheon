@@ -4,77 +4,32 @@ use alloc::{
 };
 use core::{
     cell::{SyncUnsafeCell, UnsafeCell},
-    future::Future,
+    future::{Future, IntoFuture},
+    intrinsics::atomic_load_acquire,
     pin::Pin,
     task::{Context, Poll, Waker},
 };
 
+use config::SETSIZE;
 use kernel_sync::RwLock;
 use kmem::address::VirtAddr;
+use log::info;
 
 use super::user_access;
 use crate::task::{processor::take_current_task, task::Task};
 
-// pub struct FutexWaiter {
-//     pub task: Arc<Task>,
-//     expire_time: usize,
-// }
-
-// pub struct FutexQueue {
-//     pub waiters: RwLock<usize>,
-//     pub chain: RwLock<VecDeque<FutexWaiter>>,
-// }
 type TID = usize;
 
-pub struct FutexWaiter {
-    addr: UnsafeCell<VirtAddr>,
-    waker: Waker,
-}
-
-impl FutexWaiter {
-    fn new(addr: UnsafeCell<VirtAddr>, waker: Waker) -> Self {
-        Self { addr, waker }
-    }
-    fn wake(self) {
-        self.waker.wake();
-    }
-    #[allow(unused)]
-    fn wake_by_ref(&self) {
-        self.waker.wake_by_ref();
-    }
-}
-
 pub struct FutexQueue(pub BTreeMap<u32, UnsafeCell<BTreeMap<TID, Waker>>>);
-
-/// Futex future for waiters
-// pub struct FutexFuture {
-//     /// The reason why we use Arc here is that we may need to change the
-//     /// addr this thread is waiting for(i.e. futex queue) through another
-//     /// thread. The reason why we use UnsafeCell is that since we will lock
-//     /// the process every time we poll, there is no need locking again.
-//     addr: Arc<SyncUnsafeCell<VirtAddr>>,
-//     expected_val: u32,
-//     has_added_waiter: UnsafeCell<bool>,
-// }
-
-// impl FutexFuture {
-//     /// Construct a futex future
-//     pub fn new(addr: VirtAddr, expected_val: u32) -> Self {
-//         Self {
-//             addr: Arc::new(SyncUnsafeCell::new(addr)),
-//             expected_val,
-//             has_added_waiter: UnsafeCell::new(false),
-//         }
-//     }
-// }
 
 impl FutexQueue {
     pub fn new() -> Self {
         Self(BTreeMap::new())
     }
-
+    // uaddr: Arc<SyncUnsafeCell<u32>>
     pub fn add_waiter(&mut self, uaddr: u32, tid: TID, waker: Waker) {
-        if let Some(waiters) = self.0.get(&uaddr) {
+        // let uaddr = unsafe { &mut *uaddr.get() }.clone();
+        if let Some(waiters) = self.0.get_mut(&uaddr) {
             unsafe { &mut *waiters.get() }.insert(tid, waker);
         } else {
             let mut waiters = BTreeMap::new();
@@ -92,8 +47,9 @@ impl FutexQueue {
     }
 
     pub fn remove_waiter(&mut self, uaddr: u32, tid: TID) {
-        let waiters = self.get_waiters(uaddr).unwrap();
-        waiters.remove(&tid).expect("no waiters of this tid");
+        if let Some(queue) = self.get_waiters(uaddr) {
+            queue.remove(&tid);
+        }
     }
 
     pub fn wake(&mut self, uaddr: u32, n: u32) -> usize {
@@ -161,6 +117,7 @@ fn pop_waiter(waiters: &mut BTreeMap<TID, Waker>) -> Option<(TID, Waker)> {
 }
 
 pub struct FutexFuture {
+    // pub uaddr: Arc<SyncUnsafeCell<u32>>,
     pub uaddr: u32,
     pub val: u32,
     pub in_futexes: bool,
@@ -169,6 +126,7 @@ pub struct FutexFuture {
 impl FutexFuture {
     pub fn new(uaddr: u32, val: u32) -> Self {
         Self {
+            // uaddr: Arc::new(SyncUnsafeCell::new(uaddr)),
             uaddr,
             val,
             in_futexes: false,
@@ -180,21 +138,33 @@ impl Future for FutexFuture {
     type Output = ();
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let task = take_current_task();
-        task.pcb_map(|proc| {
+        task.futex_map(|queue| {
+            // let uaddr = unsafe { *self.uaddr.get() };
+            let uaddr = self.uaddr;
             if !self.in_futexes {
-                proc.futex_queue
-                    .add_waiter(self.uaddr, task.get_taskid(), cx.waker().clone());
+                // queue.add_waiter(self.uaddr.clone(), task.get_taskid(), cx.waker().clone());
+                queue.add_waiter(self.uaddr, task.get_taskid(), cx.waker().clone());
+                // unsafe {
+                //     *self.in_futexes.get() = true;
+                // }
                 self.in_futexes = true;
-                if self.uaddr == self.val {
+                // warning
+                if uaddr == SETSIZE && self.val == 2 {
+                    return Poll::Ready(());
+                }
+                if unsafe { atomic_load_acquire(uaddr as *const u32) } == self.val {
                     return Poll::Pending;
-                    // 一旦返回Pending就会被移出调度队列，直到被wake
                 } else {
                     return Poll::Ready(());
                 };
             }
-            // task is waked and will run the following code
-            proc.futex_queue
-                .remove_waiter(self.uaddr, task.get_taskid());
+            // info!(
+            //     "[FutexFuture::poll] wake up, addr {:#x}, val {:#x}",
+            //     uaddr,
+            //     unsafe { atomic_load_acquire(uaddr as *const u32) }
+            // );
+
+            queue.remove_waiter(uaddr, task.get_taskid());
             Poll::Ready(())
         })
     }

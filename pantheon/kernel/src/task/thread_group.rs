@@ -7,14 +7,14 @@ use alloc::{
 use super::task::Task;
 
 pub struct ThreadGroup {
-    pub group_leader: Option<Weak<Task>>,
+    // pub group_leader: Option<Weak<Task>>,
     pub tasks: BTreeMap<usize, Weak<Task>>,
 }
 
 impl ThreadGroup {
     pub fn new() -> Self {
         Self {
-            group_leader: None,
+            // group_leader: None,
             tasks: BTreeMap::new(),
         }
     }
@@ -28,7 +28,7 @@ impl ThreadGroup {
     }
 
     pub fn add_leader(&mut self, task: Arc<Task>) {
-        self.group_leader = Some(Arc::downgrade(&task));
+        // self.group_leader = Some(Arc::downgrade(&task));
         self.tasks.insert(task.get_taskid(), Arc::downgrade(&task));
     }
 

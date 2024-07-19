@@ -88,26 +88,31 @@ impl ExtFile {
     }
 
     pub fn is_dir(&self) -> bool {
-        let temp = self
-            .inode()
-            .unwrap()
-            .inode_meta()
-            .unwrap()
-            .clone()
-            .file_data
-            .lock()
-            .clone();
-        let x = match temp.as_ref() {
-            FileData::EXT4File(vfile) => vfile.clone(),
-            _ => panic!("11"),
-        };
-        let mut file = x.lock();
-        let filetype = file.file_type_get();
-        let is_dir = match filetype {
-            InodeTypes::EXT4_DE_DIR => true,
-            _ => false,
-        };
-        is_dir
+        if self.inode().unwrap().inode_meta().unwrap().file_type == FileType::Dir {
+            true
+        } else {
+            false
+        }
+        // let temp = self
+        //     .inode()
+        //     .unwrap()
+        //     .inode_meta()
+        //     .unwrap()
+        //     .clone()
+        //     .file_data
+        //     .lock()
+        //     .clone();
+        // let x = match temp.as_ref() {
+        //     FileData::EXT4File(vfile) => vfile.clone(),
+        //     _ => panic!("11"),
+        // };
+        // let mut file = x.lock();
+        // let filetype = file.file_type_get();
+        // let is_dir = match filetype {
+        //     InodeTypes::EXT4_DE_DIR => true,
+        //     _ => false,
+        // };
+        // is_dir
     }
 
     pub fn delete_direntry(&self) {
@@ -464,7 +469,6 @@ impl File for ExtFile {
         //     FileData::EXT4File(vfile) => vfile.clone(),
         //     _ => return,
         // };
-        // println!("x.lcok start ");
         // let mut file = x.lock();
         let mut st_mode = 0;
 

@@ -883,6 +883,40 @@ impl Task {
             -2
         }
     }
+    pub fn check_lazy_for_write(&self, va: VirtAddr) -> isize {
+        let mut memory_set = self.memory_set.lock();
+        let vpn: VirtPageNum = va.floor();
+        let pte = memory_set.translate(vpn);
+
+        if pte.is_some() {
+            return 0;
+        }
+
+        let mmap_start = memory_set.mmap_manager.mmap_start;
+        let mmap_end = memory_set.mmap_manager.mmap_top;
+        let heap_start = VirtAddr::from(memory_set.brk_start);
+        let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        let stack_end = VirtAddr::from(memory_set.user_stack_end);
+
+        // lazy map / lazy alloc heap / lazy alloc stack
+        if va >= stack_start && va <= stack_end {
+            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            memory_set.lazy_alloc_stack(va.floor())
+        } else if va >= heap_start && va <= heap_end {
+            debug!("[check_lazy] lazy_alloc_heap");
+            memory_set.lazy_alloc_heap(va.floor())
+        } else {
+            warn!("[check_lazy] {:x?}", va);
+            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
+            -2
+        }
+    }
 
     pub fn mmap(
         &self,

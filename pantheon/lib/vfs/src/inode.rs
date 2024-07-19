@@ -13,7 +13,7 @@ use alloc::{
 };
 use core::{clone, panic};
 
-use fat32::FATFile;
+use fat32::{print, println, FATFile};
 #[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
@@ -22,8 +22,7 @@ use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
 #[cfg(not(feature = "no-page-cache"))]
-pub const INODE_CACHE_LIMIT: usize = 1024;
-
+pub const INODE_CACHE_LIMIT: usize = 4096;
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.
 #[cfg(all(not(feature = "no-page-cache"), not(feature = "hash-inode-cache")))]
@@ -54,6 +53,9 @@ impl InodeCache {
     }
     pub fn remove(&self, path: &AbsolutePath) {
         self.0.write().remove(path);
+    }
+    pub fn size(&self) -> usize {
+        self.0.read().len()
     }
     pub fn release(&self) {
         self.0.write().clear();

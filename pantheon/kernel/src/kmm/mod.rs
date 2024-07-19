@@ -8,6 +8,7 @@ use kmem::{
     frame_allocator_init,
     page_table::PageTable,
 };
+use kvmm::{init_kernel_vmm, KERNEL_VMM};
 use log::{debug, info};
 use riscv::register::satp;
 use utils::{
@@ -15,9 +16,7 @@ use utils::{
     errno::{Errno, Result},
 };
 
-use self::kvmm::acquire_kvmm;
-use crate::{return_errno, task::processor::take_current_task};
-
+use crate::{kmm::kvmm::acquire_kvmm, return_errno, task::processor::take_current_task};
 pub mod kvmm;
 pub mod memory_set;
 pub mod mmap;
@@ -34,6 +33,7 @@ extern "C" {
 pub fn init() {
     init_heap();
     frame_allocator_init();
+    init_kernel_vmm();
     refresh_tlb();
     remap_test();
     heap_test();
@@ -45,7 +45,7 @@ pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
 }
 
 pub fn refresh_tlb() {
-    satp::write(acquire_kvmm().token());
+    satp::write(KERNEL_VMM.get().unwrap().token());
     unsafe { core::arch::asm!("sfence.vma") } // 刷新 MMU 的 TLB
 }
 
@@ -183,6 +183,16 @@ pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
     Ok(0)
 }
 
+pub fn check_write_slice(buf: *const u8, len: usize) -> Result {
+    let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
+    let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
+    let mut va = buf_start;
+    while va < buf_end {
+        take_current_task().check_lazy_for_write(va);
+        va.0 += PAGE_SIZE;
+    }
+    Ok(0)
+}
 /// Copy data from `src` from memory set indicated by the given token into `dst`
 /// in kernel's memory set.
 pub fn copyin<T>(token: usize, dst: &mut T, src: *const T) {
@@ -232,7 +242,7 @@ pub fn copyout<T>(token: usize, dst: *mut T, src: &T) {
 
 pub fn remap_test() {
     info!("remap_test start...");
-    let page_table = PageTable::from_token(acquire_kvmm().token());
+    let page_table = PageTable::from_token(KERNEL_VMM.get().unwrap().token());
     let mid_text: VirtAddr = (stext as usize + (etext as usize - stext as usize) / 2).into();
     let mid_rodata: VirtAddr =
         (srodata as usize + (erodata as usize - srodata as usize) / 2).into();

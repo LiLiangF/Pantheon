@@ -6,6 +6,7 @@ pub mod page;
 pub mod page_cache;
 pub mod pipe;
 pub mod stdio;
+// pub mod tmp;
 pub mod urandom;
 use alloc::string::{String, ToString};
 

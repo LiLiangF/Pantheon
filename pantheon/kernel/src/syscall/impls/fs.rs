@@ -40,7 +40,10 @@ use crate::{
         pollfd::{PollEvent, PollFd},
         IOMulFuture,
     },
-    kmm::{check_const_slice, check_mut_slice, copyout, translated_bytes_buffer, translated_str},
+    kmm::{
+        check_const_slice, check_mut_slice, check_write_slice, copyout, translated_bytes_buffer,
+        translated_str,
+    },
     return_errno,
     syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -475,8 +478,11 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     }
     // let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
     // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
-    let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    let len = file.write(buf.len(), buf).await;
+
+    let bbuf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
+    check_write_slice(buf as *const u8, len);
+    // println!("buf.len : {:?}", bbuf.len());
+    let len = file.write(bbuf.len(), bbuf).await;
     Ok(len as isize)
 }
 
@@ -761,6 +767,12 @@ pub fn sys_newfstatat(dirfd: isize, pathname: *const u8, satabuf: usize, _flags:
     if dirfd == AT_FDCWD {
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
+        // println!(
+        //     "name: {},type ext4: {:?}, type vfs : {:?}",
+        //     inode.name(),
+        //     inode.is_dir(),
+        //     inode.inode().unwrap().inode_meta().unwrap().file_type
+        // );
         inode.fstat(&mut kstat);
         user_writer.copy_one_to_user(&kstat, 0);
         Ok(0)

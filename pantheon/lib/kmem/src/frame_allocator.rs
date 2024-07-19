@@ -29,7 +29,6 @@ impl FrameTracker {
     }
 }
 
-
 impl Debug for FrameTracker {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_fmt(format_args!("FrameTracker:PPN={:#x}", self.ppn.0))
@@ -213,6 +212,7 @@ pub fn init() {
 /// 分配物理页帧
 pub fn alloc_frame() -> Option<FrameTracker> {
     let ppn: PhysPageNum = FRAME_ALLOCATOR.lock().alloc()?;
+
     Some(FrameTracker::new(ppn))
 }
 

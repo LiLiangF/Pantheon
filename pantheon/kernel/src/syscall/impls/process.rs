@@ -645,7 +645,6 @@ pub fn sys_socketpair(domain: isize, _type: isize, _protocol: isize, sv: usize) 
     let task = take_current_task();
     let len = 2 * core::mem::size_of::<u32>();
     let user_sv: &mut [i32] = unsafe { core::slice::from_raw_parts_mut(sv as *mut i32, len) };
-
     let (sv0, sv1) = make_pipe();
 
     let mut fd_table = task.fd_table.lock();

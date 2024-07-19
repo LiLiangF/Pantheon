@@ -1,7 +1,7 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::{borrow::BorrowMut, intrinsics::mir::Return, panic};
+use core::{borrow::BorrowMut, fmt::write, intrinsics::mir::Return, panic};
 
 use config::PAGE_SIZE;
 use fat32::{root, FATFile, FATFileSystem};
@@ -22,7 +22,7 @@ use vfs::{
 
 use super::ExtFile;
 use crate::{
-    fs::{page_cache::PageCache, CreateMode, OpenFlags},
+    fs::{page::DataState, page_cache::PageCache, CreateMode, OpenFlags},
     return_errno,
 };
 unsafe impl Send for EXT4Inode {}
@@ -83,6 +83,21 @@ impl Inode for EXT4Inode {
             buf.len() as isize
         })
     }
+    // fn write_back<'a>(self: Arc<Self>, _offset: usize, len: usize, buf: &'a [u8])
+    // -> FileRet {     Box::pin(async move {
+    //         let temp =
+    // self.inode_meta().unwrap().clone().file_data.lock().clone();         let
+    // x = match temp.as_ref() {             FileData::EXT4File(vfile) =>
+    // vfile.clone(),             _ => return 1 as isize,
+    //         };
+    //         let mut file = x.lock();
+    //         file.file_open(self.path().to_string().as_str(), O_WRONLY | O_EXCL);
+    //         file.file_seek(offset as i64, SEEK_SET);
+    //         file.file_write(buf);
+    //         let _ = file.file_close();
+    //         buf.len() as isize
+    //     })
+    // }
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
         Ok(self.inode_meta.clone())
     }
@@ -161,6 +176,7 @@ impl Inode for EXT4Inode {
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
         Box::pin(async move {
+            // println!("write_at");
             if buf.len() < len {
                 panic!("write at");
             }
@@ -176,10 +192,12 @@ impl Inode for EXT4Inode {
                 if slice_offset_end > slice_end {
                     slice_offset_end = slice_end;
                 }
+                // println!("page write_at start");
                 let write_size = page
                     .write(page_offset, &buf[slice_offset..slice_offset_end])
                     .await
                     .expect("read page error");
+                // println!("page write_at end : {}", write_size);
                 offset += write_size;
                 slice_offset += write_size;
                 total_write_size += write_size;
@@ -242,3 +260,42 @@ impl Inode for EXT4Inode {
         ))
     }
 }
+
+// impl Drop for EXT4Inode {
+//     // Actually, all the tests create files in memory, read and write files,
+//     // and do not need to be written back to the file system.
+//     fn drop(&mut self) {
+//         let mut page_set: Vec<Arc<FilePage>> = Vec::new();
+//         let pages = self.page_cache().as_ref().cloned().unwrap().pages;
+//         for (_, page) in pages.read().iter() {
+//             page_set.push(page.clone());
+//         }
+//         for page in page_set {
+//             let file_info = page.file_info.as_ref().unwrap().lock().await;
+//             for idx in 0..PAGE_SIZE / BLOCK_SIZE {
+//                 match file_info.data_states[idx] {
+//                     DataState::Dirty => {
+//                         let page_offset = idx * BLOCK_SIZE;
+//                         let file_offset = file_info.file_offset +
+// page_offset;                         let data =
+// page.data_frame.ppn.as_bytes_array()
+// [page_offset..page_offset + BLOCK_SIZE]
+// .to_vec();                         {
+//                             let temp =
+// self.inode_meta().unwrap().clone().file_data.lock().clone();
+// let x = match temp.as_ref() {
+// FileData::EXT4File(vfile) => vfile.clone(),                                 _
+// => return,                             };
+//                             let mut file = x.lock();
+//                             file.file_open(self.path().to_string().as_str(),
+// O_WRONLY | O_EXCL);                             file.file_seek(offset as i64,
+// SEEK_SET);                             file.file_write(buf);
+//                             let _ = file.file_close();
+//                         }
+//                     }
+//                     _ => {}
+//                 }
+//             }
+//         }
+//     }
+// }

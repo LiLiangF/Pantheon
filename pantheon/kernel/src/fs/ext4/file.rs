@@ -88,26 +88,37 @@ impl ExtFile {
     }
 
     pub fn is_dir(&self) -> bool {
-        let temp = self
-            .inode()
-            .unwrap()
-            .inode_meta()
-            .unwrap()
-            .clone()
-            .file_data
-            .lock()
-            .clone();
-        let x = match temp.as_ref() {
-            FileData::EXT4File(vfile) => vfile.clone(),
-            _ => panic!("11"),
-        };
-        let mut file = x.lock();
-        let filetype = file.file_type_get();
-        let is_dir = match filetype {
-            InodeTypes::EXT4_DE_DIR => true,
-            _ => false,
-        };
+        let mut is_dir = false;
+        if self.inode().unwrap().inode_meta().unwrap().file_type == FileType::Dir {
+            is_dir = true;
+        }
+        // println!(
+        //     "self.path : {:?}, is_dir : {:?} ",
+        //     self.path(),
+        //     is_dir.clone()
+        // );
         is_dir
+        // let temp = self
+        //     .inode()
+        //     .unwrap()
+        //     .inode_meta()
+        //     .unwrap()
+        //     .clone()
+        //     .file_data
+        //     .lock()
+        //     .clone();
+        // let x = match temp.as_ref() {
+        //     FileData::EXT4File(vfile) => vfile.clone(),
+        //     _ => panic!("11"),
+        // };
+        // let mut file = x.lock();
+        // let filetype = file.file_type_get();
+        // let is_dir = match filetype {
+        //     InodeTypes::EXT4_DE_DIR => true,
+        //     // InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
+        //     _ => false,
+        // };
+        // is_dir
     }
 
     pub fn delete_direntry(&self) {
@@ -313,8 +324,9 @@ pub fn open(
                 inode.open(flags, _mode)
             }
             // 修改
-            false => return_errno!(Errno::ENOENT, "no such file or path:{:?}", path),
-            // Err(_err) => None,
+            false => {
+                return_errno!(Errno::ENOENT, "no such file or path:{:?}", path)
+            } // Err(_err) => None,
         }
     }
 }

@@ -80,7 +80,7 @@ impl TimerQueue {
         // println!("[handle_timeout_events]: start..., sepc");
         let current_time = get_time_duration();
 
-        let mut inner = TIMER_QUEUE.timers.lock();
+        let inner = TIMER_QUEUE.timers.lock();
         // let timers = inner.as_mut().unwrap();
         let mut timers = inner;
         // println!("[handle_timeout_events] timers: {:?}", timers);

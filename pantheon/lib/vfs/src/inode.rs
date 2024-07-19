@@ -1,4 +1,3 @@
-#[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {
     pub use alloc::collections::BTreeMap;
 
@@ -14,33 +13,20 @@ use alloc::{
 use core::{clone, panic};
 
 use fat32::FATFile;
-#[cfg(not(feature = "no-page-cache"))]
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
 use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
-#[cfg(not(feature = "no-page-cache"))]
-pub const INODE_CACHE_LIMIT: usize = 2048;
+pub const INODE_CACHE_LIMIT: usize = 4096;
 
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.
-#[cfg(all(not(feature = "no-page-cache"), not(feature = "hash-inode-cache")))]
 pub struct InodeCache(pub RwLock<BTreeMap<AbsolutePath, Arc<dyn Inode>>>);
-#[cfg(all(not(feature = "no-page-cache"), feature = "hash-inode-cache"))]
-pub struct InodeCache(pub RwLock<hashbrown::HashMap<AbsolutePath, Arc<Inode>>>);
-#[cfg(all(not(feature = "no-page-cache"), not(feature = "hash-inode-cache")))]
+
 pub static INODE_CACHE: InodeCache = InodeCache(RwLock::new(BTreeMap::new()));
-#[cfg(all(not(feature = "no-page-cache"), feature = "hash-inode-cache"))]
-// lazy_static! {
-//     pub static ref INODE_CACHE: InodeCache =
-// InodeCache(RwLock::new(hashbrown::HashMap::new())); }
 
-pub static INODE_CACHE: Lazy<InodeCache> =
-    Lazy::new(|| InodeCache(RwLock::new(hashbrown::HashMap::new())));
-
-#[cfg(not(feature = "no-page-cache"))]
 #[allow(unused)]
 impl InodeCache {
     pub fn get(&self, path: &AbsolutePath) -> Option<Arc<dyn Inode>> {
@@ -124,7 +110,7 @@ impl InodeMeta {
         file_data: FileData,
     ) -> Self {
         let available = true;
-        let mut file_d = match file_data.clone() {
+        let file_d = match file_data.clone() {
             FileData::EXT4File(file) => Some(file.clone()),
             _ => None,
         }
@@ -248,12 +234,8 @@ pub trait Inode: Sync + Send {
     }
 }
 impl dyn Inode {}
-#[cfg(feature = "inode-drop")]
-use fat32::BLOCK_SIZE;
 
 use super::File;
-#[cfg(feature = "inode-drop")]
-use crate::fs::DataState;
 use crate::FileRet;
 
 //#[cfg(feature = "inode-drop")]

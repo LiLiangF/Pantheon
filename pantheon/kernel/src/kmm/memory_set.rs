@@ -22,7 +22,7 @@ use nix::{
 use vfs::File;
 use xmas_elf::{sections::SectionData, ElfFile};
 
-use super::{kvmm::acquire_kvmm, mmap::MmapManager};
+use super::{kvmm::KERNEL_VMM, mmap::MmapManager};
 use crate::{
     fs::ext4::open,
     ipc::shm::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
@@ -131,7 +131,7 @@ impl MemorySet {
 
     /// Create an empty `MemorySet` but owns the global kernel mapping
     pub fn new_from_global() -> Self {
-        let kernel_space = &acquire_kvmm();
+        let kernel_space = KERNEL_VMM.get().unwrap();
         // TODO: optimize:
         // Now we copy all the kernel space's ptes one by one
         // but actually we can only copy the root ppn's corresponding ptes(i.e. level 1)

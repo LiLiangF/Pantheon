@@ -434,7 +434,7 @@ impl File for ExtFile {
         // }
         let mut dir_entry: Vec<Dirent> = Vec::new();
         loop {
-            if (name.is_empty()) {
+            if name.is_empty() {
                 break;
             }
             let mut name1 = name.pop().unwrap();

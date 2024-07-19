@@ -44,6 +44,7 @@ bitflags! {
 }
 
 #[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct Statfs {
     pub f_type: u64,
     pub f_bsize: u64,

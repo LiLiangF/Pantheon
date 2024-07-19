@@ -1,4 +1,3 @@
-#![no_std]
 use utils::errno::Errno;
 pub mod vf2sd;
 pub mod virtio;

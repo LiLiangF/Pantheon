@@ -73,12 +73,12 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
     {
-        early_init_logging();
+        // early_init_logging();
+        // // platform::init(hart_id, dtb);
+        // let platform_info = platform_info_from_dtb(dtb);
+        // println!("{:#?}", platform_info);
+        // kmm::init();
         // platform::init(hart_id, dtb);
-        let platform_info = platform_info_from_dtb(dtb);
-        println!("{:#?}", platform_info);
-        kmm::init();
-        platform::init(hart_id, dtb);
         processor::init(hartid!());
         println!("hart_id : {}", hart_id);
         println!("{}", BANNER);

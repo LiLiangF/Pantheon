@@ -19,7 +19,7 @@ use impls::{
     sys_sigtimedwait, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog, sys_tkill,
     sys_utimensat, sys_writev,
 };
-use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, TimeSpec, UserSigaction};
+use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, Statfs, TimeSpec, UserSigaction};
 
 use self::impls::{
     sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,
@@ -420,7 +420,7 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_CONNECT => Ok(0),
         SyscallId::SYS_GETEGID => Ok(0),
         SyscallId::SYS_SET_ROBUST_LIST => sys_set_robust_list(args[0], args[1]),
-        SyscallId::SYS_STATFS => sys_statfs(args[0] as *const u8, args[1] as *const u8),
+        SyscallId::SYS_STATFS => sys_statfs(args[0] as *const u8, args[1] as *mut Statfs),
         SyscallId::SYS_SYNC => sys_sync(),
         SyscallId::SYS_PSELECT => {
             sys_pselect6(args[0], args[1], args[2], args[3], args[4], args[5]).await

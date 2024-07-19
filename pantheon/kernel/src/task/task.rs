@@ -928,7 +928,12 @@ impl Task {
     }
 
     pub fn check_lazy_for_write(&self, va: VirtAddr) -> isize {
+        let vpn: VirtPageNum = va.floor();
         let mut memory_set = self.memory_set.lock();
+        let pte = memory_set.translate(vpn);
+        if pte.is_some() {
+            return 0;
+        }
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
         let mmap_end = memory_set.mmap_manager.mmap_top;
@@ -937,12 +942,7 @@ impl Task {
         let stack_start = VirtAddr::from(memory_set.user_stack_start);
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
         // fork
-        let vpn: VirtPageNum = va.floor();
-        let pte = memory_set.translate(vpn);
-        if pte.is_some() {
-            let former_ppn = pte.unwrap().ppn();
-            return 0;
-        }
+
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
             debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);

@@ -2,7 +2,6 @@
 #![feature(sync_unsafe_cell)]
 #![feature(slice_pattern)]
 use alloc::vec::Vec;
-use core::cmp::min;
 
 use address::{Step, VirtAddr};
 use page_table::PageTable;

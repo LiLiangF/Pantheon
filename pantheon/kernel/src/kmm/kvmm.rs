@@ -5,7 +5,7 @@ use kmem::{
 };
 use ksync::mutex::{KernelLockAction, SpinMutex};
 use log::info;
-use spin::Lazy;
+use spin::{Lazy, Once};
 
 use crate::kmm::memory_set::MemorySet;
 
@@ -25,8 +25,9 @@ extern "C" {
     fn ssignal();
     fn esignal();
 }
+pub static KERNEL_VMM: Once<MemorySet> = Once::new();
 
-static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
+pub fn init_kernel_vmm() {
     let mut memory_set = MemorySet::new_bare();
     macro_rules! insert_kernel_vm_areas {
         ($kvmm:ident,$($start:expr, $end:expr, $permission:expr, $file:expr, $page_offset:expr)*) => {
@@ -94,10 +95,5 @@ static KERNEL_VMM: Lazy<SpinMutex<MemorySet>> = Lazy::new(|| {
             0
         );
     }
-
-    SpinMutex::new(memory_set)
-});
-
-pub fn acquire_kvmm<'a>() -> kernel_sync::spin::SpinMutexGuard<'a, MemorySet, KernelLockAction> {
-    KERNEL_VMM.lock()
+    KERNEL_VMM.call_once(|| memory_set);
 }

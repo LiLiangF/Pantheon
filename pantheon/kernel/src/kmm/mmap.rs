@@ -132,7 +132,7 @@ impl MmapPage {
         for b in buf.into_iter() {
             f.read(b.len(), b).await;
         }
-        let _ = f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
+        f.lseek(SeekFrom::SeekSet(old_offset.try_into().unwrap()));
         return;
     }
     fn read_from_zero(&mut self, token: usize) {

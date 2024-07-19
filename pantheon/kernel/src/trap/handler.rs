@@ -102,7 +102,7 @@ pub async fn user_trap_handler() {
             );
             // current_add_signal(Signal::SIGSEGV);
             task.set_zombie();
-            panic!()
+            // panic!()
         }
 
         Trap::Exception(Exception::IllegalInstruction) => {

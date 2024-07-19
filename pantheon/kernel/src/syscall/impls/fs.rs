@@ -479,7 +479,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
 
     let bbuf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    // check_const_slice(buf as *const u8, len);
+    check_write_slice(buf as *const u8, len);
     let len = file.write(bbuf.len(), bbuf).await;
     Ok(len as isize)
 }
@@ -637,7 +637,7 @@ pub fn sys_mount(
 pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
     // let token = current_user_token();
     let task = take_current_task();
-    let buf_ptr: *mut Kstat = buf as *mut Kstat;
+    let buf_ptr = buf as *mut Kstat;
     let mut writer = UserBufferWriter::new(buf_ptr, size_of::<Kstat>())?;
     // let buf_vec = translated_bytes_buffer(token, buf, size_of::<Kstat>());
     let fd_table = task.fd_table.lock();
@@ -1232,10 +1232,13 @@ pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Re
 }
 
 // statfs 43
-pub fn sys_statfs(path: *const u8, buf: *const u8) -> Result {
-    let token = current_user_token();
-    let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(token, buf, size_of::<Statfs>()));
-    userbuf.write(Statfs::new().as_bytes());
+pub fn sys_statfs(path: *const u8, buf: *mut Statfs) -> Result {
+    // let token = current_user_token();
+    // let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(token, buf,
+    // size_of::<Statfs>())); userbuf.write(Statfs::new().as_bytes());
+    let mut stat = Statfs::new();
+    let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::<Statfs>())?;
+    userwriter.copy_one_to_user(&stat, 0);
     Ok(0)
 }
 

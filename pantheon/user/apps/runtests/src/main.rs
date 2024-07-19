@@ -100,9 +100,9 @@ const BASH_ENV: &[*const u8] = &[
 // busybox cp hello /tmp
 // lmbench_all lat_proc -P 1 shell // have output
 // lmbench_all lmdd label="File /var/tmp/XXX write bandwidth:" of=/var/tmp/XXX
-// move=1m fsync=1 print=3 //have output 3869
-// lmbench_all lat_pagefault -P 1 /var/tmp/XXX have output
-// lmbench_all lat_mmap -P 1 512k /var/tmp/XXX 0.524288 5129
+// move=1m fsync=1 print=3 //have output 3869 lmbench_all lat_pagefault -P 1
+// /var/tmp/XXX have output lmbench_all lat_mmap -P 1 512k /var/tmp/XXX 0.524288
+// 5129
 
 // busybox echo file system latency
 // lmbench_all lat_fs /var/tmp //error

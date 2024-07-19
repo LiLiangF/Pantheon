@@ -2,11 +2,18 @@ use core::arch::asm;
 
 use arch::interrupt::enable_visit_user_memory;
 use config::{KSTACK_SIZ, NCPU, STACK_SIZE_BITS, VIRT_ADDR_OFFSET};
-use klog::{logging, sbi::hart_start};
+use klog::{
+    logging::{self, early_init_logging},
+    sbi::hart_start,
+};
 use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
 use log::info;
 
-use crate::{kmm::init_bss, platform, rust_main};
+use crate::{
+    kmm::{self, init_bss},
+    platform::{self, Base_Riscv::platforminfo::platform_info_from_dtb},
+    rust_main,
+};
 
 #[naked]
 #[no_mangle]
@@ -117,6 +124,13 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 #[no_mangle]
 pub(crate) fn first_init(hart_id: usize, dtb: usize) {
     init_bss();
+    early_init_logging();
+
+    // platform::init(hart_id, dtb);
+    let platform_info = platform_info_from_dtb(dtb);
+    println!("{:#?}", platform_info);
+    kmm::init();
+    platform::init(hart_id, dtb);
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
     init_other_hart(hart_id);

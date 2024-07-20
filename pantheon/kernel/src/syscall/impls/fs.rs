@@ -754,10 +754,10 @@ pub fn sys_newfstatat(dirfd: isize, pathname: *const u8, satabuf: usize, _flags:
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     let mut path = translated_str(pathname);
-    info!(
-        "[sys_newfstatat] drifd:{}, flags:{}, path {}",
-        dirfd, _flags, path
-    );
+    // println!(
+    //     "[sys_newfstatat] drifd:{}, flags:{}, path {},",
+    //     dirfd, _flags, path
+    // );
     let inner = task.pcb();
     check_mut_slice(satabuf as *mut u8, size_of::<Kstat>());
     let mut user_writer = UserBufferWriter::new(satabuf as *mut Kstat, size_of::<Kstat>())?;

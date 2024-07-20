@@ -69,7 +69,7 @@ use vfs::{
 
 use super::{filesystem::EXT4_FS, EXT4Inode};
 use crate::{
-    fs::{ext4::inode::*, urandom::UrandomFile, CreateMode, OpenFlags},
+    fs::{ext4::inode::*, tmp, urandom::UrandomFile, CreateMode, OpenFlags},
     return_errno,
 };
 unsafe impl Send for ExtFile {}
@@ -88,37 +88,72 @@ impl ExtFile {
     }
 
     pub fn is_dir(&self) -> bool {
-        let mut is_dir = false;
-        if self.inode().unwrap().inode_meta().unwrap().file_type == FileType::Dir {
-            is_dir = true;
+        // let mut is_dir = false;
+        // if self.inode().unwrap().inode_meta().unwrap().file_type == FileType::Dir {
+        //     is_dir = true;
+        // }
+        // is_dir
+
+        if self.path().is_root() {
+            return true;
         }
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
+        let filetype = file.file_type_get();
+        // println!("is dir {:?}", filetype);
+        let is_dir = match filetype {
+            // InodeTypes::EXT4_DE_DIR => true,
+            InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
+            _ => false,
+        };
         // println!(
         //     "self.path : {:?}, is_dir : {:?} ",
         //     self.path(),
         //     is_dir.clone()
         // );
         is_dir
-        // let temp = self
-        //     .inode()
-        //     .unwrap()
-        //     .inode_meta()
-        //     .unwrap()
-        //     .clone()
-        //     .file_data
-        //     .lock()
-        //     .clone();
-        // let x = match temp.as_ref() {
-        //     FileData::EXT4File(vfile) => vfile.clone(),
-        //     _ => panic!("11"),
-        // };
-        // let mut file = x.lock();
-        // let filetype = file.file_type_get();
-        // let is_dir = match filetype {
-        //     InodeTypes::EXT4_DE_DIR => true,
-        //     // InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
-        //     _ => false,
-        // };
-        // is_dir
+    }
+
+    pub fn is_de_dir(&self) -> bool {
+        // println!(
+        //     "self.path : {:?}, is_dir : {:?} ",
+        //     self.path(),
+        //     is_dir.clone()
+        // );
+
+        let temp = self
+            .inode()
+            .unwrap()
+            .inode_meta()
+            .unwrap()
+            .clone()
+            .file_data
+            .lock()
+            .clone();
+        let x = match temp.as_ref() {
+            FileData::EXT4File(vfile) => vfile.clone(),
+            _ => panic!("11"),
+        };
+        let mut file = x.lock();
+        let filetype = file.file_type_get();
+        let is_dir = match filetype {
+            InodeTypes::EXT4_DE_DIR => true,
+            // InodeTypes::EXT4_INODE_MODE_DIRECTORY => true,
+            _ => false,
+        };
+        is_dir
     }
 
     pub fn delete_direntry(&self) {
@@ -224,6 +259,20 @@ pub fn open(
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
     }
+
+    // if pathv.contains(&"tmp") {
+    //     println!("var tmp");
+    //     // println!("create tmpfile");
+    //     let mut file_type = FileType::File;
+    //     let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
+    //     if flags.contains(OpenFlags::O_DIRECTROY) {
+    //         file_type = FileType::Dir;
+    //         create_type = InodeTypes::EXT4_DE_DIR;
+    //     }
+    //     let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type,
+    // FileData::Unused);     return inode.open(flags, _mode);
+    // }
+
     if flags.contains(OpenFlags::O_CREATE) {
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
@@ -416,7 +465,7 @@ impl File for ExtFile {
 
     fn dirent(&self) -> Option<Vec<Dirent>> {
         // return size of Dirent as read size
-        if !self.is_dir() {
+        if !self.is_de_dir() {
             return None;
         }
         let temp = self
@@ -435,10 +484,7 @@ impl File for ExtFile {
         let mut file = x.lock();
         let dir = file.lwext4_dir_entries().unwrap();
         let (mut name, mut ino, mut nxt_offset, mut file_type) = dir;
-        // for (name, nxt_offset, tpe) in dir {
-        //     name.pop();
-        //     let name = String::from_utf8(name).unwrap();
-        // }
+
         let mut dir_entry: Vec<Dirent> = Vec::new();
         loop {
             if (name.is_empty()) {
@@ -450,6 +496,29 @@ impl File for ExtFile {
             let ino1 = ino.pop().unwrap();
             let mut nxt_offset1 = nxt_offset.pop().unwrap();
             let mut file_type = file_type.pop().unwrap();
+            // EXT4_DE_UNKNOWN = 0,
+            // EXT4_DE_REG_FILE = 1,
+            // EXT4_DE_DIR = 2,
+            // EXT4_DE_CHRDEV = 3,
+            // EXT4_DE_BLKDEV = 4,
+            // EXT4_DE_FIFO = 5,
+            // EXT4_DE_SOCK = 6,
+            // EXT4_DE_SYMLINK = 7,
+
+            // // Inode mode
+            // EXT4_INODE_MODE_FIFO = 0x1000,
+            // EXT4_INODE_MODE_CHARDEV = 0x2000,
+            // EXT4_INODE_MODE_DIRECTORY = 0x4000,
+            // EXT4_INODE_MODE_BLOCKDEV = 0x6000,
+            // EXT4_INODE_MODE_FILE = 0x8000,
+            // EXT4_INODE_MODE_SOFTLINK = 0xA000,
+            // EXT4_INODE_MODE_SOCKET = 0xC000,
+            // EXT4_INODE_MODE_TYPE_MASK = 0xF000,
+            // let file_type = match file_type {
+            //     1 => 0x8000,
+            //     2 => 0x4000,
+            //     _ => 0,
+            // };
             let mut dir1 = Dirent::new();
             dir1.init(
                 name1.as_str(),

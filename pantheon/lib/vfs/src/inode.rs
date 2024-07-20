@@ -126,29 +126,48 @@ impl InodeMeta {
         file_data: FileData,
     ) -> Self {
         let available = true;
-        let mut file_d = match file_data.clone() {
+        let mut file_dd = match file_data.clone() {
             FileData::EXT4File(file) => Some(file.clone()),
             _ => None,
-        }
-        .unwrap();
-        file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
+        };
         let parent = match parent {
             Some(parent) => Some(Arc::downgrade(&parent)),
             None => None,
         };
-        let file_size = file_d.lock().file_size();
-        file_d.lock().file_close();
-        Self {
-            name: path.name(),
-            available: Mutex::new(available),
-            path,
-            time_info: Mutex::new(InodeTime::empty()),
-            fid: ino_alloc(),
-            file_size: Mutex::new(file_size as usize),
-            file_type,
-            file_data: Mutex::new(Arc::new(file_data)),
-            parent,
-            children: BTreeMap::new(),
+        match file_dd {
+            None => {
+                return Self {
+                    name: path.name(),
+                    available: Mutex::new(available),
+                    path,
+                    time_info: Mutex::new(InodeTime::empty()),
+                    fid: ino_alloc(),
+                    file_size: Mutex::new(0 as usize),
+                    file_type,
+                    file_data: Mutex::new(Arc::new(file_data)),
+                    parent,
+                    children: BTreeMap::new(),
+                }
+            }
+            _ => {
+                let file_d = file_dd.unwrap();
+                file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
+
+                let file_size = file_d.lock().file_size();
+                file_d.lock().file_close();
+                return Self {
+                    name: path.name(),
+                    available: Mutex::new(available),
+                    path,
+                    time_info: Mutex::new(InodeTime::empty()),
+                    fid: ino_alloc(),
+                    file_size: Mutex::new(file_size as usize),
+                    file_type,
+                    file_data: Mutex::new(Arc::new(file_data)),
+                    parent,
+                    children: BTreeMap::new(),
+                };
+            }
         }
     }
 }
@@ -247,6 +266,9 @@ pub trait Inode: Sync + Send {
 
     fn read_from<'a>(self: Arc<Self>, _offset: usize, buf: &'a mut [u8]) -> FileRet {
         panic!("read_from");
+    }
+    fn rename(&self, new_path: AbsolutePath) -> Result<(), Errno> {
+        panic!("rename");
     }
 }
 impl dyn Inode {}

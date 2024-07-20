@@ -44,7 +44,7 @@ fn set_user_trap_entry() {
 /// kernel back to user
 pub fn trap_return(task: &Arc<Task>) {
     set_user_trap_entry();
-    check_signal();
+    // check_signal();
 
     let cx = task.trap_context_mut();
     debug!("trap return sepc {:#x}", cx.sepc);

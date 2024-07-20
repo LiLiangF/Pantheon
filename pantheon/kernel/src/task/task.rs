@@ -99,8 +99,8 @@ pub struct ProcessInfo {
 
     // process resource
     pub rlimit_nofile: RLimit,
-    #[cfg(not(feature = "multicore"))]
-    pub pselect_times: u8,
+    // #[cfg(not(feature = "multicore"))]
+    // pub pselect_times: u8,
 }
 
 pub struct ThreadInfo {
@@ -490,8 +490,8 @@ impl Task {
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
                 // futex_queue: FutexQueue::new(),
-                #[cfg(not(feature = "multicore"))]
-                pselect_times: 0,
+                // #[cfg(not(feature = "multicore"))]
+                // pselect_times: 0,
             })),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
                 trap_context: {
@@ -522,7 +522,7 @@ impl Task {
         args: Vec<String>,
         envs: Vec<String>,
         auxs: &mut Vec<AuxEntry>,
-    ) -> (usize, usize, usize, usize, usize) {
+    ) -> (usize, usize, usize, usize) {
         fn push_slice<T: Copy>(user_sp: &mut usize, slice: &[T]) {
             let mut sp = *user_sp;
             sp -= core::mem::size_of_val(slice);
@@ -543,7 +543,7 @@ impl Task {
         for i in 0..envs.len() {
             // Here we leave one byte to store a '\0' as a terminator
             user_sp -= envs[i].len() + 1;
-            self.check_lazy(user_sp.into());
+            check_mut_slice(user_sp as *mut u8, envs[i].len() + 1);
             let p: *mut u8 = user_sp as *mut u8;
             unsafe {
                 envp[i] = user_sp;
@@ -555,6 +555,7 @@ impl Task {
         // Copy each arg to the newly allocated stack
         for i in 0..args.len() {
             user_sp -= args[i].len() + 1;
+            check_mut_slice(user_sp as *mut u8, args[i].len() + 1);
             let p = user_sp as *mut u8;
             unsafe {
                 argv[i] = user_sp;
@@ -568,6 +569,7 @@ impl Task {
         user_sp -= platform.len() + 1;
         user_sp -= user_sp % core::mem::size_of::<usize>();
         let p = user_sp as *mut u8;
+        check_mut_slice(p as *mut u8, platform.len());
         unsafe {
             p.copy_from(platform.as_ptr(), platform.len());
             *((p as usize + platform.len()) as *mut u8) = 0;
@@ -575,18 +577,20 @@ impl Task {
 
         // Copy 16 random bytes(here is 0)
         user_sp -= 16;
+        check_mut_slice(user_sp as *mut u8, 16);
         auxs.push(AuxEntry(AT_RANDOM, user_sp as usize));
         // Padding
         user_sp -= user_sp % 16;
 
-        auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
+        // auxs.push(AuxEntry(AT_EXECFN, argv[0] as usize)); // file name
         auxs.push(AuxEntry(AT_NULL, 0 as usize)); // end
 
         // Construct auxv
         debug!("auxv len {}", auxs.len());
         let len = auxs.len() * core::mem::size_of::<AuxEntry>();
         user_sp -= len;
-        let auxv_base = user_sp;
+        check_mut_slice(user_sp as *mut u8, len);
+        // let auxv_base = user_sp;
         for i in 0..auxs.len() {
             unsafe {
                 *((user_sp + i * core::mem::size_of::<AuxEntry>()) as *mut usize) = auxs[i].0;
@@ -594,29 +598,26 @@ impl Task {
                     as *mut usize) = auxs[i].1;
             }
         }
-        // 压入auxv
-        // todo update auxs to BTreeMap
-        // for aux in auxs.iter() {
-        //     push_slice(&mut user_sp, &[&aux.0, &aux.1]);
-        // }
-        // let auxv_base = user_sp;
+
         // Construct envp
-        // let len = (envs.len() + 1) * core::mem::size_of::<usize>();
-        // user_sp -= len;
-        // let envp_base = user_sp;
-        // for i in 0..envs.len() {
-        //     unsafe {
-        //         *((envp_base + i * core::mem::size_of::<usize>()) as *mut usize) =
-        // envp[i];     }
-        // }
-        // unsafe {
-        //     *((envp_base + envs.len() * core::mem::size_of::<usize>()) as *mut usize)
-        // = 0; }
+        let len = (envs.len() + 1) * core::mem::size_of::<usize>();
+        user_sp -= len;
+        check_mut_slice(user_sp as *mut u8, len);
+        let envp_base = user_sp;
+        for i in 0..envs.len() {
+            unsafe {
+                *((envp_base + i * core::mem::size_of::<usize>()) as *mut usize) = envp[i];
+            }
+        }
+        unsafe {
+            *((envp_base + envs.len() * core::mem::size_of::<usize>()) as *mut usize) = 0;
+        }
 
         // 把环境变量指针压入栈中
-        push_slice(&mut user_sp, &[null::<u8>()]);
-        push_slice(&mut user_sp, envp.as_slice());
-        let envp_base = user_sp;
+        // push_slice(&mut user_sp, &[null::<u8>()]);
+        // push_slice(&mut user_sp, envp.as_slice());
+        // let envp_base = user_sp;
+
         // Construct argv
         // let len = (args.len() + 1) * core::mem::size_of::<usize>();
         // user_sp -= len;
@@ -629,7 +630,6 @@ impl Task {
         // unsafe {
         //     *((argv_base + args.len() * core::mem::size_of::<usize>()) as *mut usize)
         // = 0; }
-
         // 把参数指针压入栈中
         push_slice(&mut user_sp, &[null::<u8>()]);
         push_slice(&mut user_sp, argv.as_slice());
@@ -641,8 +641,9 @@ impl Task {
         // unsafe {
         //     *(user_sp as *mut usize) = args.len();
         // }
+        info!("push slice");
         push_slice(&mut user_sp, &[args.len()]);
-        (user_sp, args.len(), argv_base, envp_base, auxv_base)
+        (user_sp, args.len(), argv_base, envp_base)
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
@@ -659,7 +660,9 @@ impl Task {
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
-        let (user_sp, argc, argv_base, envp_base, _auxv_base) =
+        self.fd_table.lock().close_on_exec();
+        // info!("begin init ustack");
+        let (user_sp, argc, argv_base, envp_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
         info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
@@ -700,23 +703,20 @@ impl Task {
         );
 
         // copy fd table
-        let table = if flags.contains(CloneFlags::FILES) {
-            self.fd_table.lock().table.clone()
+        let fd_table = if flags.contains(CloneFlags::FILES) {
+            self.fd_table.clone()
         } else {
-            let mut new_fd_table = Vec::new();
-            let pfd_table_ref = &self.fd_table.lock().table;
-            for fd in pfd_table_ref.iter() {
-                if let Some(file) = fd {
-                    new_fd_table.push(Some(file.clone()));
-                } else {
-                    new_fd_table.push(None);
-                }
-            }
-            new_fd_table
-        };
-        let fd_table = FdTable {
-            table,
-            rlimit: self.fd_table.lock().rlimit.clone(),
+            // let mut new_fd_table = Vec::new();
+            // let pfd_table_ref = &self.fd_table.lock().table;
+            // for fd in pfd_table_ref.iter() {
+            //     if let Some(file) = fd {
+            //         new_fd_table.push(Some(file.clone()));
+            //     } else {
+            //         new_fd_table.push(None);
+            //     }
+            // }
+            // new_fd_table
+            Arc::new(SpinMutex::new(self.fd_table.lock().clone()))
         };
         let tgid = taskid.0;
         let pgid = self.get_pgid();
@@ -734,14 +734,14 @@ impl Task {
             } else {
                 // parent sigactions
                 // self.sigactions.clone()
-                Arc::new(SpinMutex::new(SigActions::new()))
+                // Arc::new(SpinMutex::new(SigActions::new()))
+                Arc::new(SpinMutex::new(self.sigactions.lock().clone()))
             },
             memory_set,
-            fd_table: Arc::new(SpinMutex::new(fd_table)),
+            fd_table,
             thread_group: Arc::new(SpinMutex::new(ThreadGroup::new())),
             futex_queue: Arc::new(SpinMutex::new(FutexQueue::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
-                // task_status: TaskStatus::Ready,
                 trap_cause: None,
                 // thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
@@ -751,8 +751,8 @@ impl Task {
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
                 // futex_queue: FutexQueue::new(),
-                #[cfg(not(feature = "multicore"))]
-                pselect_times: 0,
+                // #[cfg(not(feature = "multicore"))]
+                // pselect_times: 0,
             })),
             exit_signal: AtomicU8::new(0),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
@@ -796,7 +796,21 @@ impl Task {
             "[fork]: child thread tid {}, parent process pid {}",
             taskid.0, self.task_id.0
         );
-
+        let fd_table = if flags.contains(CloneFlags::FILES) {
+            self.fd_table.clone()
+        } else {
+            // let mut new_fd_table = Vec::new();
+            // let pfd_table_ref = &self.fd_table.lock().table;
+            // for fd in pfd_table_ref.iter() {
+            //     if let Some(file) = fd {
+            //         new_fd_table.push(Some(file.clone()));
+            //     } else {
+            //         new_fd_table.push(None);
+            //     }
+            // }
+            // new_fd_table
+            Arc::new(SpinMutex::new(self.fd_table.lock().clone()))
+        };
         let child_task = Arc::new(Self {
             task_id: taskid,
             task_status: SpinMutex::new(TaskStatus::Ready),
@@ -811,10 +825,11 @@ impl Task {
                 Arc::new(SpinMutex::new(SigActions::new()))
             } else {
                 // parent sigactions
-                Arc::new(SpinMutex::new(SigActions::new()))
+                // Arc::new(SpinMutex::new(SigActions::new()))
+                Arc::new(SpinMutex::new(self.sigactions.lock().clone()))
             },
             memory_set,
-            fd_table: self.fd_table.clone(),
+            fd_table,
             pcb: self.pcb.clone(),
             exit_signal: AtomicU8::new(0),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {

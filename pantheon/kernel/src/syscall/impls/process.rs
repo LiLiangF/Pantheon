@@ -42,16 +42,17 @@ use crate::{
 
 // #define SYS_clone 220
 pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
-    let sig = flags & 0xff;
+    // let sig = flags & 0xff;
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
     info!(
         "[sys_do_fork] flags:{:?} stack:{:x} ptid {:x} tls {:x} ctid {:x}",
         flags, stack, ptid, tls, ctid
     );
-    let new_task = match flags.contains(CloneFlags::THREAD) {
-        true => current_task.thread_fork(flags),
-        false => current_task.process_fork(flags),
+    let new_task = if flags.contains(CloneFlags::THREAD) {
+        current_task.thread_fork(flags)
+    } else {
+        current_task.process_fork(flags)
     };
     let trap_cx = new_task.trap_context_mut();
     let new_taskid = new_task.get_taskid();
@@ -67,7 +68,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
     }
     if flags.contains(CloneFlags::CHILD_SETTID) {
         check_mut_slice(ctid as *mut u8, core::mem::size_of::<usize>());
-        new_task.set_tid_address(ctid);
+        // new_task.set_tid_address(ctid);
         unsafe {
             *(ctid as *mut usize) = new_taskid;
         }
@@ -78,7 +79,7 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
     if flags.contains(CloneFlags::SETTLS) {
         trap_cx.set_tp(tls);
     }
-    new_task.set_exitsignal(sig as u8);
+    // new_task.set_exitsignal(sig as u8);
     TASK_MANAGER.add(&new_task);
     trap_cx.set_a0(0);
     spawn_utask(new_task);
@@ -106,9 +107,9 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
         path, argv, envp
     );
-    let task = take_current_task();
-    task.check_lazy(argv.into());
-    task.check_lazy(envp.into());
+    // let task = take_current_task();
+    // task.check_lazy(argv.into());
+    // task.check_lazy(envp.into());
     let path = path as *const u8;
     let argv = argv as *const *const u8;
     let envp = envp as *const *const u8;
@@ -122,7 +123,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         //     wake_other_harts_hsm();
         // }
         path = "busybox".to_string();
-        // args_vec.push("busybox".to_string());
+        args_vec.push("busybox".to_string());
         args_vec.push("sh".to_string());
     } else if path.ends_with("ls") || path.ends_with("sleep") {
         path = "/busybox".to_string();
@@ -178,6 +179,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
     let target: PidSelection = pid.into();
     let children = task.pcb().children.clone();
     if children.is_empty() {
+        drop(children);
         return_errno!(Errno::ECHILD);
     }
     let target_task = match target {
@@ -200,6 +202,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         }
         PidSelection::Group(x) => unimplemented!(),
     };
+    // drop(children);
     if let Some(res_task) = target_task {
         info!("sys_wait4 find a target task");
         if exit_status_addr != 0 {
@@ -223,6 +226,7 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         TASK_MANAGER.remove(taskid);
         // assert_eq!(Arc::strong_count(&res_task), 1);
         drop(res_task);
+        // drop(target_task);
         return Ok(taskid as isize);
     } else if options.contains(WaitOption::WNOHANG) {
         return Ok(0);

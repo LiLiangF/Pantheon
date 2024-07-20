@@ -100,8 +100,8 @@ pub fn sys_shmctl(key: usize, cmd: usize, _buf: *const u8) -> Result {
 
 // shmat 196
 pub fn sys_shmat(key: usize, address: usize, _shmflg: usize) -> Result {
-    info!("attach shm");
-    let task = take_current_task();
+    info!("attach shm key {:?} shm address {:#x}", key, address);
+    let task: &alloc::sync::Arc<crate::task::task::Task> = take_current_task();
     let mut memory_set = task.memory_set.lock();
     let address = if address == 0 {
         memory_set.shm_top
@@ -115,6 +115,7 @@ pub fn sys_shmat(key: usize, address: usize, _shmflg: usize) -> Result {
 
 // shmdt 197
 pub fn sys_shmdt(address: usize) -> Result {
+    info!("detach shm address {:#x}", address);
     let task = take_current_task();
     let mut memory_set = task.memory_set.lock();
     let nattch = memory_set.detach_shm(address.into());
@@ -126,6 +127,7 @@ pub fn sys_shmdt(address: usize) -> Result {
 
 // mprotect 226
 pub fn sys_mprotect(addr: usize, length: usize, prot: usize) -> Result {
+    info!("sys_mprotect addr {:x}", addr);
     let token = current_user_token();
     let page_table = PageTable::from_token(token);
 

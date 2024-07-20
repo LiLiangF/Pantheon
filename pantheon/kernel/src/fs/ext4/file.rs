@@ -534,10 +534,8 @@ impl File for ExtFile {
             _ => return,
         };
         let mut file = x.lock();
-        #[cfg(not(feature = "no-page-cache"))]
-        {
-            let _ = self.file_meta.inode.set_file_size(new_length);
-        }
+        let _ = self.file_meta.inode.set_file_size(new_length);
+
         file.file_truncate(new_length as u64);
     }
 

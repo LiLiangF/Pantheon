@@ -84,6 +84,7 @@ pub fn handle_exit(task: &Arc<Task>) {
                 child.pcb().parent = Some(Arc::downgrade(&initproc));
                 initproc.pcb().children.push(child.clone());
             }
+            pcb.children.clear();
         }
         if let Some(proc) = pcb.parent.clone() {
             let parent = proc.upgrade().unwrap();

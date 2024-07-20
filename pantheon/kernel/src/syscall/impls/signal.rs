@@ -4,7 +4,10 @@ use nix::{
     KSigAction, MaskFlags, OtherInfo, SAFlags, SaHandlerType, SigAction, SigCode, SigInfo, SigMask,
     SigSet, Signal, UContext, UserSigInfo, MAX_SIGNUM, SIG_DFL, SIG_ERR, SIG_IGN, SIG_NUM,
 };
-use utils::errno::{Errno, Result};
+use utils::{
+    async_utils::suspend_now,
+    errno::{Errno, Result},
+};
 
 use crate::{
     ipc::signal::SignalContext,
@@ -293,4 +296,23 @@ pub fn sys_sigreturn() -> Result {
 pub fn sys_sigtimedwait(_set: *const u32, _info: *const u8, _timeout: *const u8) -> Result {
     // unimplemented!();
     Ok(0)
+}
+
+pub async fn sys_sigsuspend(mask: usize) -> Result {
+    let task = take_current_task();
+    check_const_slice(mask as *const u8, core::mem::size_of::<SigMask>())?;
+    let mut mask = unsafe { *(mask as *const SigMask) };
+    mask.remove(SigMask::SIGKILL | SigMask::SIGSTOP);
+    info!("[sys_sigsuspend] set mask: {:?}", mask);
+    // retore old sigmask
+    let sigactions = task.sigactions.lock();
+    let old_sigmask = {
+        let ret = task.sig_mask();
+        task.set_sig_mask(mask);
+        ret
+    };
+    task.set_wake_up_signal(SigMask::SIGCHLD | SigMask::SIGKILL | !*task.sig_mask());
+    suspend_now().await;
+    task.set_sig_mask(*old_sigmask);
+    return_errno!(Errno::EINTR);
 }

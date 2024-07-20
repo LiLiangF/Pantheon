@@ -16,10 +16,14 @@ use impls::{
     sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
     sys_sendfile, sys_set_robust_list, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
     sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn,
-    sys_sigtimedwait, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog, sys_tkill,
-    sys_utimensat, sys_writev,
+    sys_sigsuspend, sys_sigtimedwait, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo,
+    sys_syslog, sys_tkill, sys_utimensat, sys_writev,
 };
-use nix::{itimerval, SchedParam, SigAction, SigMask, SigSet, Statfs, TimeSpec, UserSigaction};
+use klog::sbi::shutdown;
+use nix::{
+    itimerval, tms, SchedParam, SigAction, SigMask, SigSet, Statfs, TimeSpec, TimeVal,
+    UserSigaction,
+};
 
 use self::impls::{
     sys_brk, sys_chdir, sys_close, sys_do_fork, sys_dup, sys_dup3, sys_exec, sys_exit, sys_fstat,
@@ -128,6 +132,7 @@ gen_syscallid! {
      SYS_SCHED_YIELD = 124,
      SYS_KILL = 129,
      SYS_TKILL = 130,
+     SYS_SIGSUSPEND = 133,
      SYS_SIGACTION = 134,
      SYS_SIGPROCMASK = 135,
      SYS_SIGTIMEDWAIT = 137,
@@ -173,6 +178,7 @@ gen_syscallid! {
      SYS_RENAMEAT2 = 276,
      SYS_MEMBARRIER = 283,
      SYS_COPY_FILE_RANGE = 285,
+     SYS_SYSTEMSHUTDOWN = 2003,
 }
 
 /// Syscall dispatcher.
@@ -231,9 +237,9 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_EXIT => sys_exit(args[0] as i32),
         SyscallId::SYS_NANOSLEEP => sys_nanosleep(args[0] as usize).await,
         SyscallId::SYS_SCHED_YIELD => sys_sched_yield().await,
-        SyscallId::SYS_TIMES => sys_times(args[0] as *const u8),
+        SyscallId::SYS_TIMES => sys_times(args[0] as *mut tms),
         SyscallId::SYS_UNAME => sys_uname(args[0] as *const u8),
-        SyscallId::SYS_GETTIMEOFDAY => sys_gettimeofday(args[0] as *const u8),
+        SyscallId::SYS_GETTIMEOFDAY => sys_gettimeofday(args[0] as *mut TimeVal),
         SyscallId::SYS_GETPID => sys_getpid(),
         SyscallId::SYS_GETPPID => sys_getppid(),
         SyscallId::SYS_BRK => sys_brk(args[0]),
@@ -428,6 +434,8 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_FSYNC => Ok(0),
         SyscallId::SYS_UMASK => Ok(0),
         SyscallId::SYS_MSYNC => Ok(0),
+        SyscallId::SYS_SIGSUSPEND => sys_sigsuspend(args[0] as usize).await,
+        SyscallId::SYS_SYSTEMSHUTDOWN => shutdown(),
     };
 
     match ret {

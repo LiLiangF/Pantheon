@@ -354,6 +354,10 @@ impl File for Pipe {
         todo!()
     }
 
+    fn flags(&self) -> OpenFlags {
+        OpenFlags::O_RDWR
+    }
+
     fn lseek(&self, origin: vfs::file::SeekFrom) -> Result<usize, Errno> {
         return Ok(0);
     }

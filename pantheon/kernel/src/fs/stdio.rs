@@ -56,6 +56,10 @@ impl File for Stdin {
         todo!()
     }
 
+    fn flags(&self) -> nix::OpenFlags {
+        nix::OpenFlags::O_RDONLY
+    }
+
     fn lseek(&self, origin: vfs::file::SeekFrom) -> Result<usize, Errno> {
         return Ok(0);
     }
@@ -88,6 +92,10 @@ impl File for Stdout {
     }
 
     fn set_cloexec(&self) {}
+
+    fn flags(&self) -> nix::OpenFlags {
+        nix::OpenFlags::O_WRONLY
+    }
 
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         todo!()

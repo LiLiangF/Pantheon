@@ -50,6 +50,7 @@ impl RLimit {
     }
 }
 
+#[derive(Clone)]
 pub struct FdTable {
     pub table: Vec<Option<Arc<dyn File>>>,
     /// max fd

@@ -12,36 +12,46 @@ use utils::{
 };
 
 use crate::{
-    kmm::translated_bytes_buffer,
+    kmm::{check_const_slice, translated_bytes_buffer},
     return_errno,
-    syscall::user_access,
+    syscall::user_access::{self, UserBufferWriter},
     task::processor::{current_user_token, take_current_task},
 };
 
 /// #define SYS_times 153
-pub fn sys_times(buf: *const u8) -> Result {
+pub fn sys_times(buf: *mut tms) -> Result {
+    check_const_slice(buf as *mut u8, core::mem::size_of::<tms>());
     let sec = get_time_ms() as isize * 1000;
-    let token = current_user_token();
-    let buffers = translated_bytes_buffer(token, buf, core::mem::size_of::<tms>());
-    let mut userbuf = UserBuffer::wrap(buffers);
-    userbuf.write(
-        tms {
-            tms_stime: sec,
-            tms_utime: sec,
-            tms_cstime: sec,
-            tms_cutime: sec,
-        }
-        .as_bytes(),
-    );
+    let time = unsafe { &mut *buf };
+    time.tms_cstime = sec;
+    time.tms_utime = sec;
+    time.tms_cstime = sec;
+    time.tms_cstime = sec;
+    // let token = current_user_token();
+    // let buffers = translated_bytes_buffer(token, buf,
+    // core::mem::size_of::<tms>()); let mut userbuf =
+    // UserBuffer::wrap(buffers); userbuf.write(
+    //     tms {
+    //         tms_stime: sec,
+    //         tms_utime: sec,
+    //         tms_cstime: sec,
+    //         tms_cutime: sec,
+    //     }
+    //     .as_bytes(),
+    // );
     Ok(0)
 }
 
 /// #define SYS_gettimeofday 169
-pub fn sys_gettimeofday(buf: *const u8) -> Result {
-    let token = current_user_token();
-    let buffers = translated_bytes_buffer(token, buf, core::mem::size_of::<TimeVal>());
-    let mut userbuf = UserBuffer::wrap(buffers);
-    userbuf.write(get_timeval().as_bytes());
+pub fn sys_gettimeofday(buf: *mut TimeVal) -> Result {
+    // let token = current_user_token();
+    // let buffers = translated_bytes_buffer(token, buf,
+    // core::mem::size_of::<TimeVal>()); let mut userbuf =
+    // UserBuffer::wrap(buffers); userbuf.write(get_timeval().as_bytes());
+    let mut timeval = get_timeval();
+    let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::<TimeVal>())?;
+    userwriter.copy_one_to_user(&timeval, 0);
+
     Ok(0)
 }
 

@@ -1186,8 +1186,7 @@ pub fn sys_readlinkat(dirfd: isize, pathname: *const u8, buf: usize, bufsiz: usi
 
 // pread64 67
 pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Result {
-    // let token = current_user_token();
-    // println!("sys_pread64");
+    let token = current_user_token();
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
 
@@ -1210,12 +1209,13 @@ pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Re
         drop(fd_table); // 释放以避免死锁
 
         // 对 /dev/zero 的处理, 暂时先加在这里
-        // if file.name() == "zero" || file.name() == "ZERO" {
-        //     let mut userbuffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
-        // len));     let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_|
-        // 0).collect();     userbuffer.write(zero.as_slice());
-        //     return Ok(userbuffer.buffers.len() as isize);
-        // }
+        if file.name() == "zero" || file.name() == "ZERO" {
+            let mut userbuffer =
+                UserBuffer::wrap(translated_bytes_buffer(token, buf as *const u8, len));
+            let zero: Vec<u8> = (0..userbuffer.buffers.len()).map(|_| 0).collect();
+            userbuffer.write(zero.as_slice());
+            return Ok(userbuffer.buffers.len() as isize);
+        }
 
         // let file_size = file.file_size();
         // if file_size == 0 {
@@ -1400,16 +1400,16 @@ pub async fn sys_pselect6(
     }
     info!("[sys_pselect] concerned fds {:?}", fds);
 
-    #[cfg(not(feature = "multicore"))]
-    let times = {
-        let times = take_current_task().pcb_map(|proc| {
-            let times = proc.pselect_times;
-            proc.pselect_times += 1;
-            times
-        });
-        info!("[sys_pselect] current times: {}", times);
-        times
-    };
+    // #[cfg(not(feature = "multicore"))]
+    // let times = {
+    //     let times = take_current_task().pcb_map(|proc| {
+    //         let times = proc.pselect_times;
+    //         proc.pselect_times += 1;
+    //         times
+    //     });
+    //     info!("[sys_pselect] current times: {}", times);
+    //     times
+    // };
 
     // 函数创建一个IOMultiplexFuture，并等待它完成。如果提供了超时，
     // 它将使用TimeoutTaskFuture来等待。 如果在超时期间完成，它将返回结果，
@@ -1430,13 +1430,13 @@ pub async fn sys_pselect6(
                 } else {
                     info!("[sys_pselect]: ready");
                 }
-                #[cfg(not(feature = "multicore"))]
-                {
-                    if times == MAX_PSELECT_TIMES {
-                        take_current_task().pcb_map(|proc| proc.pselect_times = 0);
-                        yield_now().await;
-                    }
-                }
+                // #[cfg(not(feature = "multicore"))]
+                // {
+                //     if times == MAX_PSELECT_TIMES {
+                //         take_current_task().pcb_map(|proc| proc.pselect_times = 0);
+                //         yield_now().await;
+                //     }
+                // }
                 return ret;
             }
             TimeoutTaskResult::TimeOut => {
@@ -1445,8 +1445,8 @@ pub async fn sys_pselect6(
                 } else {
                     debug!("[sys_pselect]: timeout!");
                 }
-                #[cfg(not(feature = "multicore"))]
-                take_current_task().pcb_map(|proc| proc.pselect_times = 0);
+                // #[cfg(not(feature = "multicore"))]
+                // take_current_task().pcb_map(|proc| proc.pselect_times = 0);
                 return Ok(0);
             }
         }

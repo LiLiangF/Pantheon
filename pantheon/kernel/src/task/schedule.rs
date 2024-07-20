@@ -29,6 +29,7 @@ pub async fn user_loop(task: Arc<Task>) {
         if task.is_zombie() {
             break;
         }
+        check_signal();
         check_interval_timer();
     }
     info!("task {} terminated", task.get_taskid());

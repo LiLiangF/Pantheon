@@ -10,7 +10,7 @@ use core::{
     task::{Context, Poll, Waker},
 };
 
-use config::SETSIZE;
+use config::{SETADDR, SETSIZE};
 use kernel_sync::RwLock;
 use kmem::address::VirtAddr;
 use log::info;
@@ -149,7 +149,11 @@ impl Future for FutexFuture {
                 // }
                 self.in_futexes = true;
                 // warning
+                // println!("uaddr {:x} val {:?}", uaddr, self.val);
                 if uaddr == SETSIZE && self.val == 2 {
+                    return Poll::Ready(());
+                }
+                if uaddr == SETADDR && self.val == 2 {
                     return Poll::Ready(());
                 }
                 if unsafe { atomic_load_acquire(uaddr as *const u32) } == self.val {

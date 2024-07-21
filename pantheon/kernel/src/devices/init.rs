@@ -43,7 +43,7 @@ pub fn init_device() {
         }
     }
 
-    // #[cfg(feature = "vf2")]
+    #[cfg(feature = "vf2")]
     match PROBE.get().unwrap().probe_sdio() {
         Some(sdio) => init_block_device(sdio, None),
         None => {
@@ -138,10 +138,11 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
                         core::hint::spin_loop();
                     }
                 }
-                let driver: Arc<dyn Driver> = Arc::new(VF2SDDriver::new(Vf2SdDriver::new(sleep)));
-                DRIVER_MANAGER.lock().push_driver(driver.clone());
-                let size = block_driver.size();
+                let driver = VF2SDDriver::new(Vf2SdDriver::new(sleep));
+                let size = driver.size();
                 println!("Block device size is {}MB", size);
+                let driver: Arc<dyn Driver> = Arc::new(driver);
+                DRIVER_MANAGER.lock().push_driver(driver.clone());
                 let driver = Some(Arc::downgrade(&driver));
                 let block_device =
                     Arc::new(super::Block::vf2sd::vfs2d::new(driver, base_addr, size));

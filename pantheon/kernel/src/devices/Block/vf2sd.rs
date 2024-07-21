@@ -92,7 +92,7 @@ impl BlockDevice for vfs2d {
     }
 }
 
-impl Device for virtio {
+impl Device for vfs2d {
     fn name(&self) -> &str {
         "vfs2d"
     }

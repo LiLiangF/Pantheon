@@ -259,20 +259,36 @@ pub fn open(
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
     }
-
-    // if pathv.contains(&"tmp") {
-    //     println!("var tmp");
-    //     // println!("create tmpfile");
-    //     let mut file_type = FileType::File;
-    //     let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
-    //     if flags.contains(OpenFlags::O_DIRECTROY) {
-    //         file_type = FileType::Dir;
-    //         create_type = InodeTypes::EXT4_DE_DIR;
-    //     }
-    //     let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type,
-    // FileData::Unused);     return inode.open(flags, _mode);
-    // }
-
+    if pathv.contains(&"tmp") {
+        if flags.contains(OpenFlags::O_CREATE) {
+            let mut file_type = FileType::File;
+            if flags.contains(OpenFlags::O_DIRECTROY) {
+                // println!("1111111111");
+                file_type = FileType::Dir;
+            }
+            // println!(
+            //     "create tmpfile {:?},file_type : {:?}",
+            //     path.clone(),
+            //     file_type.clone()
+            // );
+            let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
+            return inode.open(flags, _mode);
+        }
+        // else {
+        //     let mut file_type = FileType::File;
+        //     if flags.contains(OpenFlags::O_DIRECTROY) {
+        //         // println!("1111111111");
+        //         file_type = FileType::Dir;
+        //     }
+        //     println!(
+        //         "create tmpfile {:?},file_type : {:?}",
+        //         path.clone(),
+        //         file_type.clone()
+        //     );
+        //     panic!("tmp");
+        // }
+    }
+    // println!("create ext4file {:?}", path.clone());
     if flags.contains(OpenFlags::O_CREATE) {
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
@@ -418,6 +434,7 @@ impl File for ExtFile {
         };
         let mut file = x.lock();
         let path = self.path();
+        // println!("delete {:?}", path.clone());
         INODE_CACHE.remove(&path);
         // todo
         // file.file_remove(path.to_string().as_str());

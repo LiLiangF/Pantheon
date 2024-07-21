@@ -55,14 +55,14 @@ impl TMPInode {
         };
         let inode = Arc::new(inode);
         inode.create_page_cache_if_needed();
-        println!("tmpinode path : {:?}", inode.path());
+        // println!("tmpinode path : {:?},file_type : {?}", inode.path());
         INODE_CACHE.insert(inode.path(), inode.clone());
         inode.clone()
     }
 }
 impl Inode for TMPInode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
-        println!("read from");
+        // println!("read from");
         Box::pin(async move { 0 })
     }
 
@@ -150,7 +150,7 @@ impl Inode for TMPInode {
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
         Box::pin(async move {
-            println!("write_at");
+            // println!("write_at");
             if buf.len() < len {
                 panic!("write at");
             }

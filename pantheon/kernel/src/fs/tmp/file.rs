@@ -68,6 +68,7 @@ impl File for TmpFile {
 
     fn delete(&self) -> Result<(), Errno> {
         let path = self.path();
+        // println!("delete {:?}", path.clone());
         INODE_CACHE.remove(&path);
         Ok(())
     }

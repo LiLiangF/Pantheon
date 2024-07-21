@@ -43,7 +43,7 @@ pub fn init_device() {
         }
     }
 
-    #[cfg(feature = "vf2")]
+    // #[cfg(feature = "vf2")]
     match PROBE.get().unwrap().probe_sdio() {
         Some(sdio) => init_block_device(sdio, None),
         None => {

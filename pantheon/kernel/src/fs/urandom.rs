@@ -84,10 +84,9 @@ impl File for UrandomFile {
             unsafe {
                 RNG.fill_bytes(buf);
             }
-            buf.len() as isize
+            Ok(buf.len() as isize)
         })
     }
-
     /// 将缓冲区中的数据写入文件，最多将缓冲区中的数据全部写入，
     /// 并返回直接写入的字节数
     fn write<'a>(&'a self, len: usize, buf: &'a [u8]) -> FileRet {
@@ -106,11 +105,11 @@ impl File for UrandomFile {
             unsafe {
                 RNG.fill_bytes(buf);
             }
-            buf.len() as isize
+            Ok(buf.len() as isize)
         })
     }
 
-    fn pwrite<'a>(&'a self, offset: usize, len: usize, buf: &'a mut [u8]) -> FileRet {
+    fn pwrite<'a>(&'a self, offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         panic!("do_write");
     }
 

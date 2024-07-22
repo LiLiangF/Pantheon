@@ -14,6 +14,7 @@
 #![feature(negative_impls)]
 #![feature(ascii_char)]
 #![feature(let_chains)]
+
 #[macro_use]
 extern crate klog;
 
@@ -25,6 +26,8 @@ extern crate alloc;
 
 mod entry;
 // pub mod ext4fs3;
+pub mod devices;
+pub mod drivers;
 pub mod fs;
 pub mod impls;
 pub mod io;
@@ -32,13 +35,10 @@ pub mod ipc;
 pub mod kmm;
 pub mod knet;
 mod panic;
+pub mod platform;
 pub mod syscall;
 mod task;
 mod trap;
-
-pub mod devices;
-pub mod drivers;
-pub mod platform;
 
 use core::{
     hint::spin_loop,
@@ -48,7 +48,10 @@ use core::{
 use devices::init::init_device;
 use fat32::info;
 use klog::logging::early_init_logging;
-use ktime::{set_next_trigger, timer::ktime_init};
+use ktime::{
+    set_next_trigger,
+    timer::{ktime_init, CLOCK_MANAGER},
+};
 use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
 use spin::Lazy;
 
@@ -86,7 +89,9 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         init_device();
         fs::init();
         ktime_init();
+        knet::config::init();
         trap::init();
+
         spawn_ktask(async move {
             task::add_initproc().await;
         });

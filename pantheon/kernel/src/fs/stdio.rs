@@ -32,7 +32,7 @@ impl File for Stdin {
                 c = console_getchar() as i8;
             }
             user_buf[0] = c as u8;
-            1
+            Ok(1 as isize)
         })
     }
 
@@ -83,7 +83,7 @@ impl File for Stdout {
     fn write<'a>(&'a self, len: usize, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
             print!("{}", core::str::from_utf8(user_buf).unwrap());
-            user_buf.len() as isize
+            Ok(user_buf.len() as isize)
         })
     }
 

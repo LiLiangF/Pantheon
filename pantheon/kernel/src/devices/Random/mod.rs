@@ -41,6 +41,14 @@ impl Rng {
         }
         (next & 0xff) as u32
     }
+    pub fn positive_usize(&mut self) -> usize {
+        let mut next = self.seed + get_time_duration().as_micros() as usize;
+        while next & 0xff == 0 {
+            self.seed = next;
+            next = self.seed + get_time_duration().as_micros() as usize;
+        }
+        next & 0xff
+    }
 }
 
 pub static mut RNG: Rng = Rng { seed: BIGPRIME };

@@ -73,14 +73,14 @@ impl Inode for EXT4Inode {
             let temp = self.inode_meta().unwrap().clone().file_data.lock().clone();
             let x = match temp.as_ref() {
                 FileData::EXT4File(vfile) => vfile.clone(),
-                _ => return 1 as isize,
+                _ => return Ok(1 as isize),
             };
             let mut file = x.lock();
             file.file_open(self.path().to_string().as_str(), O_WRONLY | O_EXCL);
             file.file_seek(offset as i64, SEEK_SET);
             file.file_read(buf);
             let _ = file.file_close();
-            buf.len() as isize
+            Ok(buf.len() as isize)
         })
     }
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
@@ -104,8 +104,7 @@ impl Inode for EXT4Inode {
             // file.file_truncate(0);
         }
         let _ = file.file_open(self.path().to_string().as_str(), O_RDONLY);
-        let file_size = file.file_size() as usize;
-        let file_meta = FileMeta::new(file_size, flags, self.clone());
+        let file_meta = FileMeta::new(flags, self.clone());
         let res = Arc::new(ExtFile::new(file_meta));
         debug!(
             "file_path : {:?} file:size : {:?} ,file_type :{:?},file_mode:{:?}",
@@ -123,10 +122,10 @@ impl Inode for EXT4Inode {
                 panic!("read at");
             }
             if self.file_size() == 0 {
-                return 0;
+                return Ok(0);
             }
             if offset >= self.file_size() {
-                return 0;
+                return Ok(0);
             }
 
             let page_cache = self.page_cache().as_ref().cloned().unwrap();
@@ -156,7 +155,7 @@ impl Inode for EXT4Inode {
                 buf_offset += read_size;
                 res += read_size;
             }
-            res as isize
+            Ok(res as isize)
         })
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
@@ -187,7 +186,7 @@ impl Inode for EXT4Inode {
             // if total_write_size > 0 && self.file_size() < offset {
             //     self.set_file_size(offset);
             // }
-            total_write_size as isize
+            Ok(total_write_size as isize)
         })
     }
     fn create(self: Arc<Self>, name: &str, file_type: FileType) -> Result<Arc<dyn Inode>, Errno> {

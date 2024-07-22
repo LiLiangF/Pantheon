@@ -2,8 +2,12 @@
 //!
 //! 根据 trap 发生的原因进行分发处理
 
+use arch::interrupt::interrupt_enable;
 use kmem::address::VirtAddr;
-use ktime::{get_time_duration, get_timeval, set_next_trigger, timer::TIMER_QUEUE};
+use ktime::{
+    get_time_duration, get_timeval, set_next_trigger,
+    timer::{handle_timeout_events, TIMER_QUEUE},
+};
 use log::{debug, error, info, trace, warn};
 use nix::{OtherInfo, SigCode, SigInfo, Signal, TimeVal};
 use riscv::register::{
@@ -17,6 +21,61 @@ use crate::{
     syscall::syscall,
     task::processor::{take_current_task, take_current_trap_cx},
 };
+
+/// 内核态 trap 发生时的处理函数
+// #[no_mangle]
+// pub fn kernel_trap_handler() {
+//     trace!("entering kernel_trap_handler");
+//     // info!("entering kernel_trap_handler");
+//     // 定义一个内核中断处理函数
+//     let scause = scause::read();
+//     // 读取当前中断原因
+//     let _stval = stval::read();
+//     // 读取附加的异常信息
+//     // showsstatus();
+//     // println!("kernel_trap_handler: scause: {:?}", scause.cause());
+//     // 匹配当前中断原因
+//     match scause.cause() {
+//         // 处理外部中断
+//         Trap::Interrupt(Interrupt::SupervisorExternal) => {
+//             // error!("external interrrupt!!");
+//             // todo:处理外部中断
+//             // crate::driver::intr_handler();
+//         }
+//         // 处理定时器中断
+//         Trap::Interrupt(Interrupt::SupervisorTimer) => {
+//             info!("kernel timer interrrupt!!");
+//             // 记录内核定时器中断
+//             // IRQ_COUNTER.add1(1);
+//             // 增加中断计数器
+//             // handle_timeout_events();
+//             // 处理超时事件
+//             set_next_trigger();
+//             // 设置下一个触发器
+//             // yield_now().await;
+//         }
+//         // 处理其他异常
+//         _ => {
+//             // error!("other exception!!");
+//             // 记录其他异常
+//             error!(
+//                 // 打印错误信息
+//                 "[kernel] {:?}(scause:{}) in application, bad addr = {:#x}, bad instruction =
+// {:#x}, kernel panicked!!",                 scause::read().cause(),
+//                 scause::read().bits(),
+//                 stval::read(),
+//                 sepc::read(),
+//             );
+//             // panic!("a trap {:?} from kernel! stval {:#x}");
+//             // 报告异常并中断程序执行
+//             panic!(
+//                 "a trap {:?} from kernel! stval {:#x}",
+//                 scause::read().cause(),
+//                 stval::read()
+//             );
+//         }
+//     }
+// }
 
 /// 内核态 trap 发生时的处理函数
 #[no_mangle]
@@ -38,13 +97,15 @@ pub fn kernel_trap_handler() {
 #[no_mangle]
 pub async fn user_trap_handler() {
     set_kernel_trap_entry();
+    // interrupt_enable();
     let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
-    debug!(
-        "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
-        cx.sepc, cx.x[2], cx.kernel_sp,
-    );
+    // showsstatus();
+    // info!(
+    //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
+    //     cx.sepc, cx.x[2], cx.kernel_sp,
+    // );
     if scause.is_exception() {
         take_current_task().interrupt_count(scause.code());
     }
@@ -52,6 +113,7 @@ pub async fn user_trap_handler() {
         Trap::Exception(Exception::UserEnvCall) => {
             cx.sepc += 4;
             trace!("syscall_id:{:?}", cx.a7());
+            // info!("syscall_id:{:?}", cx.a7());
             // debug!("syscall_a0:{:x}", cx.a0());
             // debug!("syscall_a1:{:x}", cx.a1());
             // debug!("syscall_a2:{:x}", cx.a2());
@@ -78,7 +140,7 @@ pub async fn user_trap_handler() {
             let va: VirtAddr = (stval as usize).into();
             let task = take_current_task();
 
-            debug!(
+            info!(
                 "user_trap_handler: lazy mapping, task: {:?}",
                 task.get_taskid()
             );
@@ -91,7 +153,7 @@ pub async fn user_trap_handler() {
 
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
-            debug!("Trap InstructionPageFault");
+            info!("Trap InstructionPageFault");
             let task = take_current_task();
             info!(
                 "{:?} in task {}, bad addr = {:#x}, bad instruction = {:#x}.",
@@ -124,7 +186,7 @@ pub async fn user_trap_handler() {
                 take_current_trap_cx().sepc
             );
             TIMER_QUEUE.handle_timeout(get_time_duration());
-
+            // handle_timeout_events();
             set_next_trigger();
             yield_now().await
         }

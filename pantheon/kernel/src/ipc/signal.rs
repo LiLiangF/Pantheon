@@ -165,6 +165,19 @@ impl SigActions {
             self.sigactions[signo] = sigaction;
         }
     }
+
+    /// it is used in execve because it changed the memory
+    pub fn reset_self(&mut self) {
+        for n in 0..SIG_NUM {
+            match self.sigactions[n].sa_type {
+                SaHandlerType::Customized { .. } => {
+                    self.sigactions[n].sa_type =
+                        SaHandlerType::default(Signal::from((n + 1) as usize));
+                }
+                _ => {}
+            }
+        }
+    }
 }
 
 extern "C" {
@@ -221,6 +234,7 @@ pub fn check_signal() -> Result {
                 trap_cx.freg.encounter_signal();
                 let sigstack = task.sig_stack_mut().take();
                 let stack_top = trap_cx.sp();
+                // let ucontext_sz = core::mem::size_of::<UContext>();
                 let ucontext_sz = Layout::new::<UContext>().pad_to_align().size();
                 // let sigcontext_sz = core::mem::size_of::<SignalContext>();
                 let ucontext_ptr = stack_top - ucontext_sz;
@@ -232,6 +246,7 @@ pub fn check_signal() -> Result {
                 let mut ucontext = UContext::create(old_sigmask, sigstack);
                 ucontext.uc_mcontext.greps = trap_cx.x;
                 ucontext.uc_mcontext.sepc = trap_cx.sepc;
+                trace!("[check signal] ucontext sepc {:#x}", trap_cx.sepc);
                 copyout(token, ucontext_ptr as *mut UContext, &ucontext);
                 // let mut user_writer =
                 //     UserBufferWriter::new(ucontext_ptr as *mut UContext, ucontext_sz)?;

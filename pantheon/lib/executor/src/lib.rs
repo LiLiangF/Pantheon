@@ -5,6 +5,7 @@ use core::future::Future;
 
 use async_task::{Runnable, ScheduleInfo, Task, WithInfo};
 use ksync::mutex::SpinMutex;
+use ktime::timer::handle_timeout_events;
 use ktime::timer::TimerQueue;
 use lazy_static::*;
 use log::info;
@@ -66,7 +67,7 @@ pub fn run() {
     loop {
         if let Some(task) = EXECUTOR.fetch() {
             task.run();
-            TimerQueue::handle_timeout_events();
+            handle_timeout_events();
         } else {
             break;
         }

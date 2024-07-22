@@ -6,7 +6,8 @@ use core::{
 };
 
 use hart::env::EnvContext;
-use log::info;
+use ktime::timer::handle_timeout_events;
+use log::{info, trace};
 use utils::async_utils;
 
 use crate::{
@@ -23,13 +24,16 @@ pub async fn user_loop(task: Arc<Task>) {
     loop {
         trap_return(&task);
         if task.is_zombie() {
+            // trace!("task {} is zombie", task.get_taskid());
             break;
         }
         user_trap_handler().await;
         if task.is_zombie() {
+            // trace!("task {} is zombie", task.get_taskid());
             break;
         }
         check_signal();
+        // handle_timeout_events();
         check_interval_timer();
     }
     info!("task {} terminated", task.get_taskid());

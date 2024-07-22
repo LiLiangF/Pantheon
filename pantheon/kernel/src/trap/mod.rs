@@ -27,7 +27,19 @@ extern "C" {
 pub fn init() {
     external_interrupt_enable();
     set_kernel_trap_entry();
+    // kernel_itr
+    // interrupt_enable();
     enable_stimer_interrupt();
+    // showsstatus();
+}
+
+pub fn showsstatus() {
+    println!("showsstatus");
+    let sstatus = sstatus::read();
+    let spie = sstatus.spie(); // 保存的是上一次的sie值，之后通过此位来恢复sie位值
+    let sie = sstatus.sie();
+    println!("spie:{:?}", spie);
+    println!("sie:{:?}", sie);
 }
 
 /// 设置内核态下的 trap 入口

@@ -3,7 +3,7 @@ use core::fmt::{self, Debug, Formatter};
 
 use config::{PAGE_SIZE, VIRT_ADDR_END, VIRT_ADDR_OFFSET};
 use ksync::mutex::SpinMutex;
-use log::info;
+use log::{info, trace};
 
 use super::address::{PhysAddr, PhysPageNum};
 
@@ -28,7 +28,6 @@ impl FrameTracker {
         Self { ppn }
     }
 }
-
 
 impl Debug for FrameTracker {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {

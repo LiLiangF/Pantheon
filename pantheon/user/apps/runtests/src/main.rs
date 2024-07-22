@@ -17,22 +17,23 @@ use libd::{
 // }
 
 // this can pass once
-const TESTCASES: [&str; 9] = [
+const TESTCASES: [&str; 10] = [
+    "./libctest_testcode.sh",
+    // "./run-static.sh",
+    // "./run-dynamic.sh",
     "./time-test",
     "./libc-bench",
     "./unixbench_testcode.sh",
     "./lmbench_testcode.sh",
-    "./run-static.sh",
-    "./run-dynamic.sh",
-    // pass the test but dlopen error loading shared library
-    "./cyclictest_testcode.sh",
     "./lua_testcode.sh",
-    // "./netperf_testcode.sh",
-    // "./iperf_testcode.sh",
+    "./netperf_testcode.sh",
+    "./iperf_testcode.sh",
     "./iozone_testcode.sh",
+    "./busybox_testcode.sh",
+    // "./cyclictest_testcode.sh",
     // "./interrupts-test-1",
     // "./interrupts-test-2",
-    // "./busybox_testcode.sh",
+
     // "./copy-file-range-test-1",
     // "./copy-file-range-test-2",
     // "./copy-file-range-test-3",
@@ -41,18 +42,17 @@ const TESTCASES: [&str; 9] = [
 
 pub fn run_tests() {
     let commands = [
-        "./unixbench_testcode.sh\0",
         "./time-test\0",
         "./libc-bench\0",
         "./run-static.sh\0",
         "./run-dynamic.sh\0",
-        // pass the test but dlopen error loading shared library
-        "./cyclictest_testcode.sh\0",
-        "./lua_testcode.sh\0",
-        // "./netperf_testcode.sh\0",
-        // "./iperf_testcode.sh\0",
-        "./iozone_testcode.sh\0",
+        "./unixbench_testcode.sh\0",
         "./lmbench_testcode.sh\0",
+        "./lua_testcode.sh\0",
+        "./netperf_testcode.sh\0",
+        "./iperf_testcode.sh\0",
+        "./iozone_testcode.sh\0",
+        "./cyclictest_testcode.sh\0",
         // "./interrupts-test-1\0",
         // "./interrupts-test-2\0",
         // "./busybox_testcode.sh\0",

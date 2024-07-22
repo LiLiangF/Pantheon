@@ -63,7 +63,7 @@ pub const MAX_FD_NUM: usize = 1024;
 pub const RLIM_INFINITY: usize = usize::MAX;
 
 pub const FD_LIMIT: usize = 128;
-type Fd = usize;
+pub type Fd = usize;
 
 impl FdTable {
     pub fn new() -> Self {
@@ -145,23 +145,29 @@ impl FdTable {
         }
     }
 
-    // /// Get the ownership of the given fd by clone
-    // pub fn get_mut(&mut self, fd: Fd) -> Option<&mut Arc<dyn File>> {
-    //     if fd >= self.fd_table.len() {
-    //         None
-    //     } else {
-    //         self.fd_table[fd].as_mut()
-    //     }
-    // }
+    /// Get the ownership of the given fd by clone
+    pub fn get_mut(&mut self, fd: Fd) -> Option<&mut Arc<dyn File>> {
+        // stack_trace!();
+        if fd >= self.table.len() {
+            // println!("fd {} >= table.len() {}", fd, self.table.len());
+            None
+        } else {
+            let mut a = &mut self.table[fd];
+            if a.is_none() {
+                // println!("fd {} is None", fd);
+            }
+            a.as_mut()
+        }
+    }
 
-    // // Take the ownership of the given fd
-    // pub fn take(&mut self, fd: Fd) -> Option<Arc<dyn File>> {
-    //     if fd >= self.fd_table.len() {
-    //         None
-    //     } else {
-    //         self.fd_table[fd].take()
-    //     }
-    // }
+    // Take the ownership of the given fd
+    pub fn take(&mut self, fd: Fd) -> Option<Arc<dyn File>> {
+        if fd >= self.table.len() {
+            None
+        } else {
+            self.table[fd].take()
+        }
+    }
 
     // 向Fdtable中放入一个fd
     pub fn put(&mut self, fd: Fd, file: Arc<dyn File>) {

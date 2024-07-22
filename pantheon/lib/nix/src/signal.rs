@@ -198,8 +198,7 @@ bitflags! {
         const   SIGRT_29    = 1 << 60;
         const   SIGRT_30    = 1 << 61;
         const   SIGRT_31    = 1 << 62;
-
-        // const SIGRTMAX      = 1 << MAX_SIGNUM-1;
+        const   SIGRTMAX   = 1 << MAX_SIGNUM-1;
     }
 }
 
@@ -403,6 +402,47 @@ pub struct UserSigInfo {
     si_stime: i32,  // System time consumed
 }
 
+// #[repr(C)]
+// #[derive(Copy, Clone, PartialEq, Debug)]
+// pub struct UContext {
+//     pub uc_flags: usize,
+//     pub uc_link: usize,
+//     pub uc_stack: SignalStack,
+//     pub uc_mcontext: MContext,
+//     pub sigmask: SigMask,
+//     pub __unused: [u8; 1024 / 8 - core::mem::size_of::<SigMask>()],
+// }
+
+// impl UContext {
+//     pub fn empty() -> Self {
+//         Self {
+//             uc_flags: 0,
+//             uc_link: 0,
+//             uc_stack: SignalStack::new(),
+//             uc_mcontext: MContext {
+//                 greps: [0; 32],
+//                 sepc: 0,
+//             },
+//             sigmask: SigMask::empty(),
+//             __unused: [0; 1024 / 8 - core::mem::size_of::<SigMask>()],
+//         }
+//     }
+
+//     pub fn create(sigmask: SigMask, sigstack: Option<SignalStack>) -> Self {
+//         Self {
+//             uc_flags: 0,
+//             uc_link: 0,
+//             uc_stack: sigstack.unwrap_or_default(),
+//             uc_mcontext: MContext {
+//                 greps: [0; 32],
+//                 sepc: 0,
+//             },
+//             sigmask,
+//             __unused: [0; 1024 / 8 - core::mem::size_of::<SigMask>()],
+//         }
+//     }
+// }
+
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct UContext {
@@ -473,8 +513,6 @@ impl SignalStack {
     }
 }
 
-// The mcontext_t type is machine-dependent and opaque.
-// TODO layout musl (You can learn more form musl-libc)
 #[repr(C)]
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct MContext {
@@ -482,7 +520,6 @@ pub struct MContext {
     pub sepc: usize,
     pub __reserved: [u8; 520], // size of mcontext_t is 784 bytes
 }
-
 impl MContext {
     pub fn set_greps(&mut self, x: [usize; 32]) {
         self.greps = x;

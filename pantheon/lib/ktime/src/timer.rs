@@ -2,6 +2,7 @@ use core::{cmp::Reverse, fmt, task::Waker, time::Duration};
 extern crate alloc;
 use alloc::collections::{BTreeMap, BinaryHeap};
 
+use klog::println;
 use ksync::mutex::SpinMutex;
 use log::{info, trace};
 use spin::Lazy;
@@ -63,6 +64,7 @@ impl TimerQueue {
 
     pub fn handle_timeout(&self, current: Duration) {
         let mut timers = self.timers.lock();
+
         if let Some(timer) = timers.peek() {
             if current >= timer.0.expire_t {
                 // trace!(
@@ -75,38 +77,43 @@ impl TimerQueue {
             }
         }
     }
+}
 
-    pub fn handle_timeout_events() {
-        // println!("[handle_timeout_events]: start..., sepc");
-        let current_time = get_time_duration();
+pub fn handle_timeout_events() {
+    // println!("[handle_timeout_events]: start..., sepc");
+    let current_time = get_time_duration();
 
-        let inner = TIMER_QUEUE.timers.lock();
-        // let timers = inner.as_mut().unwrap();
-        let mut timers = inner;
-        // println!("[handle_timeout_events] timers: {:?}", timers);
-        // TODO: should we use SleepLock instead of SpinLock? It seems that the locking
-        // time may be a little long.
-        loop {
-            if let Some(timer) = timers.peek() {
-                if current_time >= timer.0.expire_t {
-                    info!(
+    let mut inner = TIMER_QUEUE.timers.lock();
+    // let timers = inner.as_mut().unwrap();
+    let mut timers = inner;
+    // println!("[handle_timeout_events] timers: {:?}", timers);
+    // TODO: should we use SleepLock instead of SpinLock? It seems that the locking
+    // time may be a little long.
+    loop {
+        if let Some(timer) = timers.peek() {
+            if current_time >= timer.0.expire_t {
+                info!(
+                "[handle_timeout_events] find a timeout timer, current ts: {:?}, expired ts: {:?}",
+                current_time,
+                timer.0.expire_t
+                );
+                // println!(
+                //     "[handle_timeout_events] find a timeout timer, current ts: {:?}, expired
+                // ts: {:?}",     current_time,
+                //     timer.0.expire_t
+                //     );
+                trace!(
                     "[handle_timeout_events] find a timeout timer, current ts: {:?}, expired ts: {:?}",
                     current_time,
                     timer.0.expire_t
                     );
-                    trace!(
-                        "[handle_timeout_events] find a timeout timer, current ts: {:?}, expired ts: {:?}",
-                        current_time,
-                        timer.0.expire_t
-                        );
-                    let mut timer = timers.pop().unwrap();
-                    timer.0.waker.take().unwrap().wake();
-                } else {
-                    break;
-                }
+                let mut timer = timers.pop().unwrap();
+                timer.0.waker.take().unwrap().wake();
             } else {
                 break;
             }
+        } else {
+            break;
         }
     }
 }

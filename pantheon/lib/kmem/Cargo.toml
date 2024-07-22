@@ -9,11 +9,12 @@ test = []
 [dependencies]
 
 # Local crates
-config = {path = "../config"}
-ksync = {path = "../ksync"}
-nix =  {path = "../nix"}
-vfs = {path = "../vfs"}
-utils = {path = "../utils"}
+config = { path = "../config" }
+ksync = { path = "../ksync" }
+nix = { path = "../nix" }
+vfs = { path = "../vfs" }
+utils = { path = "../utils" }
+klog = { path = "../klog" }
 
 # External crates
 spin = "0"

@@ -281,10 +281,10 @@ impl File for Pipe {
                 )
                 .await
                 {
-                    SelectOutput::Output1(want) => want,
+                    SelectOutput::Output1(want) => Ok(want),
                     SelectOutput::Output2(signal) => {
                         info!("[pipe read] interrupt by signal {:?}", signal.si_signo);
-                        0
+                        Ok(0)
                     }
                 }
                 // pipefuture.await
@@ -311,10 +311,10 @@ impl File for Pipe {
             )
             .await
             {
-                SelectOutput::Output1(want) => want,
+                SelectOutput::Output1(want) => Ok(want),
                 SelectOutput::Output2(signal) => {
                     info!("[pipe read] interrupt by signal {:?}", signal.si_signo);
-                    0
+                    Ok(0)
                 }
             }
             // pipefuture.await

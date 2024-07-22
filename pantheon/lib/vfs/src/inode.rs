@@ -137,7 +137,7 @@ impl InodeMeta {
     }
 }
 
-pub trait Inode: Sync + Send {
+pub trait Inode: Any + Sync + Send {
     /// data
     #[inline]
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
@@ -234,6 +234,36 @@ pub trait Inode: Sync + Send {
     }
 }
 impl dyn Inode {}
+
+impl DowncastArc for dyn Inode {
+    fn as_any_arc(self: Arc<Self>) -> Arc<dyn Any> {
+        self
+    }
+}
+use core::any::Any;
+pub trait DowncastArc: Any + Send + Sync {
+    /// 请在具体类型中实现这个函数，返回self
+    fn as_any_arc(self: Arc<Self>) -> Arc<dyn Any>;
+
+    /// @brief 将Arc<dyn xxx>转换为Arc<具体类型>
+    ///
+    /// 如果Arc<dyn xxx>是Arc<具体类型>，则返回Some(Arc<具体类型>)，否则返回None
+    ///
+    /// @param self Arc<dyn xxx>
+    fn downcast_arc<T: Any + Send + Sync>(self: Arc<Self>) -> Option<Arc<T>> {
+        let x: Arc<dyn Any> = self.as_any_arc();
+        if x.is::<T>() {
+            // into_raw不会改变引用计数
+            let p = Arc::into_raw(x);
+            let new = unsafe { Arc::from_raw(p as *const T) };
+            return Some(new);
+        }
+        return None;
+    }
+}
+
+#[cfg(feature = "inode-drop")]
+use fat32::BLOCK_SIZE;
 
 use super::File;
 use crate::FileRet;

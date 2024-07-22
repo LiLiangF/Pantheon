@@ -1,20 +1,21 @@
 use alloc::{collections::BTreeMap, vec::Vec};
 
+use config::VIRT_ADDR_OFFSET;
 use kmem::address::PhysAddr;
+use ksync::mutex::SpinMutex;
+use ktime::get_time;
 use log::info;
 use nix::{CreateMode, SharedMemoryIdentifierDs};
 // lazy_static! {
 //     pub static ref SHM_MANAGER: Mutex<SharedMemoryManager> =
 // Mutex::new(SharedMemoryManager::new()); }
 use spin::Lazy;
-use spin::Mutex;
-use ktime::get_time;
 
 use crate::task::processor::take_current_task;
 
-pub static SHM_MANAGER: Lazy<Mutex<SharedMemoryManager>> = Lazy::new(|| {
+pub static SHM_MANAGER: Lazy<SpinMutex<SharedMemoryManager>> = Lazy::new(|| {
     let manager = SharedMemoryManager::new();
-    Mutex::new(manager)
+    SpinMutex::new(manager)
 });
 pub struct SharedMemoryManager {
     shm_areas: BTreeMap<usize, SharedMemoryArea>,
@@ -95,7 +96,10 @@ impl SharedMemoryManager {
     pub fn get_address_and_size(&self, key: usize) -> (PhysAddr, usize) {
         let shm_area = &self.shm_areas.get(&key).unwrap();
         let size = shm_area.shmid_ds.shm_size;
-        ((shm_area.buffer.as_ptr() as usize).into(), size)
+        (
+            (shm_area.buffer.as_ptr() as usize - VIRT_ADDR_OFFSET).into(),
+            size,
+        )
     }
     pub fn get_nattch(&self, key: usize) -> usize {
         let shm_area = &self.shm_areas.get(&key).unwrap();

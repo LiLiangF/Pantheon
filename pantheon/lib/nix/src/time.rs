@@ -20,6 +20,20 @@ pub struct TimeVal {
     pub usec: usize, // 微秒
 }
 
+impl From<TimeVal> for Duration {
+    fn from(time_val: TimeVal) -> Self {
+        Duration::new(time_val.sec as u64, (time_val.usec * 1000) as u32)
+    }
+}
+
+impl From<Duration> for TimeVal {
+    fn from(duration: Duration) -> Self {
+        Self {
+            sec: duration.as_secs() as usize,
+            usec: duration.subsec_micros() as usize,
+        }
+    }
+}
 impl core::fmt::Display for TimeVal {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{}s {}us", self.sec, self.usec)
@@ -157,6 +171,21 @@ impl TimeSpec {
     }
 }
 
+impl From<TimeSpec> for Duration {
+    fn from(time_spec: TimeSpec) -> Self {
+        Duration::new(time_spec.tv_sec as u64, time_spec.tv_nsec as u32)
+    }
+}
+
+impl From<Duration> for TimeSpec {
+    fn from(duration: Duration) -> Self {
+        Self {
+            tv_sec: duration.as_secs() as u64,
+            tv_nsec: duration.subsec_nanos() as u64,
+        }
+    }
+}
+
 /// https://github.com/torvalds/linux/blob/ffabf7c731765da3dbfaffa4ed58b51ae9c2e650/include/uapi/linux/time.h#L42-L44
 pub enum IntervalTimerType {
     Real = 0,
@@ -184,7 +213,9 @@ impl TryFrom<i32> for IntervalTimerType {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy)]
 pub struct itimerval {
+    /// timer interval for periodic timer
     pub it_interval: TimeVal,
+    /// time until next expiration
     pub it_value: TimeVal,
 }
 
@@ -210,34 +241,37 @@ impl IntervalTimer {
             timer_value,
         }
     }
-}
-
-impl From<Duration> for TimeSpec {
-    fn from(duration: Duration) -> Self {
+    pub fn empty() -> Self {
         Self {
-            tv_sec: duration.as_secs() as u64,
-            tv_nsec: duration.subsec_nanos() as u64,
+            creation_time: TimeVal::zero(),
+            timer_value: itimerval::empty(),
         }
     }
 }
+// impl From<Duration> for TimeSpec {
+//     fn from(duration: Duration) -> Self {
+//         Self {
+//             tv_sec: duration.as_secs() as u64,
+//             tv_nsec: duration.subsec_nanos() as u64,
+//         }
+//     }
+// }
+// impl From<TimeSpec> for Duration {
+//     fn from(time_spec: TimeSpec) -> Self {
+//         Duration::new(time_spec.tv_sec as u64, time_spec.tv_nsec as u32)
+//     }
+// }
+// impl From<Duration> for TimeVal {
+//     fn from(duration: Duration) -> Self {
+//         Self {
+//             sec: duration.as_secs() as usize,
+//             usec: duration.subsec_micros() as usize,
+//         }
+//     }
+// }
 
-impl From<TimeSpec> for Duration {
-    fn from(time_spec: TimeSpec) -> Self {
-        Duration::new(time_spec.tv_sec as u64, time_spec.tv_nsec as u32)
-    }
-}
-
-impl From<Duration> for TimeVal {
-    fn from(duration: Duration) -> Self {
-        Self {
-            sec: duration.as_secs() as usize,
-            usec: duration.subsec_micros() as usize,
-        }
-    }
-}
-
-impl Into<Duration> for TimeVal {
-    fn into(self) -> Duration {
-        Duration::new(self.sec as u64, (self.usec * 1000) as u32)
-    }
-}
+// impl Into<Duration> for TimeVal {
+//     fn into(self) -> Duration {
+//         Duration::new(self.sec as u64, (self.usec * 1000) as u32)
+//     }
+// }

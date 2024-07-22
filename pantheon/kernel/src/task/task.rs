@@ -8,6 +8,7 @@ use alloc::{
 use core::{
     cell::SyncUnsafeCell,
     fmt::Debug,
+    mem::take,
     ptr::null,
     sync::atomic::{AtomicI32, AtomicU8, AtomicUsize, Ordering},
     task::Waker,
@@ -27,6 +28,7 @@ use rand_core::le;
 use riscv::{asm::sfence_vma_all, register::scause::Scause};
 use task::tid::{tid_alloc, TaskId};
 use trap::ctx::TrapContext;
+use utils::async_utils::block_on;
 use vfs::File;
 
 use super::thread_group::ThreadGroup;
@@ -40,10 +42,12 @@ use crate::{
         check_mut_slice,
         memory_set::{self, LoadedELF, MemorySet},
     },
+    knet::{port_manager::port_manager_recycle_port_table, PORT_MANAGER},
     syscall::futex::FutexQueue,
     task::{
         exit::terminate_all_tasks_except_process,
         manager::{TaskManager, PROCESS_GROUP_MANAGER, TASK_MANAGER},
+        processor::take_current_task,
         schedule::spawn_utask,
         time::TimeInfo,
     },
@@ -161,6 +165,10 @@ impl Task {
     pub fn tgid(&self) -> usize {
         self.tgid.load(Ordering::SeqCst)
     }
+
+    // pub fn clear_child_tid(&self) -> Option<usize> {
+    //     unsafe { (*self.threadinfo.get()).clear_child_tid }
+    // }
 
     // pub fn set_tgid(&self, pid: TaskId) {
     //     self.tgid.store(pid.0, Ordering::SeqCst);
@@ -385,6 +393,7 @@ impl Task {
                         .set_sigaction(signum, new_sigaction)
                 }
             }
+            // trace!("set sigaction for all threads in process");
         });
     }
 
@@ -414,6 +423,8 @@ impl Debug for Task {
 
 impl Drop for Task {
     fn drop(&mut self) {
+        port_manager_recycle_port_table(self.get_taskid());
+
         info!(
             "Task {} died! Process id {}",
             self.get_taskid(),
@@ -660,12 +671,13 @@ impl Task {
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
-        self.fd_table.lock().close_on_exec();
+
         // info!("begin init ustack");
         let (user_sp, argc, argv_base, envp_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
         info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+        self.fd_table.lock().close_on_exec();
         // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
         // trap_cx.set_a0(argc);
         // trap_cx.set_a1(argv_base);
@@ -679,6 +691,7 @@ impl Task {
             argv_base,
             envp_base,
         );
+        self.sigactions.lock().reset_self();
     }
 
     /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
@@ -729,8 +742,8 @@ impl Task {
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             sigactions: if flags.contains(CloneFlags::SIGHAND) {
                 self.sigactions.clone()
-            } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
-                Arc::new(SpinMutex::new(SigActions::new()))
+            // } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
+            //     Arc::new(SpinMutex::new(SigActions::new()))
             } else {
                 // parent sigactions
                 // self.sigactions.clone()
@@ -821,8 +834,8 @@ impl Task {
             futex_queue: self.futex_queue.clone(),
             sigactions: if flags.contains(CloneFlags::SIGHAND) {
                 self.sigactions.clone()
-            } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
-                Arc::new(SpinMutex::new(SigActions::new()))
+            // } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
+            //     Arc::new(SpinMutex::new(SigActions::new()))
             } else {
                 // parent sigactions
                 // Arc::new(SpinMutex::new(SigActions::new()))
@@ -902,22 +915,58 @@ impl Task {
 
     pub fn check_lazy(&self, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
-
         let mmap_start = memory_set.mmap_manager.mmap_start;
+        // trace!("[check_lazy] mmap_start: {:#x}", mmap_start.0);
         let mmap_end = memory_set.mmap_manager.mmap_top;
+        // trace!("[check_lazy] mmap_end: {:#x}", mmap_end.0);
         let heap_start = VirtAddr::from(memory_set.brk_start);
+        // trace!("[check_lazy] heap_start: {:#x}", heap_start.0);
         let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        // trace!("[check_lazy] heap_end: {:#x}", heap_end.0);
         let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        // trace!("[check_lazy] stack_start: {:#x}", stack_start.0);
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
+        // trace!("[check_lazy] stack_end: {:#x}", stack_end.0);
         // fork
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
+        if pte.is_none() {
+            return block_on(async {
+                // lazy map / lazy alloc heap / lazy alloc stack
+                if va >= stack_start && va <= stack_end {
+                    debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+                    memory_set.lazy_alloc_stack(va.floor())
+                } else if va >= heap_start && va <= heap_end {
+                    debug!("[check_lazy] lazy_alloc_heap");
+                    memory_set.lazy_alloc_heap(va.floor())
+                } else if va >= mmap_start && va < mmap_end {
+                    debug!("[check_lazy] lazy_alloc_mmap");
+                    memory_set.lazy_mmap(vpn).await;
+                    0
+                } else {
+                    warn!("[check_lazy] {:x?}", va);
+                    warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
+                    warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
+                    warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
+                    warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
+                    warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
+                    warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
+                    -2
+                }
+            });
+        };
         if pte.is_some() && pte.unwrap().is_cow() {
+            // trace!("[check_lazy] pte is cow");
+            let former_ppn = pte.unwrap().ppn();
+            return memory_set.cow_alloc(vpn, former_ppn);
+        } else if pte.is_some() && !pte.unwrap().writable() {
+            // trace!("[check_lazy] pte is unwritable");
             let former_ppn = pte.unwrap().ppn();
             return memory_set.cow_alloc(vpn, former_ppn);
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
+                    // trace!("[check_lazy] pte is valid");
                     debug!("[check_lazy] pte is valid");
                     return -4;
                 }

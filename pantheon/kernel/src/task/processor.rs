@@ -7,7 +7,7 @@ use arch::{
 };
 use config::{NCPU, PAGE_SIZE};
 use hart::env::EnvContext;
-use log::{debug, info};
+use log::{debug, info, trace};
 use riscv::register::sstatus::{self, FS};
 use trap::ctx::TrapContext;
 
@@ -65,41 +65,59 @@ impl Processor {
     }
 
     pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
-        if is_interrupt_enable() {
-            interrupt_disable();
-        }
-        // EnvContext::env_change(env, &self.env);
-        // 不刷新页表如果这个任务属于同一个user
-        // if self.is_idle() || task.process != self.task.as_ref().unwrap().get_taskid()
-        // {     unsafe {
-        //         (*task.lock().memory_set.page_table.get()).activate();
-        //     }
+        // trace!("[push_utask] push_utask");
+        // if is_interrupt_enable() {
+        //     interrupt_disable();
         // }
         self.push_task(Arc::clone(task));
         task.timeinfo_mut().record_task_push_in();
-        // core::mem::swap(self.env_mut(), env);
 
         task.memory_set.lock().change_pagetable();
     }
 
     pub fn pop_utask(&mut self, env: &mut EnvContext) {
-        if is_interrupt_enable() {
-            interrupt_disable();
-        }
+        // trace!("[pop_utask]");
+        // if is_interrupt_enable() {
+        //     interrupt_disable();
+        // }
         take_current_trap_cx().freg.yield_task();
-        // EnvContext::env_change(env, &self.env);
-        // refresh_tlb();
-        // core::mem::swap(self.env_mut(), env);
         self.task
             .as_ref()
             .unwrap()
             .timeinfo_mut()
             .record_task_pop_out();
         self.pop_task();
+        // info!("[pop_utask] pop user task");
+        // trace!("[pop_utask] pop user task");
+        // if is_interrupt_enable() {
+        //     interrupt_disable();
+        //     take_current_trap_cx().freg.yield_task();
+        //     self.task
+        //         .as_ref()
+        //         .unwrap()
+        //         .timeinfo_mut()
+        //         .record_task_pop_out();
+        //     self.pop_task();
+
+        //     info!("[pop_utask] pop user task");
+        //     trace!("[pop_utask] pop user task");
+        //     interrupt_enable()
+        // } else {
+        //     take_current_trap_cx().freg.yield_task();
+        //     self.task
+        //         .as_ref()
+        //         .unwrap()
+        //         .timeinfo_mut()
+        //         .record_task_pop_out();
+        //     self.pop_task();
+        //     info!("[pop_utask] pop user task");
+        //     trace!("[pop_utask] pop user task");
+        // }
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        info!("switch_ktask");
+        // trace!("switch_ktask");
+        // info!("switch_ktask");
         EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
     }
@@ -119,7 +137,7 @@ const DEFAULT_CPU: SafeRefCell<Processor> = SafeRefCell::new(Processor::new());
 pub static mut CPU_MANAGER: [SafeRefCell<Processor>; NCPU] = [DEFAULT_CPU; NCPU];
 
 pub fn init(hart_id: usize) {
-    debug!("start to init hart {}...", hart_id);
+    // debug!("start to init hart {}...", hart_id);
     let hart = get_current_processor();
     hart.id = hart_id;
     let sp = get_sp();

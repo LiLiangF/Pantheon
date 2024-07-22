@@ -1,0 +1,223 @@
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+mkdir -p debug
+cd pantheon/kernel && make build
+make[1]: 进入目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/kernel”
+make[2]: 进入目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/user/apps”
+Building apps
+make[2]: 离开目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/user/apps”
+build kernel...
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+cargo build --target riscv64gc-unknown-none-elf --no-default-features -Zbuild-std=core,compiler_builtins,alloc,panic_abort -Zbuild-std-features=compiler-builtins-mem --release --features "dev runtests"
+FINISHED
+make[1]: 离开目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/kernel”
+qemu-system-riscv64 -m 128 -machine virt  -nographic -smp 2 -kernel kernel-qemu -drive file=/home/zjxubuntu/Desktop/pantheon-ext/part/img/sdcard.img.bak,if=none,format=raw,id=x0  -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0  -device virtio-net-device,netdev=net -netdev user,id=net -bios sbi-qemu
+[rustsbi] RustSBI version 0.3.0-alpha.4, adapting to RISC-V SBI v1.0.0
+.______       __    __      _______.___________.  _______..______   __
+|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
+|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
+|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
+|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
+| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
+[rustsbi] Implementation     : RustSBI-QEMU Version 0.2.0-alpha.2
+[rustsbi] Platform Name      : riscv-virtio,qemu
+[rustsbi] Platform SMP       : 2
+[rustsbi] Platform Memory    : 0x80000000..0x88000000
+[rustsbi] Boot HART          : 0
+[rustsbi] Device Tree Region : 0x87000000..0x87001036
+[rustsbi] Firmware Address   : 0x80000000
+[rustsbi] Supervisor Address : 0x80200000
+[rustsbi] pmp01: 0x00000000..0x80000000 (-wr)
+[rustsbi] pmp02: 0x80000000..0x80200000 (---)
+[rustsbi] pmp03: 0x80200000..0x88000000 (xwr)
+[rustsbi] pmp04: 0x88000000..0x00000000 (-wr)
+This is a device tree representation of a riscv-virtio,qemu platform
+SMP:    2
+Memory: 0x80000000..0x88000000
+PLIC:   0xc000000..0xc600000
+CLINT:  0x2000000..0x2010000
+Initrd: None
+Bootargs: Some("")
+[kernel][hart0] set_hart_stack: sp 0xffffffc0803be8b0
+hart_id : 0
+
+     ____              __  __                        ____  _____
+    / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
+   / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
+  / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
+ /_/    \____/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
+ 
+[kernel] -------- Boot hart 0 start -------- 
+prob virtion ok
+Detected virtio MMIO device with vendor id 0x554D4551, device type Block, version Legacy, features:822111956
+Probe virtio device: Block
+start init block deviceInit block device, base_addr:0x10001000,irq:1
+Block device size is 2048MB
+Init block device success
+-- "." 
+-- ".." 
+-- "lost+found" 
+-- "arithoh" 
+-- "bin" 
+-- "busybox" 
+-- "busybox_cmd.txt" 
+-- "busybox_testcode.sh" 
+-- "context1" 
+-- "copy-file-range-test-1" 
+-- "copy-file-range-test-2" 
+-- "copy-file-range-test-3" 
+-- "copy-file-range-test-4" 
+-- "cyclictest" 
+-- "cyclictest_testcode.sh" 
+-- "date.lua" 
+-- "dhry2" 
+-- "dhry2reg" 
+-- "double" 
+-- "entry-dynamic.exe" 
+-- "entry-static.exe" 
+-- "execl" 
+-- "file_io.lua" 
+-- "float" 
+-- "fstime" 
+-- "hackbench" 
+-- "hanoi" 
+-- "hello" 
+-- "int" 
+-- "interrupts-test-1" 
+-- "interrupts-test-2" 
+-- "iozone" 
+-- "iozone_testcode.sh" 
+-- "iperf3" 
+-- "iperf_testcode.sh" 
+-- "lib" 
+-- "libc-bench" 
+-- "libctest_testcode.sh" 
+-- "lmbench_all" 
+-- "lmbench_testcode.sh" 
+-- "long" 
+-- "looper" 
+-- "lua" 
+-- "lua_testcode.sh" 
+-- "max_min.lua" 
+-- "multi.sh" 
+-- "netperf" 
+-- "netperf_testcode.sh" 
+-- "netserver" 
+-- "pipe" 
+-- "random.lua" 
+-- "register" 
+-- "remove.lua" 
+-- "round_num.lua" 
+-- "run-dynamic.sh" 
+-- "run-static.sh" 
+-- "runtest.exe" 
+-- "short" 
+-- "sin30.lua" 
+-- "sort.lua" 
+-- "spawn" 
+-- "strings.lua" 
+-- "syscall" 
+-- "test.sh" 
+-- "test_all.sh" 
+-- "time-test" 
+-- "tst.sh" 
+-- "unixbench_testcode.sh" 
+-- "whetstone-double" 
+======== Pantheon OS Load Files ========
+========================================
+====== netperf UDP_STREAM begin ======
+Starting netserver with host '127.0.0.1' port '12865' and family AF_UNSPEC
+MIGRATED UDP STREAM TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+[handle_timeout_events] timers: []
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 2.096257s, waker: Some(Waker { data: 0xffffffc08439b600, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 2.103281s, expired ts: 2.096257s
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[93m[25425304] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[25425304] Reason: try to close fd that is not exists 6[0m
+Socket  Message  Elapsed      Messages                
+Size    Size     Time         Okay Errors   Throughput
+bytes   bytes    secs            #      #   10^6bits/sec
+
+ 16000    1000   1.02        27232      0     214.47
+ 16000           1.02        27232            214.47
+
+[93m[25548763] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[25548763] Reason: try to close fd that is not exists 4[0m
+====== netperf UDP_STREAM end: success ======
+====== netperf TCP_STREAM begin ======
+MIGRATED TCP STREAM TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 3.229927s, waker: Some(Waker { data: 0xffffffc0843a2300, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 3.229937s, expired ts: 3.229927s
+Recv   Send    Send                          
+Socket Socket  Message  Elapsed              
+Size   Size    Size     Time     Throughput  
+bytes  bytes   bytes    secs.    10^6bits/sec  
+
+ 16000  16000   1000    1.00       62.18   
+[93m[38828503] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[38828503] Reason: try to close fd that is not exists 4[0m
+====== netperf TCP_STREAM end: success ======
+====== netperf UDP_RR begin ======
+MIGRATED UDP REQUEST/RESPONSE TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET : first burst 0
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 4.336145s, waker: Some(Waker { data: 0xffffffc0843af000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 4.336149s, expired ts: 4.336145s
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[93m[52084482] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[52084482] Reason: try to close fd that is not exists 6[0m
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00     4442.26   
+16000  16000 
+[93m[52142519] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[52142519] Reason: try to close fd that is not exists 4[0m
+====== netperf UDP_RR end: success ======
+====== netperf TCP_RR begin ======
+MIGRATED TCP REQUEST/RESPONSE TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET : first burst 0
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.441811s, waker: Some(Waker { data: 0xffffffc0843b1000, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 5.447638s, waker: Some(Waker { data: 0xffffffc084392b00, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.441811s, waker: Some(Waker { data: 0xffffffc0843b1000, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 5.447677s, expired ts: 5.447638s
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00     4844.12   
+16000  16000 
+[93m[65430281] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[65430281] Reason: try to close fd that is not exists 4[0m
+====== netperf TCP_RR end: success ======
+====== netperf TCP_CRR begin ======
+MIGRATED TCP Connect/Request/Response TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 9.451571s, waker: Some(Waker { data: 0xffffffc0803fd100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.441811s, waker: Some(Waker { data: 0xffffffc0843b1000, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 6.099189s, waker: Some(Waker { data: 0xffffffc08439b700, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 9.451571s, waker: Some(Waker { data: 0xffffffc0803fd100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.441811s, waker: Some(Waker { data: 0xffffffc0843b1000, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 10.546761s, waker: Some(Waker { data: 0xffffffc0843ba800, vtable: 0xffffffc0802c5e38 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 6.100036s, expired ts: 6.099189s
+[handle_timeout_events] find a timeout timer, current ts: 6.552072s, expired ts: 6.551044s
+[handle_timeout_events] timers: [Reverse(Timer { expire_t: 7.231689s, waker: Some(Waker { data: 0xffffffc0803fd000, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 9.451571s, waker: Some(Waker { data: 0xffffffc0803fd100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 8.338818s, waker: Some(Waker { data: 0xffffffc0843af100, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 121.085492s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 10.546761s, waker: Some(Waker { data: 0xffffffc0843ba800, vtable: 0xffffffc0802c5e38 }) }), Reverse(Timer { expire_t: 122.110671s, waker: Some(Waker { data: 0xffffffc0843a0800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.337303s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 124.441811s, waker: Some(Waker { data: 0xffffffc0843b1000, vtable: 0xffffffc0802c5e58 }) }), Reverse(Timer { expire_t: 123.330151s, waker: Some(Waker { data: 0xffffffc0843aa800, vtable: 0xffffffc0802c5e58 }) })]
+[handle_timeout_events] find a timeout timer, current ts: 7.231691s, expired ts: 7.231689s
+[handle_timeout_events] find a timeout timer, current ts: 8.338827s, expired ts: 8.338818s
+[handle_timeout_events] find a timeout timer, current ts: 9.451591s, expired ts: 9.451571s
+[handle_timeout_events] find a timeout timer, current ts: 10.546771s, expired ts: 10.546761s
+[93m[126573496] pantheon/kernel/src/syscall/impls/fs.rs:306 Errno: [EBADF] Bad file number[0m
+[32m[126573496] Reason: try to close fd out of range 18446744073709551615[0m
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00      244.90   
+16000  16000 
+[93m[126627347] pantheon/kernel/src/syscall/impls/fs.rs:309 Errno: [EBADF] Bad file number[0m
+[32m[126627347] Reason: try to close fd that is not exists 4[0m
+====== netperf TCP_CRR end: success ======
+TESTS FINISH
+[kernel] hart 0 panicked at pantheon/kernel/src/syscall/mod.rs:78 unsupported syscall id: 2003
+rm -f /home/zjxubuntu/Desktop/pantheon-ext/part/img/sdcard.img.bak

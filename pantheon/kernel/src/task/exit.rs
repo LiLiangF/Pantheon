@@ -2,11 +2,12 @@ use alloc::{sync::Arc, vec::Vec};
 
 use config::INIT_PROCESS;
 use klog::sbi::shutdown;
-use log::{debug, info};
+use log::{debug, info, trace};
 use nix::{OtherInfo, SigCode, SigInfo, Signal};
 
 use crate::{
     kmm::check_mut_slice,
+    knet::PORT_MANAGER,
     task::{
         manager::TASK_MANAGER,
         processor::take_current_task,
@@ -14,11 +15,32 @@ use crate::{
     },
 };
 
+/// Exit and terminate all tasks of the current process.
+/// Note that the caller cannot hold the process inner's lock
+// pub fn exit_and_terminate_all_tasks(exit_code: i8) {
+//     debug!("exit and terminate all tasks, exit code {}", exit_code);
+//     let tasks = take_current_task().pcb_map(|proc| {
+//         let mut tasks: Vec<Arc<Task>> = Vec::new();
+//         proc.exit_code = exit_code;
+//         proc.task_status = TaskStatus::Zombie;
+//         for task in proc.tasks.iter_mut() {
+//             tasks.push(task.upgrade().unwrap());
+//         }
+//         tasks
+//     });
+//     for task in tasks {
+//         task.terminate();
+//     }
+// }
+
 pub fn terminate_all_tasks() {
     let tasks = take_current_task().thread_group_map(|tgroup| {
         let mut tasks = Vec::new();
+        info!("[terminate_all_tasks] 11111");
         for (_, task) in tgroup.tasks.iter_mut() {
-            tasks.push(task.upgrade().unwrap());
+            let task = task.upgrade().unwrap();
+            trace!("terminate_all_tasks task id {}", task.get_taskid());
+            tasks.push(task);
         }
         tasks
     });
@@ -56,6 +78,14 @@ pub fn handle_exit(task: &Arc<Task>) {
         shutdown();
     }
     let mut pcb = task.pcb();
+    // if !pcb.children.is_empty() {
+    //     for child in pcb.children.iter() {
+    //         let initproc = TASK_MANAGER.init_proc();
+    //         // child.terminate();
+    //         child.pcb().parent = Some(Arc::downgrade(&initproc));
+    //         initproc.pcb().children.push(child.clone());
+    //     }
+    // }
 
     if let Some(tidaddress) = task.clear_child_tid() {
         info!("[handle exit] clear child tid {:#x}", tidaddress);
@@ -80,7 +110,7 @@ pub fn handle_exit(task: &Arc<Task>) {
         if !pcb.children.is_empty() {
             for child in pcb.children.iter() {
                 let initproc = TASK_MANAGER.init_proc();
-                child.terminate();
+                // child.terminate();
                 child.pcb().parent = Some(Arc::downgrade(&initproc));
                 initproc.pcb().children.push(child.clone());
             }

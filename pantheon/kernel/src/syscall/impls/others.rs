@@ -2,9 +2,13 @@ use core::time::Duration;
 
 use ktime::{
     get_time_duration, get_time_ms, get_time_ns, get_timeval,
-    timeout::{ksleep, ksleep_ms},
+    timeout::{ksleep, ksleep_ms, TimedTaskFuture},
 };
-use nix::{itimerval, tms, IntervalTimer, IntervalTimerType, TimeSpec, TimeVal, Utsname};
+use log::{info, trace};
+use nix::{
+    itimerval, tms, IntervalTimer, IntervalTimerType, OtherInfo, SigCode, SigInfo, Signal,
+    TimeSpec, TimeVal, Utsname,
+};
 use task::ops::yield_now;
 use utils::{
     errno::{Errno, Result},
@@ -14,8 +18,8 @@ use utils::{
 use crate::{
     kmm::{check_const_slice, translated_bytes_buffer},
     return_errno,
-    syscall::user_access::{self, UserBufferWriter},
-    task::processor::{current_user_token, take_current_task},
+    syscall::{user_access, user_access::UserBufferWriter},
+    task::{manager::TASK_MANAGER, processor::take_current_task, schedule::spawn_ktask},
 };
 
 /// #define SYS_times 153
@@ -113,38 +117,151 @@ pub fn sys_getitimer(which: i32, curr_value: *mut itimerval) -> Result {
 
 // setitimer 103
 pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut itimerval) -> Result {
+    trace!(
+        "[sys_setitimer] which: {}, new_value: {:?}, old_value: {:?}",
+        which,
+        new_value,
+        old_value
+    );
     let nvp_usize = new_value as usize;
     let ovp_usize = old_value as usize;
+    let current_pid = take_current_task().tgid();
     if nvp_usize == 0 {
         return_errno!(Errno::EFAULT);
     }
     if let Ok(itimer_type) = IntervalTimerType::try_from(which) {
         let task = take_current_task();
+        let mut tcb = task.pcb();
         if ovp_usize != 0 {
-            let pcb = task.pcb();
-            if let Some(itimer) = &pcb.interval_timer {
-                let ov = unsafe { &mut *old_value };
-                *ov = itimer.timer_value;
+            info!(
+                "former pid: {} ,tcb.interval_timer:{:?}",
+                current_pid, tcb.interval_timer
+            );
+            // 确保interval_timer有值，如果是None，则使用empty方法赋值
+            let itimer = tcb.interval_timer.get_or_insert_with(IntervalTimer::empty);
+            // 接下来是原有逻辑，但现在不需要if let Some(...)了，因为itimer已经确保是Some
+            let next_trigger_ts = Duration::from(itimer.timer_value.it_value);
+            let mut value = next_trigger_ts;
+            if !value.is_zero() {
+                let current_ts = get_time_duration();
+                if value > current_ts {
+                    value -= get_time_duration();
+                } else {
+                    value = Duration::ZERO;
+                }
             }
+            itimer.timer_value.it_value = value.into();
+            // let ov = unsafe { &mut *old_value };
+            // *ov = itimer.timer_value;
+            // if let Some(itimer) = &mut tcb.interval_timer {
+            //     let next_trigger_ts =
+            // Duration::from(itimer.timer_value.it_value);
+            //     let mut value = next_trigger_ts;
+            //     if !value.is_zero() {
+            //         let current_ts = get_time_duration();
+            //         if value > current_ts {
+            //             value -= get_time_duration();
+            //         } else {
+            //             value = Duration::ZERO;
+            //         }
+            //     }
+            //     itimer.timer_value.it_value = value.into();
+            //     // let ov = unsafe { &mut *old_value };
+            //     // *ov = itimer.timer_value;
+            // }
+            // else {
+            //     info!("[sys_setitimer] interval_timer is None");
+            // }
         }
+        let zero = TimeVal::zero();
+        let nv = unsafe { &*new_value };
+        let interval = Duration::from(nv.it_interval);
+        let next_timeout = Duration::from(nv.it_value);
         match itimer_type {
             IntervalTimerType::Real => {
+                info!("[sys_setitimer] ITIMER_REAL");
+                let callback = move || {
+                    trace!("[sys_setitimer] enter setitimer callback");
+                    if let Some(process) = TASK_MANAGER.get(current_pid) {
+                        let pcb = process.pcb();
+                        let interval_timer = &pcb.interval_timer;
+                        if let Some(interval_timer) = interval_timer.as_ref() {
+                            let mut timer = interval_timer.timer_value;
+                            let mut it_value = timer.it_value;
+                            let mut it_interval = timer.it_interval;
+                            if it_value == zero {
+                                info!("[sys_setitimer] callback timer.it_value is zero");
+                                timer.it_value = Duration::ZERO.into();
+                                return false;
+                            } else {
+                                info!("[sys_setitimer] callback timer.it_value is not zero");
+                                let expired_time = get_time_duration() + interval;
+                                it_value = expired_time.into();
+                                let signo: usize = Signal::SIGALRM.into();
+                                let siginfo = SigInfo {
+                                    si_signo: signo as i32,
+                                    si_code: SigCode::Kernel,
+                                    si_errno: 0,
+                                    otherinfo: OtherInfo::Basic,
+                                };
+                                info!("[sys_setitimer] callback pid :{}", current_pid);
+                                drop(interval_timer);
+                                drop(pcb);
+                                process.proc_recv_siginfo(siginfo);
+                            }
+                            if it_interval == zero {
+                                return false;
+                            } else {
+                                return true;
+                            }
+                        } else {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                };
+                info!("[sys_setitimer] ITIMER_REAL");
                 // 是否删除当前 itmer/新设置的 itmer 是否只触发一次
-                let nv = unsafe { &*new_value };
                 let zero = TimeVal::zero();
-                let mut inner = task.pcb();
+                if next_timeout.is_zero() {
+                    // Disarm the old timer
+                    info!("[sys_setitimer] next_timerout is zero");
+                    if let Some(interval_timer) = tcb.interval_timer.as_mut() {
+                        interval_timer.timer_value.it_value = Duration::ZERO.into();
+                    }
+                } else {
+                    info!("[sys_setitimer] next_timerout is not zero");
+                    if let Some(interval_timer) = tcb.interval_timer.as_mut() {
+                        interval_timer.timer_value.it_value =
+                            (get_time_duration() + next_timeout).into();
+                        info!("[sys_setitimer] spawn_ktask TimedTaskFuture");
+                        spawn_ktask(async move {
+                            info!("[sys_setitimer] enter TimedTaskFuture");
+                            TimedTaskFuture::new(
+                                interval,
+                                callback,
+                                next_timeout + get_time_duration(),
+                            )
+                            .await
+                        });
+                    } else {
+                        info!("[sys_setitimer] cant get interval_timer");
+                    }
+                }
                 if nv.it_interval == zero && nv.it_value == zero {
-                    inner.interval_timer = None;
+                    tcb.interval_timer = None;
                     return Ok(0);
                 }
-                inner.interval_timer = Some(IntervalTimer::new(*nv, get_timeval()));
+                tcb.interval_timer = Some(IntervalTimer::new(*nv, get_timeval()));
             }
+
             // TODO: 用到再写
             IntervalTimerType::Virtual => {
-                unimplemented!("ITIMER_VIRTUAL")
+                panic!("ITIMER_VIRTUAL")
             }
             IntervalTimerType::Profile => {
-                unimplemented!("ITIMER_PROF")
+                panic!("ITIMER_PROF")
             }
         }
     } else {
@@ -194,19 +311,19 @@ pub async fn sys_clock_nanosleep(
     }
 }
 
-// recvfrom 207
-pub fn sys_recvfrom(
-    _sockfd: usize,
-    buf: *mut u8,
-    _len: usize,
-    _flags: usize,
-    _src_addr: usize,
-    _addrlen: usize,
-) -> Result {
-    let src = "x";
-    let token = current_user_token();
-    let len = src.as_bytes().len();
-    let mut buffer = UserBuffer::wrap(translated_bytes_buffer(token, buf, len));
-    buffer.write(src.as_bytes());
-    Ok(1)
-}
+// // recvfrom 207
+// pub fn sys_recvfrom(
+//     _sockfd: usize,
+//     buf: *mut u8,
+//     _len: usize,
+//     _flags: usize,
+//     _src_addr: usize,
+//     _addrlen: usize,
+// ) -> Result {
+//     let src = "x";
+//     let token = current_user_token();
+//     let len = src.as_bytes().len();
+//     let mut buffer = UserBuffer::wrap(translated_bytes_buffer(token, buf,
+// len));     buffer.write(src.as_bytes());
+//     Ok(1)
+// }

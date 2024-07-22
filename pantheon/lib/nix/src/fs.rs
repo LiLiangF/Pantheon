@@ -8,7 +8,7 @@ pub const TIOCGWINSZ: usize = 0x5413;
 pub const RTC_RD_TIME: usize = 0xffffffff80247009; // 这个值还需考量
 
 bitflags! {
-#[derive(PartialEq, Eq, Debug)]
+    #[derive(PartialEq, Eq, Debug)]
     pub struct FcntlFlags:usize{
         const F_DUPFD = 0;
         const F_GETFD = 1;
@@ -28,6 +28,18 @@ bitflags! {
 
         // 发现 F_UNLCK = 2 , 这个标记分类待研究
         const F_DUPFD_CLOEXEC = 1030;
+    }
+
+
+    /// fcntl flags
+    #[derive(PartialEq, Eq, Debug)]
+    pub struct FcntlArgFlags: u32 {
+        const FD_CLOEXEC = 1;
+        const AT_EMPTY_PATH = 1 << 0;
+        const AT_SYMLINK_NOFOLLOW = 1 << 8;
+        const AT_EACCESS = 1 << 9;
+        const AT_NO_AUTOMOUNT = 1 << 11;
+        const AT_DUMMY = 1 << 12;
     }
 }
 

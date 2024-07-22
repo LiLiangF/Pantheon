@@ -1,5 +1,5 @@
 #![no_std]
-
+#![feature(trait_upcasting)]
 #[macro_use]
 extern crate alloc;
 
@@ -11,5 +11,6 @@ use alloc::boxed::Box;
 use core::{future::Future, pin::Pin};
 
 pub use file::File;
+use utils::errno::Errno;
 
-pub type FileRet<'a> = Pin<Box<dyn Future<Output = isize> + Send + 'a>>;
+pub type FileRet<'a> = Pin<Box<dyn Future<Output = Result<isize,Errno>> + Send + 'a>>;

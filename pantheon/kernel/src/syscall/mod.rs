@@ -8,16 +8,18 @@ pub mod impls;
 pub mod user_access;
 // 系统调用号
 use impls::{
-    sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep, sys_copy_file_range, sys_exit_group,
-    sys_faccessat, sys_fcntl, sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid,
-    sys_getpgid, sys_getrusage, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_lseek,
-    sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64, sys_pselect6,
-    sys_readlinkat, sys_readv, sys_recvfrom, sys_renameat2, sys_sched_getaffinity,
-    sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
-    sys_sendfile, sys_set_robust_list, sys_set_tid_address, sys_setitimer, sys_setpgid, sys_shmat,
-    sys_shmctl, sys_shmdt, sys_shmget, sys_sigaction, sys_sigprocmask, sys_sigreturn,
-    sys_sigsuspend, sys_sigtimedwait, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo,
-    sys_syslog, sys_tkill, sys_utimensat, sys_writev,
+    sys_accept, sys_accept4, sys_bind, sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep,
+    sys_connect, sys_copy_file_range, sys_exit_group, sys_faccessat, sys_fchmodat, sys_fcntl,
+    sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid, sys_getpeername, sys_getpgid,
+    sys_getrusage, sys_getsockname, sys_getsockopt, sys_gettid, sys_getuid, sys_ioctl, sys_kill,
+    sys_listen, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64,
+    sys_pselect6, sys_pwrite64, sys_readlinkat, sys_readv, sys_recvfrom, sys_renameat2,
+    sys_sched_getaffinity, sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity,
+    sys_sched_setscheduler, sys_sendfile, sys_sendto, sys_set_robust_list, sys_set_tid_address,
+    sys_setitimer, sys_setpgid, sys_setsid, sys_setsockopt, sys_shmat, sys_shmctl, sys_shmdt,
+    sys_shmget, sys_shutdown, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigsuspend,
+    sys_sigtimedwait, sys_socket, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog,
+    sys_tkill, sys_utimensat, sys_writev,
 };
 use klog::sbi::shutdown;
 use nix::{
@@ -93,6 +95,7 @@ gen_syscallid! {
      SYS_FTRUNCATE64 = 46,
      SYS_FACCESSAT = 48,
      SYS_CHDIR = 49,
+     SYS_FCHMODAT = 53,
      SYS_OPENAT = 56,
      SYS_CLOSE = 57,
      SYS_PIPE2 = 59,
@@ -103,6 +106,7 @@ gen_syscallid! {
      SYS_READV = 65,
      SYS_WRITEV = 66,
      SYS_PREAD64 = 67,
+     SYS_PWRITE64 = 68,
      SYS_SENDFILE = 71,
      SYS_PSELECT = 72,
      SYS_PPOLL = 73,
@@ -140,6 +144,7 @@ gen_syscallid! {
      SYS_TIMES = 153,
      SYS_SETPGID = 154,
      SYS_GETPGID = 155,
+     SYS_SETSID = 157,
      SYS_UNAME = 160,
      SYS_GETRUSAGE = 165,
      SYS_UMASK = 166,
@@ -162,9 +167,12 @@ gen_syscallid! {
      SYS_ACCEPT = 202,
      SYS_CONNECT = 203,
      SYS_GETSOCKNAME = 204,
+     SYS_GETPEERNAME = 205,
      SYS_SENDTO = 206,
      SYS_RECVFROM = 207,
      SYS_SETSOCKOPT = 208,
+     SYS_GETSOCKOPT = 209,
+     SYS_SHUTDOWN = 210,
      SYS_BRK = 214,
      SYS_MUNMAP = 215,
      SYS_CLONE = 220,
@@ -173,6 +181,7 @@ gen_syscallid! {
      SYS_MPROTECT = 226,
      SYS_MSYNC = 227,
      SYS_MADVISE = 233,
+     SYS_ACCEPT4 = 242,
      SYS_WAIT4 = 260,
      SYS_PRLIMIT64 = 261,
      SYS_RENAMEAT2 = 276,
@@ -280,22 +289,13 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
             args[2] as *mut SigAction,
         ),
         SyscallId::SYS_IOCTL => sys_ioctl(args[0] as i32, args[1], args[2] as *mut u8),
-        SyscallId::SYS_FCNTL => sys_fcntl(
-            args[0] as i32,
-            args[1] as usize,
-            Option::<usize>::from(args[2]),
-        ),
+        SyscallId::SYS_FCNTL => sys_fcntl(args[0] as i32, args[1] as usize, args[2] as usize),
         SyscallId::SYS_GETPGID => sys_getpgid(args[0]),
         SyscallId::SYS_SETPGID => sys_setpgid(args[0], args[1]),
         SyscallId::SYS_KILL => sys_kill(args[0] as isize, args[1] as u32),
         SyscallId::SYS_GETEUID => sys_geteuid(),
         SyscallId::SYS_WRITEV => sys_writev(args[0], args[1], args[2]).await,
-        SyscallId::SYS_PPOLL => sys_ppoll(
-            args[0],
-            args[1],
-            args[2] as *const TimeSpec,
-            args[3] as *const SigMask,
-        ),
+        SyscallId::SYS_PPOLL => sys_ppoll(args[0], args[1], args[2], args[3]).await,
         SyscallId::SYS_NEWFSTATAT => sys_newfstatat(
             args[0] as isize,
             args[1] as *const u8,
@@ -408,34 +408,82 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         ),
         SyscallId::SYS_GETRUSAGE => sys_getrusage(args[0] as isize, args[1] as *mut u8),
         SyscallId::SYS_PREAD64 => sys_pread64(args[0], args[1], args[2], args[3]).await,
-        SyscallId::SYS_SOCKET => Ok(1),
-        SyscallId::SYS_BIND => Ok(0),
-        SyscallId::SYS_GETSOCKNAME => Ok(0),
-        SyscallId::SYS_SETSOCKOPT => Ok(0),
-        SyscallId::SYS_SENDTO => Ok(1),
-        SyscallId::SYS_RECVFROM => sys_recvfrom(
-            args[0],
-            args[1] as *mut u8,
-            args[2],
-            args[3],
-            args[4],
-            args[5],
+        SyscallId::SYS_SOCKET => sys_socket(args[0] as usize, args[1] as usize, args[2] as usize),
+        SyscallId::SYS_BIND => sys_bind(args[0] as usize, args[1], args[2] as usize),
+        SyscallId::SYS_LISTEN => sys_listen(args[0] as usize, args[1] as usize),
+        SyscallId::SYS_CONNECT => {
+            // let addr = Arc::new(args[1] as SockAddr);
+            sys_connect(args[0] as usize, args[1] as usize, args[2] as usize).await
+        }
+        SyscallId::SYS_ACCEPT => {
+            sys_accept(args[0] as usize, args[1] as usize, args[2] as usize).await
+        }
+        SyscallId::SYS_ACCEPT4 => {
+            sys_accept4(
+                args[0] as usize,
+                args[1] as usize,
+                args[2] as usize,
+                args[3] as u32,
+            )
+            .await
+        }
+        SyscallId::SYS_SENDTO => {
+            sys_sendto(
+                args[0] as usize,
+                args[1] as usize,
+                args[2] as usize,
+                args[3] as u32,
+                args[4] as usize,
+                args[5] as usize,
+            )
+            .await
+        }
+        SyscallId::SYS_RECVFROM => {
+            sys_recvfrom(
+                args[0] as usize,
+                args[1] as usize,
+                args[2] as usize,
+                args[3] as u32,
+                args[4] as usize,
+                args[5] as usize,
+            )
+            .await
+        }
+        SyscallId::SYS_SHUTDOWN => sys_shutdown(args[0] as usize, args[1] as usize),
+        SyscallId::SYS_GETSOCKNAME => {
+            sys_getsockname(args[0] as usize, args[1] as usize, args[2] as *mut u32)
+        }
+        SyscallId::SYS_GETPEERNAME => {
+            sys_getpeername(args[0] as usize, args[1] as usize, args[2] as *mut u32)
+        }
+        SyscallId::SYS_SETSOCKOPT => sys_setsockopt(
+            args[0] as usize,
+            args[1] as usize,
+            args[2] as usize,
+            args[3] as usize,
+            args[4] as usize,
         ),
-        SyscallId::SYS_LISTEN => Ok(0),
-        SyscallId::SYS_ACCEPT => Ok(0),
-        SyscallId::SYS_CONNECT => Ok(0),
+        SyscallId::SYS_GETSOCKOPT => {
+            let optval = args[3] as *mut u8;
+            let optlen = args[4] as *mut u32;
+            sys_getsockopt(args[0], args[1], args[2], optval, optlen)
+        }
+        SyscallId::SYS_PSELECT => {
+            sys_pselect6(args[0], args[1], args[2], args[3], args[4], args[5]).await
+        }
+
         SyscallId::SYS_GETEGID => Ok(0),
         SyscallId::SYS_SET_ROBUST_LIST => sys_set_robust_list(args[0], args[1]),
         SyscallId::SYS_STATFS => sys_statfs(args[0] as *const u8, args[1] as *mut Statfs),
         SyscallId::SYS_SYNC => sys_sync(),
-        SyscallId::SYS_PSELECT => {
-            sys_pselect6(args[0], args[1], args[2], args[3], args[4], args[5]).await
-        }
         SyscallId::SYS_FSYNC => Ok(0),
+        SyscallId::SYS_FCHMODAT => sys_fchmodat(),
+        SyscallId::SYS_SETSID => sys_setsid(),
         SyscallId::SYS_UMASK => Ok(0),
         SyscallId::SYS_MSYNC => Ok(0),
         SyscallId::SYS_SIGSUSPEND => sys_sigsuspend(args[0] as usize).await,
         SyscallId::SYS_SYSTEMSHUTDOWN => shutdown(),
+        SyscallId::SYS_PWRITE64 => sys_pwrite64(args[0] as i32, args[1], args[2], args[3]).await,
     };
 
     match ret {
@@ -450,3 +498,9 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         }
     }
 }
+
+// SyscallId::SYS_SOCKETPAIR => {
+//     let len = 2 * core::mem::size_of::<u32>();
+//     let fds = unsafe { core::slice::from_raw_parts_mut(args[3] as *mut i32,
+// len) };     sys_socketpair(args[0] as usize, args[1] as usize, args[2] as
+// usize, fds).await }

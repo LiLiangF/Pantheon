@@ -1,0 +1,40 @@
+latency measurements
+Simple syscall: 4.6156 microseconds
+Simple read: 41.4394 microseconds
+Simple write: 34.6511 microseconds
+Simple stat: 74.5537 microseconds
+Simple fstat: 31.2914 microseconds
+Simple open/close: 108.9615 microseconds
+Select on 100 fd's: 120.5653 microseconds
+Signal handler installation: 29.9385 microseconds
+Signal handler overhead: 30.6212 microseconds
+Protection fault: 16.7864 microseconds
+Pipe latency: 267.0761 microseconds
+Process fork+exit: 898.3339 microseconds
+Process fork+execve: 1630.7490 microseconds
+Process fork+/bin/sh -c: 1604.8464 microseconds
+File /var/tmp/XXX write bandwidth:87637 KB/sec
+Pagefaults on /var/tmp/XXX: 36.1842 microseconds
+0.524288 193
+file system latency
+0k      5903    5386    8312
+1k      4259    3946    7286
+4k      3874    3761    7357
+10k     3768    3458    4999
+Bandwidth measurements
+Pipe bandwidth: 278.67 MB/sec
+0.524288 500.69
+0.524288 457.08
+0.524288 7233.43
+0.524288 105.83
+context switch overhead
+
+"size=32k ovr=106.83
+2 40.73
+4 41.70
+8 46.24
+16 40.66
+24 46.25
+32 44.61
+64 47.41
+96 46.88

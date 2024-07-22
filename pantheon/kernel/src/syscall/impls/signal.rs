@@ -79,10 +79,12 @@ pub fn sys_sigaction(signum: isize, act: *const SigAction, oldact: *mut SigActio
             }
         };
         // if println will block on
-        trace!(
-            "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?}, sa_flags: {:#x}, sa_restorer: {:#x}",
-            signum, new_sigaction.sig_action.sa_handler as *const usize as usize, new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags, new_sigaction.sig_action.sa_restorer,
-        );
+        // trace!(
+        //     "[sys_sigaction]: sig {}, set new sig handler {:#x}, sa_mask {:?},
+        // sa_flags: {:#x}, sa_restorer: {:#x}",     signum,
+        // new_sigaction.sig_action.sa_handler as *const usize as usize,
+        // new_sigaction.sig_action.sa_mask, new_sigaction.sig_action.sa_flags,
+        // new_sigaction.sig_action.sa_restorer, );
         // warning
         // task.set_sigaction(signum as usize, new_sigaction);
         task.sigactions
@@ -100,6 +102,13 @@ pub fn sys_sigprocmask(
     old_set: *mut SigSet,
     _sigsetsize: usize,
 ) -> Result {
+    info!(
+        "[sys_sigprocmask] how {} set {:#x}, old_set {:#x}, sigsetsize {}",
+        how,
+        unsafe { *set },
+        old_set as usize,
+        _sigsetsize
+    );
     let task = take_current_task();
     if old_set as usize != 0 {
         unsafe {
@@ -109,12 +118,10 @@ pub fn sys_sigprocmask(
     if set as usize != 0 {
         let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
 
-        trace!(
-            "[sys_sigprocmask](how {} new_set: {:?},old_set: {:?})",
-            how,
-            new_set,
-            old_set
-        );
+        // trace!(
+        //     "[sys_sigprocmask](how {} new_set: {:?},old_set: {:?})",
+        //     how, new_set, old_set
+        // );
         let how = MaskFlags::from_how(how);
         match how {
             MaskFlags::SIG_BLOCK => *task.sig_mask_mut() |= new_set,

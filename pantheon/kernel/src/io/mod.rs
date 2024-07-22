@@ -9,7 +9,10 @@ use utils::{
     user_buffer::UserBuffer,
 };
 
-use crate::task::processor::take_current_task;
+use crate::{
+    kmm::{check_const_slice, check_mut_slice},
+    task::processor::take_current_task,
+};
 pub mod fdset;
 pub mod ioformat;
 pub mod pollfd;
@@ -47,7 +50,6 @@ impl IOMulFuture {
 // 最终返回处理的事件数量或继续等待的状态。
 // 这段代码主要用于异步处理多路复用的IO事件，
 // 根据事件的发生情况更新文件描述符的状态，并通知调用者。
-
 impl Future for IOMulFuture {
     type Output = Result;
     fn poll(
@@ -63,7 +65,7 @@ impl Future for IOMulFuture {
         let this = unsafe { self.get_unchecked_mut() };
         for fd in this.fds.iter_mut() {
             let mut fd_table = take_current_task().fd_table.lock();
-            info!("get fd_table");
+            // info!("get fd_table");
             if let Some(file) = fd_table.get(fd.fd as usize) {
                 if let Some(events) = PollEvent::from_bits(fd.events as u16) {
                     fd.revents = 0;
@@ -100,12 +102,14 @@ impl Future for IOMulFuture {
                 info!("No such file for fd {}", fd.fd);
                 continue;
             }
+            // drop(fd_table);
         }
         if cnt > 0 {
             info!("[IOMultiplexFuture]: poll ready, cnt {}", cnt);
             // TODO: can we use user addr directly without copy overhead
             match &mut this.user_format {
                 IOMulFormat::PollFds(poll_fd_ptr) => {
+                    check_const_slice(*poll_fd_ptr as *const u8, this.fds.len());
                     let raw_fds: &mut [PollFd] = unsafe {
                         core::slice::from_raw_parts_mut(*poll_fd_ptr as *mut PollFd, this.fds.len())
                     };

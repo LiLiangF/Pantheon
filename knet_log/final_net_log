@@ -1,0 +1,234 @@
+====== netperf UDP_STREAM begin ======
+Starting netserver with host '127.0.0.1' port '12865' and family AF_UNSPEC
+MIGRATED UDP STREAM TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+[28140888] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[28140888] Reason: try to close fd that is not exists 6
+Socket  Message  Elapsed      Messages                
+Size    Size     Time         Okay Errors   Throughput
+bytes   bytes    secs            #      #   10^6bits/sec
+
+ 16000    1000   1.01        27881      0     220.11
+ 16000           1.01        27881            220.11
+
+[28216555] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[28216555] Reason: try to close fd that is not exists 4
+====== netperf UDP_STREAM end: success ======
+====== netperf TCP_STREAM begin ======
+MIGRATED TCP STREAM TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+Recv   Send    Send                          
+Socket Socket  Message  Elapsed              
+Size   Size    Size     Time     Throughput  
+bytes  bytes   bytes    secs.    10^6bits/sec  
+
+ 16000  16000   1000    1.00       74.86   
+[41561368] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[41561368] Reason: try to close fd that is not exists 4
+====== netperf TCP_STREAM end: success ======
+====== netperf UDP_RR begin ======
+MIGRATED UDP REQUEST/RESPONSE TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET : first burst 0
+[54770351] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[54770351] Reason: try to close fd that is not exists 6
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00     4937.54   
+16000  16000 
+[54820507] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[54820507] Reason: try to close fd that is not exists 4
+====== netperf UDP_RR end: success ======
+====== netperf TCP_RR begin ======
+MIGRATED TCP REQUEST/RESPONSE TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET : first burst 0
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00     5127.03   
+16000  16000 
+[68065792] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[68065792] Reason: try to close fd that is not exists 4
+====== netperf TCP_RR end: success ======
+====== netperf TCP_CRR begin ======
+MIGRATED TCP Connect/Request/Response TEST from 0.0.0.0 (0.0.0.0) port 0 AF_INET to 127.0.0.1 (127.0.0) port 0 AF_INET
+[129383739] pantheon/kernel/src/syscall/impls/fs.rs:319 Errno: [EBADF] Bad file number
+[129383739] Reason: try to close fd out of range 18446744073709551615
+Local /Remote
+Socket Size   Request  Resp.   Elapsed  Trans.
+Send   Recv   Size     Size    Time     Rate         
+bytes  Bytes  bytes    bytes   secs.    per sec   
+
+16000  16000  64       64      1.00      271.13   
+16000  16000 
+[129438474] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[129438474] Reason: try to close fd that is not exists 4
+====== netperf TCP_CRR end: success ======
+[132137697] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf BASIC_UDP begin ======
+[132525950] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[132525950] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+[132695151] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[132695151] Reason: no such file or path:/etc/localtime
+[  5] local 127.0.0.1 port 49557 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-2.00   sec   332 MBytes  1.39 Gbits/sec  10627  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-2.00   sec   332 MBytes  1.39 Gbits/sec  0.000 ms  0/10627 (0%)  sender
+[  5]   0.00-2.00   sec  85.9 MBytes   360 Mbits/sec  0.175 ms  7828/10578 (74%)  receiver
+[157694231] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[157694231] Reason: try to close fd that is not exists 5
+
+iperf Done.
+[157755658] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf BASIC_UDP end: success ======
+
+====== iperf BASIC_TCP begin ======
+[158763953] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[158763953] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+[  5] local 127.0.0.1 port 49560 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-2.00   sec   294 MBytes  1.23 Gbits/sec    0   0.00 Bytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-2.00   sec   294 MBytes  1.23 Gbits/sec    0             sender
+[  5]   0.00-2.00   sec   294 MBytes  1.23 Gbits/sec                  receiver
+[184478788] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[184478788] Reason: try to close fd that is not exists 5
+
+iperf Done.
+[184531533] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf BASIC_TCP end: success ======
+
+====== iperf PARALLEL_UDP begin ======
+[185508896] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[185508896] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+[  5] local 127.0.0.1 port 49563 connected to 127.0.0.1 port 5001
+[  7] local 127.0.0.1 port 49564 connected to 127.0.0.1 port 5001
+[  9] local 127.0.0.1 port 49565 connected to 127.0.0.1 port 5001
+[ 11] local 127.0.0.1 port 49566 connected to 127.0.0.1 port 5001
+[ 13] local 127.0.0.1 port 49567 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  2498  
+[  7]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  2498  
+[  9]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  2498  
+[ 11]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  2498  
+[ 13]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  2498  
+[SUM]   0.00-2.00   sec   390 MBytes  1.64 Gbits/sec  12490  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  0.000 ms  0/2498 (0%)  sender
+[  5]   0.00-1.99   sec  21.4 MBytes  90.0 Mbits/sec  1.025 ms  1803/2487 (72%)  receiver
+[  7]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  0.000 ms  0/2498 (0%)  sender
+[  7]   0.00-1.99   sec  16.0 MBytes  67.5 Mbits/sec  0.810 ms  1973/2486 (79%)  receiver
+[  9]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  0.000 ms  0/2498 (0%)  sender
+[  9]   0.00-1.99   sec  16.0 MBytes  67.5 Mbits/sec  0.802 ms  1974/2487 (79%)  receiver
+[ 11]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  0.000 ms  0/2498 (0%)  sender
+[ 11]   0.00-1.99   sec  16.0 MBytes  67.5 Mbits/sec  0.799 ms  1974/2487 (79%)  receiver
+[ 13]   0.00-2.00   sec  78.1 MBytes   327 Mbits/sec  0.000 ms  0/2498 (0%)  sender
+[ 13]   0.00-1.99   sec  16.0 MBytes  67.5 Mbits/sec  0.787 ms  1974/2487 (79%)  receiver
+[SUM]   0.00-2.00   sec   390 MBytes  1.64 Gbits/sec  0.000 ms  0/12490 (0%)  sender
+[SUM]   0.00-1.99   sec  85.5 MBytes   360 Mbits/sec  0.845 ms  9698/12434 (78%)  receiver
+[212102424] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[212102424] Reason: try to close fd that is not exists 5
+[212112355] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[212112355] Reason: try to close fd that is not exists 6
+[212123797] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[212123797] Reason: try to close fd that is not exists 9
+[212133756] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[212133756] Reason: try to close fd that is not exists 11
+[212143987] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[212143987] Reason: try to close fd that is not exists 13
+
+iperf Done.
+[212215518] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf PARALLEL_UDP end: success ======
+
+====== iperf PARALLEL_TCP begin ======
+[213205183] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[213205183] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+[  5] local 127.0.0.1 port 49570 connected to 127.0.0.1 port 5001
+[  7] local 127.0.0.1 port 49571 connected to 127.0.0.1 port 5001
+[  9] local 127.0.0.1 port 49572 connected to 127.0.0.1 port 5001
+[ 11] local 127.0.0.1 port 49573 connected to 127.0.0.1 port 5001
+[ 13] local 127.0.0.1 port 49574 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0   0.00 Bytes       
+[  7]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0   0.00 Bytes       
+[  9]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0   0.00 Bytes       
+[ 11]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0   0.00 Bytes       
+[ 13]   0.00-2.02   sec  62.5 MBytes   259 Mbits/sec    0   0.00 Bytes       
+[SUM]   0.00-2.02   sec   312 MBytes  1.30 Gbits/sec    0             
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0             sender
+[  5]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec                  receiver
+[  7]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0             sender
+[  7]   0.00-2.02   sec  62.4 MBytes   259 Mbits/sec                  receiver
+[  9]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0             sender
+[  9]   0.00-2.02   sec  62.4 MBytes   259 Mbits/sec                  receiver
+[ 11]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0             sender
+[ 11]   0.00-2.02   sec  62.4 MBytes   259 Mbits/sec                  receiver
+[ 13]   0.00-2.02   sec  62.5 MBytes   260 Mbits/sec    0             sender
+[ 13]   0.00-2.02   sec  62.4 MBytes   259 Mbits/sec                  receiver
+[SUM]   0.00-2.02   sec   312 MBytes  1.30 Gbits/sec    0             sender
+[SUM]   0.00-2.02   sec   312 MBytes  1.30 Gbits/sec                  receiver
+[243255497] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[243255497] Reason: try to close fd that is not exists 5
+[243264305] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[243264305] Reason: try to close fd that is not exists 7
+
+iperf Done.
+[243320130] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[243320130] Reason: try to close fd that is not exists 10
+[243330013] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[243330013] Reason: try to close fd that is not exists 12
+[243339096] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[243339096] Reason: try to close fd that is not exists 14
+[243390696] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf PARALLEL_TCP end: success ======
+
+====== iperf REVERSE_UDP begin ======
+[244326954] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[244326954] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+Reverse mode, remote host 127.0.0.1 is sending
+[  5] local 127.0.0.1 port 49577 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-2.00   sec  86.4 MBytes   362 Mbits/sec  0.180 ms  8035/10800 (74%)  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-2.00   sec   339 MBytes  1.42 Gbits/sec  0.000 ms  0/10856 (0%)  sender
+[  5]   0.00-2.00   sec  86.4 MBytes   362 Mbits/sec  0.180 ms  8035/10800 (74%)  receiver
+[269124881] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[269124881] Reason: try to close fd that is not exists 5
+
+iperf Done.
+[269177057] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf REVERSE_UDP end: success ======
+
+====== iperf REVERSE_TCP begin ======
+[270139800] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory
+[270139800] Reason: no such file or path:/etc/localtime
+Connecting to host 127.0.0.1, port 5001
+Reverse mode, remote host 127.0.0.1 is sending
+[  5] local 127.0.0.1 port 49580 connected to 127.0.0.1 port 5001
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-2.00   sec   306 MBytes  1.28 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-2.00   sec   306 MBytes  1.28 Gbits/sec    0             sender
+[  5]   0.00-2.00   sec   306 MBytes  1.28 Gbits/sec                  receiver
+[295645594] pantheon/kernel/src/syscall/impls/fs.rs:322 Errno: [EBADF] Bad file number
+[295645594] Reason: try to close fd that is not exists 5
+
+iperf Done.
+[295701512] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes
+====== iperf REVERSE_TCP end: success ======
+
+TESTS FINISH

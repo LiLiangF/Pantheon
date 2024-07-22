@@ -9,7 +9,7 @@ use kmem::{
     page_table::PageTable,
 };
 use kvmm::{init_kernel_vmm, KERNEL_VMM};
-use log::{debug, info};
+use log::{debug, info, trace};
 use riscv::register::satp;
 use utils::{
     async_utils::block_on,
@@ -167,6 +167,11 @@ pub fn check_mut_slice(buf: *mut u8, len: usize) -> Result {
     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
     let mut va = buf_start;
     while va < buf_end {
+        // trace!(
+        //     "[check_mut_slice] check_mut_slice: {:#x} - {:#x}",
+        //     va.0,
+        //     buf_end.0
+        // );
         take_current_task().check_lazy(va);
         va.0 += PAGE_SIZE;
     }
@@ -178,6 +183,11 @@ pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
     let mut va = buf_start;
     while va < buf_end {
+        // trace!(
+        //     "[check_const_slice] check_const_slice: {:#x} - {:#x}",
+        //     va.0,
+        //     buf_end.0
+        // );
         take_current_task().check_lazy(va);
         va.0 += PAGE_SIZE;
     }

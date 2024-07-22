@@ -7,9 +7,10 @@ use core::{
 };
 
 use kmem::address::VirtAddr;
+use log::info;
 use utils::errno::Errno;
 
-use crate::kmm::verify_area;
+use crate::kmm::{check_mut_slice, verify_area};
 
 /// 清空用户空间指定范围内的数据
 ///
@@ -272,6 +273,7 @@ impl<'a> UserBufferWriter<'a> {
         if verify_area(VirtAddr::from(addr as usize), len).is_err() {
             return Err(Errno::EFAULT);
         }
+        // info!("11111");
         return Ok(Self {
             buffer: unsafe { core::slice::from_raw_parts_mut(addr as *mut u8, len) },
         });
@@ -319,17 +321,19 @@ impl<'a> UserBufferWriter<'a> {
         if offset >= src.len() {
             return Err(Errno::EINVAL);
         }
+        // info!("11111");
         let byte_buffer: &mut [u8] = &mut src[offset..];
         if byte_buffer.len() % core::mem::size_of::<T>() != 0 || byte_buffer.is_empty() {
             return Err(Errno::EINVAL);
         }
-
+        // info!("11111");
         let chunks = unsafe {
             from_raw_parts_mut(
                 byte_buffer.as_mut_ptr() as *mut T,
                 byte_buffer.len() / core::mem::size_of::<T>(),
             )
         };
+        // info!("11111");
         return Ok(chunks);
     }
 

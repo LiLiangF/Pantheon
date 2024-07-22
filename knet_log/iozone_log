@@ -1,0 +1,397 @@
+iozone automatic measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:31 1970
+
+        Auto Mode
+        Record Size 1 kB
+        File size set to 4096 kB
+        Command line used: iozone -a -r 1k -s 4m
+        Output is in kBytes/sec
+        Time Resolution = 0.000031 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+                                                                    random    random      bkwd     record     stride                                        
+              kB  reclen    write    rewrite      read    reread      read     write      read    rewrite       read    fwrite  frewrite     fread   freread
+            4096       1     14623     16641     17178     18197     14335     13238     14146      14256      14574     19294     20003     17759     17982
+
+iozone test complete.
+iozone throughput write/read measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:35 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 0 -i 1 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000029 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 initial writers  =   15194.75 kB/sec
+        Parent sees throughput for  4 initial writers   =   13935.73 kB/sec
+        Min throughput per process                      =    3581.47 kB/sec 
+        Max throughput per process                      =    4111.64 kB/sec
+        Avg throughput per process                      =    3798.69 kB/sec
+        Min xfer                                        =    1014.00 kB
+
+        Children see throughput for  4 rewriters        =   17451.99 kB/sec
+        Parent sees throughput for  4 rewriters         =   15930.49 kB/sec
+        Min throughput per process                      =    4241.43 kB/sec 
+        Max throughput per process                      =    4582.62 kB/sec
+        Avg throughput per process                      =    4363.00 kB/sec
+        Min xfer                                        =     955.00 kB
+
+        Children see throughput for  4 readers          =   18724.83 kB/sec
+        Parent sees throughput for  4 readers           =   17024.15 kB/sec
+        Min throughput per process                      =    4447.59 kB/sec 
+        Max throughput per process                      =    4980.91 kB/sec
+        Avg throughput per process                      =    4681.21 kB/sec
+        Min xfer                                        =     989.00 kB
+
+        Children see throughput for 4 re-readers        =   18429.65 kB/sec
+        Parent sees throughput for 4 re-readers         =   16705.14 kB/sec
+        Min throughput per process                      =    4025.33 kB/sec 
+        Max throughput per process                      =    5116.62 kB/sec
+        Avg throughput per process                      =    4607.41 kB/sec
+        Min xfer                                        =     771.00 kB
+
+
+
+iozone test complete.
+iozone throughput random-read measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:39 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 0 -i 2 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000030 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 initial writers  =   14984.96 kB/sec
+        Parent sees throughput for  4 initial writers   =   12496.15 kB/sec
+        Min throughput per process                      =    3565.89 kB/sec 
+        Max throughput per process                      =    4199.29 kB/sec
+        Avg throughput per process                      =    3746.24 kB/sec
+        Min xfer                                        =     841.00 kB
+
+        Children see throughput for  4 rewriters        =   18262.31 kB/sec
+        Parent sees throughput for  4 rewriters         =   16581.39 kB/sec
+        Min throughput per process                      =    4196.43 kB/sec 
+        Max throughput per process                      =    5133.19 kB/sec
+        Avg throughput per process                      =    4565.58 kB/sec
+        Min xfer                                        =     793.00 kB
+
+        Children see throughput for 4 random readers    =   15104.69 kB/sec
+        Parent sees throughput for 4 random readers     =   13987.75 kB/sec
+        Min throughput per process                      =    3564.59 kB/sec 
+        Max throughput per process                      =    4101.84 kB/sec
+        Avg throughput per process                      =    3776.17 kB/sec
+        Min xfer                                        =     854.00 kB
+
+        Children see throughput for 4 random writers    =   14217.95 kB/sec
+        Parent sees throughput for 4 random writers     =   12499.26 kB/sec
+        Min throughput per process                      =    3430.65 kB/sec 
+        Max throughput per process                      =    3642.16 kB/sec
+        Avg throughput per process                      =    3554.49 kB/sec
+        Min xfer                                        =     927.00 kB
+
+
+
+iozone test complete.
+iozone throughput read-backwards measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:46 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 0 -i 3 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000031 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 initial writers  =   15252.75 kB/sec
+        Parent sees throughput for  4 initial writers   =   13806.65 kB/sec
+        Min throughput per process                      =    3566.80 kB/sec 
+        Max throughput per process                      =    4205.03 kB/sec
+        Avg throughput per process                      =    3813.19 kB/sec
+        Min xfer                                        =     976.00 kB
+
+        Children see throughput for  4 rewriters        =   16810.14 kB/sec
+        Parent sees throughput for  4 rewriters         =   15343.40 kB/sec
+        Min throughput per process                      =    4050.45 kB/sec 
+        Max throughput per process                      =    4393.48 kB/sec
+        Avg throughput per process                      =    4202.54 kB/sec
+        Min xfer                                        =     914.00 kB
+
+        Children see throughput for 4 reverse readers   =   14808.52 kB/sec
+        Parent sees throughput for 4 reverse readers    =   13747.13 kB/sec
+        Min throughput per process                      =    3605.81 kB/sec 
+        Max throughput per process                      =    3887.93 kB/sec
+        Avg throughput per process                      =    3702.13 kB/sec
+        Min xfer                                        =     963.00 kB
+
+
+
+iozone test complete.
+iozone throughput stride-read measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:52 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 0 -i 5 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000031 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 initial writers  =   14446.80 kB/sec
+        Parent sees throughput for  4 initial writers   =   11471.64 kB/sec
+        Min throughput per process                      =    3338.90 kB/sec 
+        Max throughput per process                      =    4197.93 kB/sec
+        Avg throughput per process                      =    3611.70 kB/sec
+        Min xfer                                        =     784.00 kB
+
+        Children see throughput for  4 rewriters        =   16586.77 kB/sec
+        Parent sees throughput for  4 rewriters         =   15208.31 kB/sec
+        Min throughput per process                      =    3897.53 kB/sec 
+        Max throughput per process                      =    4341.61 kB/sec
+        Avg throughput per process                      =    4146.69 kB/sec
+        Min xfer                                        =     915.00 kB
+
+        Children see throughput for 4 stride readers    =   14301.24 kB/sec
+        Parent sees throughput for 4 stride readers     =   13244.94 kB/sec
+        Min throughput per process                      =    3522.08 kB/sec 
+        Max throughput per process                      =    3610.41 kB/sec
+        Avg throughput per process                      =    3575.31 kB/sec
+        Min xfer                                        =     905.00 kB
+
+
+
+iozone test complete.
+iozone throughput fwrite/fread measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:00:57 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 6 -i 7 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000033 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 fwriters         =   16306.49 kB/sec
+        Parent sees throughput for  4 fwriters          =   14391.02 kB/sec
+        Min throughput per process                      =    3641.82 kB/sec 
+        Max throughput per process                      =    4442.50 kB/sec
+        Avg throughput per process                      =    4076.62 kB/sec
+        Min xfer                                        =    1024.00 kB
+
+        Children see throughput for  4 freaders         =   15756.74 kB/sec
+        Parent sees throughput for  4 freaders          =   14016.21 kB/sec
+        Min throughput per process                      =    3632.44 kB/sec 
+        Max throughput per process                      =    4196.03 kB/sec
+        Avg throughput per process                      =    3939.18 kB/sec
+        Min xfer                                        =    1024.00 kB
+
+
+
+iozone test complete.
+iozone throughput pwrite/pread measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:01:01 1970
+
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 9 -i 10 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000033 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for 4 pwrite writers    =   10394.35 kB/sec
+        Parent sees throughput for 4 pwrite writers     =    8708.22 kB/sec
+        Min throughput per process                      =    2431.55 kB/sec 
+        Max throughput per process                      =    2725.59 kB/sec
+        Avg throughput per process                      =    2598.59 kB/sec
+        Min xfer                                        =     801.00 kB
+
+        Children see throughput for 4 pread readers     =   13183.91 kB/sec
+        Parent sees throughput for 4 pread readers      =   12220.46 kB/sec
+        Min throughput per process                      =    3044.46 kB/sec 
+        Max throughput per process                      =    3497.09 kB/sec
+        Avg throughput per process                      =    3295.98 kB/sec
+        Min xfer                                        =     865.00 kB
+
+
+
+iozone test complete.
+iozone throughtput pwritev/preadv measurements
+        Iozone: Performance Test of File I/O
+                Version $Revision: 3.506 $
+                Compiled for 64 bit mode.
+                Build: linux 
+
+        Contributors:William Norcott, Don Capps, Isom Crawford, Kirby Collins
+                     Al Slater, Scott Rhine, Mike Wisner, Ken Goss
+                     Steve Landherr, Brad Smith, Mark Kelly, Dr. Alain CYR,
+                     Randy Dunlap, Mark Montague, Dan Million, Gavin Brebner,
+                     Jean-Marc Zucconi, Jeff Blomberg, Benny Halevy, Dave Boone,
+                     Erik Habbinga, Kris Strecker, Walter Wong, Joshua Root,
+                     Fabrice Bacchella, Zhenghua Xue, Qin Li, Darren Sawyer,
+                     Vangel Bojaxhi, Ben England, Vikentsi Lapa,
+                     Alexey Skidanov, Sudhir Kumar.
+
+        Run began: Thu Jan  1 00:01:08 1970
+
+        Selected test not available on the version.
+        Record Size 1 kB
+        File size set to 1024 kB
+        Command line used: iozone -t 4 -i 11 -i 12 -r 1k -s 1m
+        Output is in kBytes/sec
+        Time Resolution = 0.000031 seconds.
+        Processor cache size set to 1024 kBytes.
+        Processor cache line size set to 32 bytes.
+        File stride size set to 17 * record size.
+        Throughput test with 4 processes
+        Each process writes a 1024 kByte file in 1 kByte records
+
+        Children see throughput for  4 initial writers  =   15550.03 kB/sec
+        Parent sees throughput for  4 initial writers   =   13776.16 kB/sec
+        Min throughput per process                      =    3706.39 kB/sec 
+        Max throughput per process                      =    4182.36 kB/sec
+        Avg throughput per process                      =    3887.51 kB/sec
+        Min xfer                                        =     889.00 kB
+
+        Children see throughput for  4 rewriters        =   17298.98 kB/sec
+        Parent sees throughput for  4 rewriters         =   15726.65 kB/sec
+        Min throughput per process                      =    3924.84 kB/sec 
+        Max throughput per process                      =    4713.67 kB/sec
+        Avg throughput per process                      =    4324.75 kB/sec
+        Min xfer                                        =     890.00 kB
+
+
+
+iozone test complete.

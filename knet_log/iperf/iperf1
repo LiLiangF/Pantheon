@@ -1,0 +1,1368 @@
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+mkdir -p debug
+cd pantheon/kernel && make build
+make[1]: 进入目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/kernel”
+make[2]: 进入目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/user/apps”
+Building apps
+make[2]: 离开目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/user/apps”
+build kernel...
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+cargo build --target riscv64gc-unknown-none-elf --no-default-features -Zbuild-std=core,compiler_builtins,alloc,panic_abort -Zbuild-std-features=compiler-builtins-mem --release --features "dev runtests"
+FINISHED
+make[1]: 离开目录“/home/zjxubuntu/Desktop/pantheon-ext/pantheon/kernel”
+qemu-system-riscv64 -m 128 -machine virt  -nographic -smp 2 -kernel kernel-qemu -drive file=/home/zjxubuntu/Desktop/pantheon-ext/part/img/sdcard.img.bak,if=none,format=raw,id=x0  -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0  -device virtio-net-device,netdev=net -netdev user,id=net -bios sbi-qemu
+[rustsbi] RustSBI version 0.3.0-alpha.4, adapting to RISC-V SBI v1.0.0
+.______       __    __      _______.___________.  _______..______   __
+|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
+|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
+|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
+|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
+| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
+[rustsbi] Implementation     : RustSBI-QEMU Version 0.2.0-alpha.2
+[rustsbi] Platform Name      : riscv-virtio,qemu
+[rustsbi] Platform SMP       : 2
+[rustsbi] Platform Memory    : 0x80000000..0x88000000
+[rustsbi] Boot HART          : 0
+[rustsbi] Device Tree Region : 0x87000000..0x87001036
+[rustsbi] Firmware Address   : 0x80000000
+[rustsbi] Supervisor Address : 0x80200000
+[rustsbi] pmp01: 0x00000000..0x80000000 (-wr)
+[rustsbi] pmp02: 0x80000000..0x80200000 (---)
+[rustsbi] pmp03: 0x80200000..0x88000000 (xwr)
+[rustsbi] pmp04: 0x88000000..0x00000000 (-wr)
+This is a device tree representation of a riscv-virtio,qemu platform
+SMP:    2
+Memory: 0x80000000..0x88000000
+PLIC:   0xc000000..0xc600000
+CLINT:  0x2000000..0x2010000
+Initrd: None
+Bootargs: Some("")
+[kernel][hart0] set_hart_stack: sp 0xffffffc0803bd9a0
+hart_id : 0
+
+     ____              __  __                        ____  _____
+    / __ \____ _____  / /_/ /_  ___  ____  ____     / __ \/ ___/
+   / /_/ / __ `/ __ \/ __/ __ \/ _ \/ __ \/ __ \   / / / /\__ \ 
+  / ____/ /_/ / / / / /_/ / / /  __/ /_/ / / / /  / /_/ /___/ / 
+ /_/    \____/_/ /_/\__/_/ /_/\___/\____/_/ /_/   \____//____/  
+ 
+[kernel] -------- Boot hart 0 start -------- 
+prob virtion ok
+Detected virtio MMIO device with vendor id 0x554D4551, device type Block, version Legacy, features:822111956
+Probe virtio device: Block
+start init block deviceInit block device, base_addr:0x10001000,irq:1
+Block device size is 2048MB
+Init block device success
+-- "." 
+-- ".." 
+-- "lost+found" 
+-- "arithoh" 
+-- "bin" 
+-- "busybox" 
+-- "busybox_cmd.txt" 
+-- "busybox_testcode.sh" 
+-- "context1" 
+-- "copy-file-range-test-1" 
+-- "copy-file-range-test-2" 
+-- "copy-file-range-test-3" 
+-- "copy-file-range-test-4" 
+-- "cyclictest" 
+-- "cyclictest_testcode.sh" 
+-- "date.lua" 
+-- "dhry2" 
+-- "dhry2reg" 
+-- "double" 
+-- "entry-dynamic.exe" 
+-- "entry-static.exe" 
+-- "execl" 
+-- "file_io.lua" 
+-- "float" 
+-- "fstime" 
+-- "hackbench" 
+-- "hanoi" 
+-- "hello" 
+-- "int" 
+-- "interrupts-test-1" 
+-- "interrupts-test-2" 
+-- "iozone" 
+-- "iozone_testcode.sh" 
+-- "iperf3" 
+-- "iperf_testcode.sh" 
+-- "lib" 
+-- "libc-bench" 
+-- "libctest_testcode.sh" 
+-- "lmbench_all" 
+-- "lmbench_testcode.sh" 
+-- "long" 
+-- "looper" 
+-- "lua" 
+-- "lua_testcode.sh" 
+-- "max_min.lua" 
+-- "multi.sh" 
+-- "netperf" 
+-- "netperf_testcode.sh" 
+-- "netserver" 
+-- "pipe" 
+-- "random.lua" 
+-- "register" 
+-- "remove.lua" 
+-- "round_num.lua" 
+-- "run-dynamic.sh" 
+-- "run-static.sh" 
+-- "runtest.exe" 
+-- "short" 
+-- "sin30.lua" 
+-- "sort.lua" 
+-- "spawn" 
+-- "strings.lua" 
+-- "syscall" 
+-- "test.sh" 
+-- "test_all.sh" 
+-- "time-test" 
+-- "tst.sh" 
+-- "unixbench_testcode.sh" 
+-- "whetstone-double" 
+======== Pantheon OS Load Files ========
+========================================
+[36m[TRACE][pantheon/kernel/src/task/processor.rs:151][-,-,-][258.849ms] switch_ktask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:151][-,-,-][290.371ms] switch_ktask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][290.986ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][291.434ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][291.917ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][292.4ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][293.535ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][294.092ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][294.409ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][294.731ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][295.034ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:1,T:1][296.066ms] syscall_id:220
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:80][H:0,P:1,T:1][303.066ms] [sys_do_fork],fork a new task 2
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:1,T:1][303.57ms] result :2
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:1,T:1][303.906ms] syscall_id:124
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][304.237ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][304.703ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][305.223ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][305.622ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][306.035ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][306.462ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][306.762ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][307.128ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][307.425ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][307.726ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:1,T:1][308.084ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:1,T:1][308.747ms] syscall_id:260
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][309.238ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][309.618ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][309.904ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][310.198ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][310.555ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][310.974ms] syscall_id:221
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][761.966ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][762.489ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][762.851ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][763.148ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][763.472ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][763.869ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][764.254ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][764.566ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][764.868ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][765.181ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][765.511ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][766.119ms] syscall_id:96
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][766.577ms] result :2
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][767.075ms] syscall_id:174
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][767.762ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][768.426ms] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][768.806ms] result :9863168
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][769.14ms] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][769.494ms] result :9867264
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][770.241ms] syscall_id:172
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][770.652ms] result :2
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][771.123ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][771.537ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][771.899ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][772.358ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][773.104ms] syscall_id:173
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][773.533ms] result :1
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][774.123ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][774.481ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][774.777ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][775.089ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][775.42ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][775.746ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][776.03ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][776.374ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][776.685ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][777.012ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][777.6ms] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][777.918ms] result :9871360
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][778.264ms] syscall_id:160
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][778.641ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][779.012ms] syscall_id:17
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][779.995ms] result :9853728
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][780.67ms] syscall_id:56
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][782.283ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][782.603ms] syscall_id:25
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][783.048ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][783.377ms] syscall_id:25
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][783.963ms] result :10
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][784.264ms] syscall_id:25
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][784.563ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][784.867ms] syscall_id:57
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][785.445ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][785.816ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][786.269ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][786.671ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][787.022ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][787.308ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][787.609ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][787.939ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][788.272ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][788.547ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][788.852ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][789.154ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][789.472ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][789.835ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][790.118ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][790.472ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][790.762ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][791.141ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][791.458ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][791.734ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][792.045ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][792.623ms] syscall_id:63
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][793.806ms] result :635
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][797.02ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][797.344ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][797.638ms] syscall_id:220
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:80][H:0,P:2,T:2][804.365ms] [sys_do_fork],fork a new task 3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][804.927ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][805.285ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][805.688ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][805.976ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][806.291ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][806.604ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][806.948ms] syscall_id:178
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][807.372ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][807.777ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][808.08ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][808.627ms] syscall_id:57
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][808.926ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][809.249ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][809.638ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][810.093ms] syscall_id:221
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][880.228ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][880.686ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][881.045ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][881.359ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][881.766ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][882.188ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][882.717ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][883.211ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][883.507ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][884.113ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][884.448ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][884.824ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][885.162ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][885.589ms] syscall_id:260
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][885.944ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][886.278ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][886.577ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][886.893ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][887.274ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][887.893ms] syscall_id:96
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][888.216ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][888.729ms] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][889.055ms] result :8675328
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][889.381ms] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][889.695ms] result :8679424
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][891.676ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][893.396ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][894.218ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][894.876ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][895.259ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][895.814ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][896.412ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][897.069ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][897.407ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][897.698ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][898.03ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][898.354ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][898.725ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][899.035ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][899.323ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][899.643ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][899.962ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][900.407ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][900.917ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][901.355ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][901.691ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][901.981ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][902.291ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][902.588ms] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][902.91ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][903.213ms] syscall_id:49
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][905.706ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][906.108ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][906.454ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][906.758ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][907.101ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][907.429ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][907.754ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][908.117ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][908.405ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][908.722ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][909.037ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][909.358ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][909.648ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][909.936ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][910.241ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][910.639ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][911.023ms] syscall_id:56
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][914.986ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][915.348ms] syscall_id:24
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][915.768ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][916.074ms] syscall_id:24
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][916.364ms] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][916.64ms] syscall_id:24
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][916.913ms] result :2
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][917.524ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][917.893ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][918.241ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][918.672ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][918.987ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][919.303ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][919.939ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][920.254ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][920.606ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][920.922ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][921.264ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][921.567ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][922.095ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][922.403ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][922.711ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][923.105ms] syscall_id:57
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][923.538ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][924.106ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][924.594ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][924.94ms] syscall_id:220
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:80][H:0,P:3,T:3][933.52ms] [sys_do_fork],fork a new task 4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][934.271ms] result :4
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][934.671ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][935.153ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:4,T:4][935.528ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:4,T:4][935.944ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:4,T:4][936.277ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][936.691ms] syscall_id:178
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][937.088ms] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][937.975ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][938.291ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][938.711ms] syscall_id:157
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][939.251ms] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][939.633ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][939.934ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][940.201ms] syscall_id:220
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:80][H:0,P:4,T:4][945.792ms] [sys_do_fork],fork a new task 5
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][946.288ms] result :5
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:4,T:4][946.656ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][947.175ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][947.557ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][947.956ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][948.278ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][948.637ms] syscall_id:178
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][948.936ms] result :5
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][949.273ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][949.651ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][951.212ms] syscall_id:198
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:5,T:5][953.113ms] [0]: adding
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][954.354ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][954.686ms] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][955.152ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][955.485ms] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][955.778ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][956.052ms] syscall_id:200
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][956.956ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][957.356ms] syscall_id:201
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:5,T:5][958.137ms] state=CLOSED=>LISTEN
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][958.952ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][959.343ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][959.815ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][960.167ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][960.534ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][960.861ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][961.207ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][961.519ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][961.903ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][962.223ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][962.54ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][962.935ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][963.237ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][963.548ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][963.886ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][964.353ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][964.862ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][965.168ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][965.546ms] syscall_id:94
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:433][H:0,P:3,T:3][966.113ms] [sys_exit_group] taskid : 3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][966.578ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][967.539ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][967.914ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:4,T:4][968.22ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:4,T:4][968.525ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:4,T:4][969.006ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][969.567ms] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][969.892ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:4,T:4][970.257ms] syscall_id:94
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:433][H:0,P:4,T:4][971.004ms] [sys_exit_group] taskid : 4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:4,T:4][971.465ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:4,T:4][971.831ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][972.239ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][972.607ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][973.018ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][973.424ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][973.957ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][974.302ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][974.605ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][974.926ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][975.259ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][975.625ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][975.915ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][976.361ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][976.671ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][977ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][979.187ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/ipc/signal.rs:164][H:0,P:2,T:2][979.686ms] [check_signal] find a signal 17
+[0m[36m[TRACE][pantheon/kernel/src/ipc/signal.rs:213][H:0,P:2,T:2][980.202ms] [check signal] ucontext sepc 0x11ced8
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][980.738ms] syscall_id:139
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/signal.rs:237][H:0,P:2,T:2][981.138ms] [sys_sigreturn] sig return1, sepc 0xffffffc080201008 trap_cx.x [0, 18446743800981229568, 9857072, 1456856, 1462952, 6, 9864211, 2, 1, 9859070, 17, 9857100, 9856120, 0, 0, 9863200, 0, 139, 1, 9867904, 9863200, 1, 65535, 0, 4, 1462788, 9864416, 1, 0, 1685382481, 0, 65600]
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/signal.rs:244][H:0,P:2,T:2][982.651ms] [sys_sigreturn] blocked sigs: SigMask(0x0)
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/signal.rs:250][H:0,P:2,T:2][983.235ms] [sys_sigreturn] sig return2, sepc 0x11ced8 trap_cx.x [0, 1107456, 9857072, 1456856, 1462952, 6, 9864211, 2, 1, 9859070, 3, 9857100, 0, 0, 0, 0, 0, 260, 1, 9867904, 9863200, 1, 65535, 0, 4, 1462788, 9864416, 1, 0, 1685382481, 0, 65600]
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][984.322ms] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][984.858ms] syscall_id:260
+[0m[93m[11822573] pantheon/kernel/src/syscall/impls/process.rs:210 Errno: [ECHILD] No child processes[0m
+[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][985.846ms] result :18446744073709551606
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][986.295ms] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][986.642ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][986.932ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][987.329ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][987.7ms] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][988.308ms] syscall_id:29
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][988.754ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][989.075ms] syscall_id:66
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][991.268ms] result :60
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][991.661ms] syscall_id:66
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][992.025ms] result :35
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][992.328ms] syscall_id:66
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][992.631ms] result :60
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][992.974ms] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][993.288ms] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b60
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][994.081ms] [sys_clock_gettime]find the clock, clock id 1 ,get time 994.014ms
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][994.585ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][994.91ms] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][995.199ms] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b60
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][995.629ms] [sys_clock_gettime]find the clock, clock id 1 ,get time 995.628ms
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][996.065ms] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][996.39ms] syscall_id:72
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:185][H:0,P:5,T:5][996.749ms] [sys_pselect]: readfds Some(FdSet { fd_list: [8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), writefds Some(FdSet { fd_list: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), exceptfds None, timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:278][H:0,P:5,T:5][998.739ms] [sys_pselect]: concerned fds [PollFd { fd: 3, events: 1, revents: 0 }], timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:293][H:0,P:5,T:5][999.738ms] [sys_pselect] concerned fds [PollFd { fd: 3, events: 1, revents: 0 }]
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.000606s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.001158s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.001669s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.002155s] [TcpSocket::pollin] Tcp_handle:#0 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:5,T:5][1.002705s] [Tcp::pollin] nothing to read, state Listen
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.003309s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.00375s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.004132s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.004528s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.004955s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.005503s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.005853s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.006228s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.006617s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.007021s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.007469s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.008168s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.008467s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.008773s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.009077s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.00942s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.009729s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.010012s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.010356s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.01076s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][1.011733s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:2,T:2][1.012119s] sys_write @ fd: 1 buf_ptr: 0x969460 count: 36
+[0m====== iperf BASIC_UDP begin ======
+[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][1.012862s] result :36
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][1.013255s] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][1.013546s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][1.013903s] syscall_id:220
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:80][H:0,P:2,T:2][1.020022s] [sys_do_fork],fork a new task 3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][1.020586s] result :3
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.020938s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.021294s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.021575s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.021872s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.022214s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.022647s] syscall_id:178
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.022957s] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.023285s] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.023552s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.02397s] syscall_id:57
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.024253s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.024531s] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.024808s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.025088s] syscall_id:221
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.031358s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.031892s] syscall_id:96
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.032359s] result :3
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.032704s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.03301s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.033283s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.033571s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.033939s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.034349s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.034738s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.035008s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.035314s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.035613s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][1.035919s] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:2,T:2][1.03628s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:2,T:2][1.036651s] syscall_id:260
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.036982s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.037249s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.037522s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.037829s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.038134s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.038994s] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.039294s] result :8675328
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.039628s] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.040003s] result :8679424
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.042702s] syscall_id:135
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.043043s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.043353s] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.043651s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.043953s] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.044239s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.044704s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.045031s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.045318s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.045749s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.046088s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.046498s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.046782s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.047083s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.047377s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.047676s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.048021s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.048284s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.048555s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.048871s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.049171s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.04951s] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.049789s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.050065s] syscall_id:134
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.050351s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.050802s] syscall_id:56
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.05117s] result :3
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.051824s] syscall_id:65
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.052411s] result :37
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.053785s] syscall_id:198
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:3,T:3][1.055398s] [1]: adding
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.055995s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.056344s] syscall_id:203
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:202][H:0,P:3,T:3][1.056829s] [sys_connect] connect to Ip(Some(Endpoint { addr: Ipv4(Address([127, 0, 0, 1])), port: 5001 }))
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:136][H:0,P:3,T:3][1.058102s] [TcpSocket::connect] enter connect
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.058601s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.05896s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.059309s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.059785s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.060169s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.060609s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.060946s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.061308s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.061685s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.062089s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.062474s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.062859s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.063292s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.063687s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.064079s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:729][H:0,P:3,T:3][1.064668s] [do_connect]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:742][H:0,P:3,T:3][1.065038s] [do_connect]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:748][H:0,P:3,T:3][1.065453s] [do_connect]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:751][H:0,P:3,T:3][1.065821s] [do_connect]
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:3,T:3][1.066305s] state=CLOSED=>SYN-SENT
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:759][H:0,P:3,T:3][1.066875s] [do_connect]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:776][H:0,P:3,T:3][1.067324s] [do_connect]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:777][H:0,P:3,T:3][1.067676s] [Tcp::do_connect] berfore poll socket state: SYN-SENT
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.068258s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.069179s] sending SYN
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_meta.rs:92][H:0,P:3,T:3][1.07056s] #1: neighbor 127.0.0.1 missing, silencing until t+1.000s
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.07159s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.07195s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.072322s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.072697s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.073097s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.073486s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.073954s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.074309s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.074852s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.075248s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.075713s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.076052s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.076415s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.076786s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.077178s] [push_utask] push_utask
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/neighbor.rs:104][H:0,P:3,T:3][1.077987s] filled 127.0.0.1 => 02-00-00-00-00-01 (was empty)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_meta.rs:70][H:0,P:3,T:3][1.079157s] #1: neighbor 127.0.0.1 discovered, unsilencing
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.079839s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.080693s] sending SYN
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:3,T:3][1.081883s] rtte: sampling at seq=SeqNumber(1294297497)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1633][H:0,P:3,T:3][1.083359s] received SYN
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:3,T:3][1.084034s] state=LISTEN=>SYN-RECEIVED
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.084715s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.085356s] sending SYN|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:3,T:3][1.085885s] rtte: sampling at seq=SeqNumber(-707145383)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:3,T:3][1.086936s] rtte: sample=0 rtt=263 dev=141 rto=827
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1677][H:0,P:3,T:3][1.087658s] received SYN|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:3,T:3][1.088213s] state=SYN-SENT=>ESTABLISHED
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:3,T:3][1.088885s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.089557s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:3,T:3][1.090163s] rtte: sample=0 rtt=263 dev=141 rto=827
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:3,T:3][1.090833s] state=SYN-RECEIVED=>ESTABLISHED
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.091501s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.09198s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.092375s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.092756s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.093153s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.093578s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.094095s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.094531s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.094898s] [TcpSocket::pollin] Tcp_handle:#0 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:630][H:0,P:5,T:5][1.095401s] [Tcp::pollin] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.096047s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.096501s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.096839s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.097135s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.097434s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.097873s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.098225s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.098502s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.098817s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.099122s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.099429s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.09975s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.100016s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.100441s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.100745s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.101046s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.101453s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.101876s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.102238s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.102546s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:3,T:3][1.102889s] sys_write @ fd: 4 buf_ptr: 0x846314 count: 37
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.103974s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2253][H:0,P:3,T:3][1.104513s] tx buffer: sending 37 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.105051s] sending PSH|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:3,T:3][1.105513s] rtte: sampling at seq=SeqNumber(1294297534)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1893][H:0,P:3,T:3][1.106159s] rx buffer: receiving 37 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1903][H:0,P:3,T:3][1.106784s] rx buffer: enqueueing 37 octets (now 37)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1925][H:0,P:3,T:3][1.10733s] starting delayed ack timer
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.107828s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.108112s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.10839s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.108797s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.109359s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.109822s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.110118s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.110494s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.110796s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.111095s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.111418s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.111685s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.111982s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.112292s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.112593s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.11291s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.113177s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.113455s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.113867s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.114167s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.114638s] result :37
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.115025s] syscall_id:209
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:599][H:0,P:3,T:3][1.115478s] [sys_getsockopt] sockfd: 4, level: 6, optname: 2, optval_ptr: 0x844ac4, optlen: 0x844ac8
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:608][H:0,P:3,T:3][1.116057s] [sys_getsockopt] sockfd: 4, level: 6, optname: 2, optval_ptr: 0x844ac4, optlen: 0x844ac8
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.116615s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.116956s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.11732s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844a10
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:3,T:3][1.117725s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.117724s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.118183s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.118475s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.118774s] [sys_clock_gettime] enter, clock_id: 2, ts: 0x844a10
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:462][H:0,P:3,T:3][1.119381s] [sys_clock_gettime] get process cpu time: 96.602ms
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.120018s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.120352s] syscall_id:165
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:706][H:0,P:3,T:3][1.120947s] [sys_getrusage]: ru_utime TimeVal { sec: 0, usec: 5161 }, ru_stime TimeVal { sec: 0, usec: 93318 }, current ts 1.120919s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.121662s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.122017s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.12253s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b50
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:3,T:3][1.12308s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.123079s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.12366s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.124066s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.124434s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.124735s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.125041s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.125362s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.125731s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][1.126025s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b60
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][1.126553s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.126551s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.127103s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.127407s] syscall_id:202
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:5,T:5][1.127947s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.128432s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2296][H:0,P:5,T:5][1.128881s] stop delayed ack timer
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:5,T:5][1.12934s] rtte: sample=24 rtt=234 dev=159 rto=870
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1801][H:0,P:5,T:5][1.129919s] tx buffer: dequeueing 37 octets (now 0)
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:846][H:0,P:5,T:5][1.130576s] [TcpAcceptFuture::poll] state become Established
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:5,T:5][1.132676s] [2]: adding
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1209][H:0,P:5,T:5][1.13322s] state=CLOSED=>LISTEN
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.134305s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.134629s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.134904s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.135189s] syscall_id:63
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.136s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.13668s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.137259s] [TcpSocket::read] Tcp Socket recv_slice, size: 37
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:496][H:0,P:5,T:5][1.137778s] [TcpSocket::read] return
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.138464s] result :37
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.138889s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.139221s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.139509s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.13981s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.140109s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.140544s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.140813s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.141087s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.141404s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.141702s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.142043s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.142341s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.142619s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.14293s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.143236s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.143623s] syscall_id:72
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:185][H:0,P:3,T:3][1.144025s] [sys_pselect]: readfds Some(FdSet { fd_list: [16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), writefds Some(FdSet { fd_list: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), exceptfds None, timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:278][H:0,P:3,T:3][1.145022s] [sys_pselect]: concerned fds [PollFd { fd: 4, events: 1, revents: 0 }], timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:293][H:0,P:3,T:3][1.145766s] [sys_pselect] concerned fds [PollFd { fd: 4, events: 1, revents: 0 }]
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:3,T:3][1.146624s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:3,T:3][1.147075s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:3,T:3][1.147434s] [TcpSocket::pollin]
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2110][H:0,P:3,T:3][1.147772s] outgoing segment will update window
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.148277s] sending ACK
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:3,T:3][1.148757s] [TcpSocket::pollin] Tcp_handle:#1 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:3,T:3][1.149138s] [Tcp::pollin] nothing to read, state Established
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.149712s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.150081s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.150619s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.151016s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.151426s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.151875s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.152259s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.152559s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.152884s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.153208s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.153603s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.153969s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.154261s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.154581s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.154895s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.155213s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.155627s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.155965s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.156289s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.156603s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.157085s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:5,T:5][1.157392s] sys_write @ fd: 4 buf_ptr: 0x844aaf count: 1
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:5,T:5][1.157819s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2253][H:0,P:5,T:5][1.158319s] tx buffer: sending 1 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.15881s] sending PSH|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:5,T:5][1.159258s] rtte: sampling at seq=SeqNumber(-707145382)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1893][H:0,P:5,T:5][1.159863s] rx buffer: receiving 1 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1903][H:0,P:5,T:5][1.160406s] rx buffer: enqueueing 1 octets (now 1)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1925][H:0,P:5,T:5][1.160925s] starting delayed ack timer
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.161561s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.161859s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.162172s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.162489s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.162822s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:3,T:3][1.163154s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:3,T:3][1.163512s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:3,T:3][1.164165s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:3,T:3][1.164548s] [TcpSocket::pollin] Tcp_handle:#1 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:614][H:0,P:3,T:3][1.16505s] [Tcp::pollin] #1 recv buf have item
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.165515s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.165893s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.166257s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.166545s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.166849s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.167403s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.167742s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.168034s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.168319s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.168633s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.168947s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.169263s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.169625s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.169914s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.170226s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.170558s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.17089s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.171271s] syscall_id:63
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:5,T:5][1.171617s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.172132s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2296][H:0,P:5,T:5][1.172572s] stop delayed ack timer
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:5,T:5][1.173481s] rtte: sample=14 rtt=232 dev=161 rto=876
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1801][H:0,P:5,T:5][1.174024s] tx buffer: dequeueing 1 octets (now 0)
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.174537s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.174896s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.175274s] [TcpSocket::read] Tcp Socket recv_slice, size: 0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.175937s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.176265s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.176573s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.176889s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.177486s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.177945s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.178346s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.178758s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.179122s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.179474s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.179875s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.180178s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.180483s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.180803s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.181152s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.181479s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.181758s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.182055s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.182357s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.182665s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.183056s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.183414s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.183885s] [TcpSocket::read] Tcp Socket recv_slice, size: 0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.184346s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.184724s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.185025s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.185365s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.185686s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.18605s] syscall_id:63
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:3,T:3][1.186387s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:3,T:3][1.186742s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:3,T:3][1.18718s] [TcpSocket::read] Tcp Socket recv_slice, size: 1
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:496][H:0,P:3,T:3][1.187537s] [TcpSocket::read] return
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.187843s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.188452s] syscall_id:214
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.188855s] result :8683520
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.189597s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.189948s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.190344s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.190682s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.190994s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.191343s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.191617s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.191897s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.192208s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.192512s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.192833s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.193108s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.193389s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.193778s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.194097s] [push_utask] push_utask
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2110][H:0,P:5,T:5][1.194413s] outgoing segment will update window
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.194912s] sending ACK
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.195377s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.195743s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.196201s] [TcpSocket::read] Tcp Socket recv_slice, size: 0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.196597s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.196872s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.197248s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.197545s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.197892s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.198678s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:3,T:3][1.198978s] sys_write @ fd: 4 buf_ptr: 0x844adc count: 4
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.199373s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2253][H:0,P:3,T:3][1.199858s] tx buffer: sending 4 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.200461s] sending PSH|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:3,T:3][1.201002s] rtte: sampling at seq=SeqNumber(1294297538)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1893][H:0,P:3,T:3][1.201709s] rx buffer: receiving 4 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1903][H:0,P:3,T:3][1.202458s] rx buffer: enqueueing 4 octets (now 4)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1925][H:0,P:3,T:3][1.203136s] starting delayed ack timer
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.203716s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.204077s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.204444s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.204831s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.205218s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.205636s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.20598s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.206345s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.206722s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.207129s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.20755s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.2082s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.208562s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.208951s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.209338s] [push_utask] push_utask
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:5,T:5][1.20975s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.210419s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2296][H:0,P:5,T:5][1.211107s] stop delayed ack timer
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:5,T:5][1.211761s] rtte: sample=10 rtt=206 dev=169 rto=882
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1801][H:0,P:5,T:5][1.212661s] tx buffer: dequeueing 4 octets (now 0)
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.213486s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.213972s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.214433s] [TcpSocket::read] Tcp Socket recv_slice, size: 4
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:496][H:0,P:5,T:5][1.214928s] [TcpSocket::read] return
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.215348s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.215815s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.216186s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.216482s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.216792s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.217179s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.217521s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.217851s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:3,T:3][1.218157s] sys_write @ fd: 4 buf_ptr: 0x8471e0 count: 148
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2110][H:0,P:3,T:3][1.218576s] outgoing segment will update window
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.219125s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:3,T:3][1.219666s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2253][H:0,P:3,T:3][1.220186s] tx buffer: sending 148 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.220704s] sending PSH|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:3,T:3][1.221209s] rtte: sampling at seq=SeqNumber(1294297686)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1893][H:0,P:3,T:3][1.22175s] rx buffer: receiving 148 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1903][H:0,P:3,T:3][1.222287s] rx buffer: enqueueing 148 octets (now 148)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1925][H:0,P:3,T:3][1.222807s] starting delayed ack timer
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.223326s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.223628s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.223925s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.224237s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.224573s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.224954s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.225312s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.225612s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.225926s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.226258s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.226587s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.226873s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.227427s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.22784s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.228244s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.228707s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.229066s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.229364s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.229732s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.230052s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.230397s] result :148
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.230922s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.231242s] [sys_clock_gettime] enter, clock_id: 0, ts: 0x8449c0
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:3,T:3][1.231664s] [sys_clock_gettime]find the clock, clock id 0 ,get time 1.231662s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.232136s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.23305s] syscall_id:56
+[0m[93m[14805561] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory[0m
+[32m[14805561] Reason: no such file or path:/etc/localtime[0m
+[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.234726s] result :18446744073709551614
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.235353s] syscall_id:29
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.235661s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.235954s] syscall_id:66
+[0mConnecting to host 127.0.0.1, port 5001
+[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.236702s] result :40
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.23708s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.237374s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b50
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:3,T:3][1.237797s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.237796s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.238257s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.23853s] syscall_id:72
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:185][H:0,P:3,T:3][1.238826s] [sys_pselect]: readfds Some(FdSet { fd_list: [16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), writefds Some(FdSet { fd_list: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), exceptfds None, timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:278][H:0,P:3,T:3][1.239745s] [sys_pselect]: concerned fds [PollFd { fd: 4, events: 1, revents: 0 }], timeout None
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:293][H:0,P:3,T:3][1.240242s] [sys_pselect] concerned fds [PollFd { fd: 4, events: 1, revents: 0 }]
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:3,T:3][1.240772s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:3,T:3][1.241289s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:3,T:3][1.24172s] [TcpSocket::pollin]
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:3,T:3][1.242108s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.242825s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2296][H:0,P:3,T:3][1.24334s] stop delayed ack timer
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:3,T:3][1.243996s] rtte: sample=24 rtt=184 dev=167 rto=852
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1801][H:0,P:3,T:3][1.24463s] tx buffer: dequeueing 148 octets (now 0)
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:3,T:3][1.245233s] [TcpSocket::pollin] Tcp_handle:#1 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:3,T:3][1.245693s] [Tcp::pollin] nothing to read, state Established
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.246243s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.246598s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.24697s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.247349s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.247743s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.248288s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.24871s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.249086s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.249484s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.249883s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.250472s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.250828s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.251203s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.251595s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.252004s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.252434s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.2528s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.25309s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.253391s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.253822s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.25424s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.254536s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.254824s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.255133s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.255466s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.255791s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.256081s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.256442s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.256771s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.25725s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.257635s] syscall_id:63
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:5,T:5][1.257982s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:5,T:5][1.258444s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:5,T:5][1.258829s] [TcpSocket::read] Tcp Socket recv_slice, size: 148
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:496][H:0,P:5,T:5][1.259205s] [TcpSocket::read] return
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.259552s] result :148
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.261914s] syscall_id:198
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:5,T:5][1.263671s] [3]: adding
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2110][H:0,P:5,T:5][1.26419s] outgoing segment will update window
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.264946s] sending ACK
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.265716s] result :5
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.266106s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.266461s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.266757s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.26708s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.2674s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.267728s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.268029s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.268322s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.268651s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.268971s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.26931s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.269603s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.2699s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.270206s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.270589s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.270922s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.271326s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.271629s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.27192s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.272211s] syscall_id:200
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.272913s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.273254s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:5,T:5][1.273563s] sys_write @ fd: 4 buf_ptr: 0x844a9c count: 1
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2104][H:0,P:5,T:5][1.274045s] outgoing segment will send data or flags
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2253][H:0,P:5,T:5][1.274582s] tx buffer: sending 1 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:5,T:5][1.275077s] sending PSH|ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:210][H:0,P:5,T:5][1.275527s] rtte: sampling at seq=SeqNumber(-707145381)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1893][H:0,P:5,T:5][1.276072s] rx buffer: receiving 1 octets at offset 0
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1903][H:0,P:5,T:5][1.276638s] rx buffer: enqueueing 1 octets (now 1)
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1925][H:0,P:5,T:5][1.277238s] starting delayed ack timer
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.277702s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.278198s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.278579s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.278988s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.279397s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:3,T:3][1.279833s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:3,T:3][1.280266s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:3,T:3][1.280767s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:3,T:3][1.281152s] [TcpSocket::pollin] Tcp_handle:#1 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:614][H:0,P:3,T:3][1.281632s] [Tcp::pollin] #1 recv buf have item
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.282083s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.282472s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.282944s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.283244s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.283554s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.283937s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.284267s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.284565s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.284863s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.285177s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.28552s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.285841s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.286141s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.286438s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.286752s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.287084s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.287416s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.287739s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][1.288111s] [sys_clock_gettime] enter, clock_id: 0, ts: 0x844940
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][1.288568s] [sys_clock_gettime]find the clock, clock id 0 ,get time 1.288566s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.289097s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.290071s] syscall_id:56
+[0m[93m[15487331] pantheon/kernel/src/fs/ext4/file.rs:316 Errno: [ENOENT] No such file or directory[0m
+[32m[15487331] Reason: no such file or path:/etc/localtime[0m
+[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.291148s] result :18446744073709551614
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.291664s] syscall_id:205
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.292229s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.292541s] syscall_id:204
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.293204s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.294484s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.294871s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.295155s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.295488s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.295804s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.296148s] syscall_id:63
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2107][H:0,P:3,T:3][1.296464s] outgoing segment will acknowledge
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.296935s] sending ACK
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2296][H:0,P:3,T:3][1.297369s] stop delayed ack timer
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:192][H:0,P:3,T:3][1.297836s] rtte: sample=22 rtt=206 dev=167 rto=874
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:1801][H:0,P:3,T:3][1.298394s] tx buffer: dequeueing 1 octets (now 0)
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:468][H:0,P:3,T:3][1.298908s] [TcpSocket::read] state become Established
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:477][H:0,P:3,T:3][1.299256s] [TcpSocket::read] Tcp Socket Read, may_recv
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:481][H:0,P:3,T:3][1.299622s] [TcpSocket::read] Tcp Socket recv_slice, size: 1
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:496][H:0,P:3,T:3][1.299992s] [TcpSocket::read] return
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.300471s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.300886s] syscall_id:198
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:3,T:3][1.302537s] [4]: adding
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2110][H:0,P:3,T:3][1.302994s] outgoing segment will update window
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/tcp.rs:2269][H:0,P:3,T:3][1.303469s] sending ACK
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.303914s] result :5
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.304207s] syscall_id:203
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:202][H:0,P:3,T:3][1.304579s] [sys_connect] connect to Ip(Some(Endpoint { addr: Ipv4(Address([127, 0, 0, 1])), port: 5001 }))
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.305503s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.30585s] syscall_id:209
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:599][H:0,P:3,T:3][1.306227s] [sys_getsockopt] sockfd: 5, level: 1, optname: 7, optval_ptr: 0x844930, optlen: 0x84493c
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:608][H:0,P:3,T:3][1.306732s] [sys_getsockopt] sockfd: 5, level: 1, optname: 7, optval_ptr: 0x844930, optlen: 0x84493c
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.307581s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.307971s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.308333s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.308626s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.308925s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.309229s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.309599s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.309873s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.310155s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.310474s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.310781s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.31109s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.31137s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.311689s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.312153s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.312468s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.312899s] syscall_id:66
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.313219s] result :47
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.313546s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][1.313835s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b60
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][1.314237s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.314236s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.314771s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.31507s] syscall_id:72
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:185][H:0,P:5,T:5][1.315381s] [sys_pselect]: readfds Some(FdSet { fd_list: [56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), writefds Some(FdSet { fd_list: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), exceptfds None, timeout Some(120s)
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:278][H:0,P:5,T:5][1.316341s] [sys_pselect]: concerned fds [PollFd { fd: 3, events: 1, revents: 0 }, PollFd { fd: 4, events: 1, revents: 0 }, PollFd { fd: 5, events: 1, revents: 0 }], timeout Some(120s)
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:293][H:0,P:5,T:5][1.317181s] [sys_pselect] concerned fds [PollFd { fd: 3, events: 1, revents: 0 }, PollFd { fd: 4, events: 1, revents: 0 }, PollFd { fd: 5, events: 1, revents: 0 }]
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.318099s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.318439s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.318771s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.319054s] [TcpSocket::pollin] Tcp_handle:#2 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:5,T:5][1.31941s] [Tcp::pollin] nothing to read, state Listen
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.319966s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.320394s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.320807s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.321172s] [TcpSocket::pollin] Tcp_handle:#0 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:5,T:5][1.321627s] [Tcp::pollin] nothing to read, state Established
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.322111s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.32253s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/pantheon/lib/ktime/src/timeout.rs:55][H:0,P:5,T:5][1.323438s] [TimeoutTaskFuture] first add into TIME_MANAGER,this.expire_t:121.318054s
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.324234s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.324711s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.3251s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.325499s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.325897s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.326335s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.326638s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.326923s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.327306s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.327627s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.327965s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.32825s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.328538s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.328893s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.32933s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.329693s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.32998s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.330275s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.330698s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.331024s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.331396s] syscall_id:209
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:599][H:0,P:3,T:3][1.331702s] [sys_getsockopt] sockfd: 5, level: 1, optname: 8, optval_ptr: 0x844934, optlen: 0x84493c
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:608][H:0,P:3,T:3][1.332239s] [sys_getsockopt] sockfd: 5, level: 1, optname: 8, optval_ptr: 0x844934, optlen: 0x84493c
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.332846s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.333193s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.333487s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.333847s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:3,T:3][1.334161s] sys_write @ fd: 5 buf_ptr: 0x8449ec count: 4
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:318][H:0,P:3,T:3][1.334909s] udp:*:49335:127.0.0.1:5001: buffer to send 4 octets
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:535][H:0,P:3,T:3][1.335771s] udp:*:49335:127.0.0.1:5001: sending 4 octets
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:487][H:0,P:3,T:3][1.337061s] udp:*:5001:127.0.0.1:49335: receiving 4 octets
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.337911s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.338466s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.338782s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.339156s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.339477s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.339792s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.340117s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.340652s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.341091s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.341402s] [TcpSocket::pollin] Tcp_handle:#2 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:5,T:5][1.341769s] [Tcp::pollin] nothing to read, state Listen
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.342188s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.342541s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:602][H:0,P:5,T:5][1.342889s] [TcpSocket::pollin]
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:609][H:0,P:5,T:5][1.343174s] [TcpSocket::pollin] Tcp_handle:#0 enter pollin
+[0m[36m[TRACE][pantheon/kernel/src/knet/tcp.rs:636][H:0,P:5,T:5][1.343531s] [Tcp::pollin] nothing to read, state Established
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.343964s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.3443s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.344753s] result :1
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.345055s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][1.345361s] [sys_clock_gettime] enter, clock_id: 1, ts: 0x844b60
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][1.345776s] [sys_clock_gettime]find the clock, clock id 1 ,get time 1.345774s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.346299s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.346704s] syscall_id:207
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:386][H:0,P:5,T:5][1.347414s] udp:*:5001:127.0.0.1:49335: receive 4 buffered octets
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.348236s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.348534s] syscall_id:203
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:202][H:0,P:5,T:5][1.348856s] [sys_connect] connect to Ip(Some(Endpoint { addr: Ipv4(Address([127, 0, 0, 1])), port: 49335 }))
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.3494s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.349707s] syscall_id:209
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:599][H:0,P:5,T:5][1.349988s] [sys_getsockopt] sockfd: 5, level: 1, optname: 7, optval_ptr: 0x8449a0, optlen: 0x8449ac
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:608][H:0,P:5,T:5][1.350925s] [sys_getsockopt] sockfd: 5, level: 1, optname: 7, optval_ptr: 0x8449a0, optlen: 0x8449ac
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.351564s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.351917s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.352469s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.352771s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.353101s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.353418s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.353813s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.35409s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.354368s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.35468s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.354986s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.355313s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.355593s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.35588s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.356248s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.356563s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.356918s] syscall_id:207
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.357303s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.357599s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.357949s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.358327s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.358681s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.359064s] syscall_id:209
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:599][H:0,P:5,T:5][1.359359s] [sys_getsockopt] sockfd: 5, level: 1, optname: 8, optval_ptr: 0x8449a4, optlen: 0x8449ac
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/net.rs:608][H:0,P:5,T:5][1.359878s] [sys_getsockopt] sockfd: 5, level: 1, optname: 8, optval_ptr: 0x8449a4, optlen: 0x8449ac
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.360529s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.360905s] syscall_id:198
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/iface/socket_set.rs:64][H:0,P:5,T:5][1.362528s] [5]: adding
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.363006s] result :6
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.363283s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.363571s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.364158s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.364513s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.364794s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.365096s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.365441s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.365769s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.366047s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.366354s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.366662s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.366992s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.367366s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.367645s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.367945s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.368251s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.368562s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.368953s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.369246s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.369575s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.369967s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.37029s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.370683s] syscall_id:208
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.370984s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.371273s] syscall_id:200
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.371625s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.371969s] syscall_id:64
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/fs.rs:488][H:0,P:5,T:5][1.372291s] sys_write @ fd: 5 buf_ptr: 0x844a58 count: 4
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:318][H:0,P:5,T:5][1.372695s] udp:*:5001:127.0.0.1:49335: buffer to send 4 octets
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:535][H:0,P:5,T:5][1.37325s] udp:*:5001:127.0.0.1:49335: sending 4 octets
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:487][H:0,P:5,T:5][1.373949s] udp:*:49335:127.0.0.1:5001: receiving 4 octets
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.374498s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.374842s] syscall_id:72
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:185][H:0,P:5,T:5][1.375141s] [sys_pselect]: readfds Some(FdSet { fd_list: [32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }), writefds None, exceptfds None, timeout Some(0ns)
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:278][H:0,P:5,T:5][1.376314s] [sys_pselect]: concerned fds [PollFd { fd: 5, events: 1, revents: 0 }], timeout Some(0ns)
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/io.rs:293][H:0,P:5,T:5][1.377038s] [sys_pselect] concerned fds [PollFd { fd: 5, events: 1, revents: 0 }]
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:41][H:0,P:5,T:5][1.37765s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/fs/socketfile.rs:47][H:0,P:5,T:5][1.378115s] [SocketFile::pollin] enter default
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.378612s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.379007s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.379358s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.379674s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.379988s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.380322s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.38081s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.381167s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.38154s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.381868s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.382322s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.382664s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.382958s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.383255s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.383565s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.383958s] [push_utask] push_utask
+[0m[36m[TRACE][/home/zjxubuntu/Desktop/pantheon-ext/part/vendor/smoltcp-0.11.0/src/socket/udp.rs:386][H:0,P:3,T:3][1.384292s] udp:*:49335:127.0.0.1:5001: receive 4 buffered octets
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.384899s] result :4
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.38544s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:3,T:3][1.385751s] [sys_clock_gettime] enter, clock_id: 0, ts: 0x844610
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:3,T:3][1.386359s] [sys_clock_gettime]find the clock, clock id 0 ,get time 1.386358s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.386911s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.387371s] syscall_id:56
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.401862s] result :6
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:3,T:3][1.402289s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.402613s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:5,T:5][1.402907s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:5,T:5][1.40321s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:5,T:5][1.403515s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.404102s] syscall_id:113
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:442][H:0,P:5,T:5][1.404528s] [sys_clock_gettime] enter, clock_id: 0, ts: 0x8446d0
+[0m[36m[TRACE][pantheon/kernel/src/syscall/impls/process.rs:475][H:0,P:5,T:5][1.404968s] [sys_clock_gettime]find the clock, clock id 0 ,get time 1.404966s
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.40544s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.405739s] syscall_id:56
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.410822s] result :7
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.411153s] syscall_id:35
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.41219s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.412491s] syscall_id:46
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.413063s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:5,T:5][1.413376s] syscall_id:222
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:5,T:5][1.414394s] result :1610612736
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:5,T:5][1.414824s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.41513s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:1,T:1][1.415452s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:1,T:1][1.415789s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:1,T:1][1.416209s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:1,T:1][1.416549s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.416837s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:2,T:2][1.417194s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:2,T:2][1.417492s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:2,T:2][1.417808s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:111][H:0,P:2,T:2][1.41812s] [pop_utask]
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:68][-,-,-][1.418388s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:74][H:0,P:3,T:3][1.418682s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:77][H:0,P:3,T:3][1.418995s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/task/processor.rs:80][H:0,P:3,T:3][1.4193s] [push_utask] push_utask
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.419665s] syscall_id:35
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.42014s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.420457s] syscall_id:46
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.420752s] result :0
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.421051s] syscall_id:222
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:111][H:0,P:3,T:3][1.421512s] result :1610612736
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:100][H:0,P:3,T:3][1.421983s] syscall_id:65
+[0m[36m[TRACE][pantheon/kernel/src/trap/handler.rs:28][H:0,P:3,T:3][1.422312s] entering kernel_trap_handler
+[0m[kernel] hart 0 panicked at pantheon/kernel/src/trap/handler.rs:71 a trap Exception(StorePageFault) from kernel! stval 0x60000000
+rm -f /home/zjxubuntu/Desktop/pantheon-ext/part/img/sdcard.img.bak

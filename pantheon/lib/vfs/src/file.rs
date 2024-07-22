@@ -10,9 +10,10 @@ use core::{
     task::Waker,
 };
 
+use kernel_sync::SpinMutex;
 use klog::println;
 use kpath::AbsolutePath;
-use log::{info, trace};
+use log::{debug, info, trace};
 use nix::{Dirent, InodeTime, Kstat, OpenFlags};
 use riscv::register::sepc;
 use spin::{Mutex, MutexGuard};
@@ -32,15 +33,15 @@ pub enum SeekFrom {
 
 pub struct FileMeta {
     pub offset: AtomicUsize,
-    pub flags: Mutex<OpenFlags>,
+    pub flags: SpinMutex<OpenFlags>,
     pub inode: Arc<dyn Inode>,
 }
 impl FileMeta {
-    pub fn new(file_size: usize, flags: OpenFlags, inode: Arc<dyn Inode>) -> Self {
+    pub fn new(flags: OpenFlags, inode: Arc<dyn Inode>) -> Self {
         let available = true;
         Self {
             offset: AtomicUsize::new(0),
-            flags: Mutex::new(flags),
+            flags: SpinMutex::new(flags),
             inode: inode.clone(),
         }
     }
@@ -79,7 +80,7 @@ pub trait File: Send + Sync {
                 .inode
                 .clone()
                 .read_at(offset, len, buf)
-                .await;
+                .await?;
 
             if update_offset {
                 self.file_meta().unwrap().offset.fetch_add(
@@ -88,7 +89,7 @@ pub trait File: Send + Sync {
                 );
             }
 
-            len as isize
+            Ok(len as isize)
         })
     }
 
@@ -116,7 +117,7 @@ pub trait File: Send + Sync {
                 .inode
                 .clone()
                 .write_at(offset, len, buf)
-                .await;
+                .await?;
             if update_offset {
                 self.file_meta().unwrap().offset.fetch_add(
                     len.try_into().unwrap(),
@@ -127,7 +128,7 @@ pub trait File: Send + Sync {
             if file_size < offset + len as usize {
                 self.inode().unwrap().set_file_size(offset + len as usize);
             }
-            len as isize
+            Ok(len as isize)
         })
     }
 
@@ -214,7 +215,7 @@ pub trait File: Send + Sync {
         self.do_read(offset, len, buf, false)
     }
 
-    fn pwrite<'a>(&'a self, offset: usize, len: usize, buf: &'a mut [u8]) -> FileRet {
+    fn pwrite<'a>(&'a self, offset: usize, len: usize, buf: &'a [u8]) -> FileRet {
         self.do_write(offset, len, buf, false)
     }
 
@@ -264,7 +265,6 @@ pub trait File: Send + Sync {
     fn fid(&self) -> u64 {
         self.file_meta().unwrap().inode.fid()
     }
-
     fn pollin(&self, waker: Option<Waker>) -> GeneralRes<bool> {
         // todo:一定要实现，io相关，ioqueue
         info!("[File::pollin] enter default");

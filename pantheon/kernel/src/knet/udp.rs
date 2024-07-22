@@ -1,436 +1,511 @@
 // #![no_std]
-// use alloc::{boxed::Box, vec};
-// use core::{future::Future, task::Poll, time::Duration};
+use alloc::{boxed::Box, sync::Arc, vec};
+use core::{f32::consts::E, future::Future, task::Poll, time::Duration};
 
-// use log::{debug, info};
-// use managed::ManagedSlice;
-// use smoltcp::{
-//     iface::SocketHandle,
-//     phy::PacketMeta,
-//     socket::{
-//         self,
-//         udp::{PacketMetadata, SendError, UdpMetadata},
-//     },
-//     wire::{IpEndpoint, IpListenEndpoint},
-// };
+use ktime::timeout::ksleep;
+use log::{debug, info, trace};
+use nix::OpenFlags;
+use smoltcp::{
+    iface::SocketHandle,
+    phy::PacketMeta,
+    socket::{
+        self,
+        udp::{self, PacketMetadata, SendError, UdpMetadata},
+    },
+    wire::{IpAddress, IpEndpoint, IpListenEndpoint},
+};
+use task::ops::yield_now;
+use utils::errno::{AsyscallRet, Errno, GeneralRes, Result, SysFuture};
+use vfs::File;
 
-// use super::{address::SocketAddrv4, config::NET_INTERFACE, Mutex, Socket, MAX_BUFFER_SIZE};
-// use crate::{
-//     fs::{File, FileMeta, OpenFlags},
-//     net::address,
-//     process::thread,
-//     processor::{current_task, SumGuard},
-//     stack_trace,
-//     sync::Event,
-//     timer::timeout_task::ksleep,
-//     utils::{
-//         async_utils::{Select2Futures, SelectOutput},
-//         error::{GeneralRet, SyscallErr, SyscallRet},
-//     },
-// };
+use super::{
+    address::KernelEndpoint, config::NET_INTERFACE, consts::ShutdownType, tcp::SocketMetadata,
+    Socket, SocketOptions, SocketType, PORT_MANAGER, SOCKET_SET,
+};
+use crate::{
+    knet::port_manager::{port_manager_bind, port_manager_get_random_port},
+    task::processor::take_current_task,
+};
+// use crate::{ipc::shm::shm_get_nattch, trap::handler};
+#[derive(Debug)]
+pub struct UdpSocket {
+    pub handle: SocketHandle,
+    remote_endpoint: Option<KernelEndpoint>, // 记录远程endpoint提供给connect()， 应该使用IP地址。
+    metadata: SocketMetadata,
+}
+pub const MAX_BUFFER_SIZE: usize = 1 << 17; // 128KB
+impl Socket for UdpSocket {
+    fn bind(
+        &mut self,
+        endpoint: KernelEndpoint,
+        sockfd: usize,
+        taskid: usize,
+    ) -> GeneralRes<usize> {
+        NET_INTERFACE.poll();
+        let mut sockets = SOCKET_SET.lock();
+        let socket = sockets.get_mut::<udp::Socket>(self.handle);
+        if let KernelEndpoint::Ip(Some(mut ip)) = endpoint {
+            // NET_INTERFACE.poll();
+            let bind_res = if ip.addr.is_unspecified() {
+                info!("[UdpSocket::bind] ip.addr is unspecified");
+                // ip.addr为全0，表示本地网络上的广播地址
+                // 端口为0则分配随机端口，并更新端口，肯定不重复
+                // 端口不为0或者已经被随机分配了端口，被绑定
+                if ip.port == 0 {
+                    ip.port = port_manager_get_random_port(self.metadata.socket_type, taskid)?;
+                    info!("[UdpSocket::bind] bind random port: {}", ip.port);
+                }
+                socket.bind(ip.port)
+            } else {
+                info!("[UdpSocket::bind] ip.addr is ok");
+                socket.bind(ip)
+            };
+            // NET_INTERFACE.poll();
+            match bind_res {
+                Ok(()) => {
+                    port_manager_bind(SocketType::Udp, ip.port, sockfd, taskid).unwrap();
+                    return Ok(0);
+                }
+                Err(_) => return Err(Errno::EINVAL),
+            }
+        } else {
+            return Err(Errno::EINVAL);
+        }
+    }
+    fn connect(&mut self, remote_endpoint: KernelEndpoint, sockfd: usize) -> AsyscallRet {
+        Box::pin(async move {
+            // if let KernelEndpoint::Ip(remote_endpoint) = remote_endpoint {
+            //     self.remote_endpoint = remote_endpoint;
+            // } else {
+            //     return Err(Errno::EINVAL);
+            // }
+            let remote_endpoint = match remote_endpoint {
+                KernelEndpoint::Ip(Some(IpEndpoint { addr, port })) => {
+                    let addr = if addr.is_unspecified() {
+                        IpAddress::v4(127, 0, 0, 1)
+                    } else {
+                        addr
+                    };
+                    let remote_endpoint = IpEndpoint::new(addr, port);
+                    KernelEndpoint::Ip(Some(remote_endpoint))
+                }
+                _ => {
+                    return Err(Errno::EINVAL);
+                }
+            };
+            self.remote_endpoint = Some(remote_endpoint);
+            NET_INTERFACE.poll();
 
-// pub struct UdpSocket {
-//     inner: Mutex<UdpSocketInner>,
-//     socket_handler: SocketHandle,
-//     file_meta: FileMeta,
-// }
+            // todo:也需不需要进行，因为我们在bind的时候就已经实现判断了，
+            // 然后分配了内核的随机端口
+            let mut sockets = SOCKET_SET.lock();
+            let socket = sockets.get_mut::<udp::Socket>(self.handle);
+            let mut local = socket.endpoint();
 
-// #[allow(unused)]
-// struct UdpSocketInner {
-//     remote_endpoint: Option<IpEndpoint>,
-//     recvbuf_size: usize,
-//     sendbuf_size: usize,
-// }
+            info!("[Udp::connect] local: {:?}", local);
+            if local.port == 0 {
+                info!("[Udp::connect] don't have local");
+                // let addr = ::new([0; 16].as_slice());
+                // let endpoint = IpListenEndpoint::from(addr);
+                let taskid = take_current_task().get_taskid();
+                let new_port = port_manager_get_random_port(self.metadata.socket_type, taskid)?;
+                let ret = socket.bind(IpListenEndpoint::from(new_port));
+                // let ret = socket.bind(local);
+                // todo
+                // let ret = Ok(0);
+                if ret.is_err() {
+                    match ret.err().unwrap() {
+                        socket::udp::BindError::Unaddressable => {
+                            info!("[Udp::bind] unaddr");
+                            return Err(Errno::EINVAL);
+                        }
+                        socket::udp::BindError::InvalidState => {
+                            info!("[Udp::bind] invaild state");
+                            return Err(Errno::EINVAL);
+                        }
+                    }
+                }
+                port_manager_bind(SocketType::Udp, new_port, sockfd, taskid).unwrap();
+                // info!("[Udp::bind] bind to {:?}", endpoint);
+            }
+            // drop(socket);
+            drop(sockets);
+            info!("[Udp::connect] connect try to poll");
+            NET_INTERFACE.poll();
+            info!("[Udp::connect] connect return ok(0)");
+            Ok(0 as isize)
+        })
+    }
+    fn listen(&mut self, backlog: usize) -> GeneralRes<usize> {
+        Err(Errno::EOPNOTSUPP)
+    }
+    fn shutdown(&self, how: ShutdownType) -> GeneralRes<usize> {
+        Err(Errno::ENOSYS)
+    }
 
-// impl Socket for UdpSocket {
-//     fn bind(&self, addr: IpListenEndpoint) -> SyscallRet {
-//         // stack_trace!();
-//         log::info!("[Udp::bind] bind to {:?}", addr);
-//         NET_INTERFACE.poll();
-//         NET_INTERFACE.udp_socket(self.socket_handler, |socket| {
-//             socket.bind(addr).ok().ok_or(SyscallErr::EINVAL)
-//         })?;
-//         NET_INTERFACE.poll();
-//         Ok(0)
-//     }
+    fn get_loacl_endpoint(&self) -> Option<KernelEndpoint> {
+        let sockets = SOCKET_SET.lock();
+        let socket = sockets.get::<udp::Socket>(self.handle);
+        let listen_endpoint = socket.endpoint();
+        let addr = if listen_endpoint.addr.is_none() {
+            IpAddress::v4(127, 0, 0, 1)
+        } else {
+            listen_endpoint.addr.unwrap()
+        };
+        return Some(KernelEndpoint::Ip(Some(IpEndpoint::new(
+            addr,
+            listen_endpoint.port,
+        ))));
+        // IpEndpoint::new(addr, listen_endpoint.port)
+        // if listen_endpoint.port == 0 {
+        //     return None;
+        // } else {
+        //     // 如果listen_endpoint的address是None，意味着“监听所有的地址”。
+        //     // 这里假设所有的地址都是ipv4
+        //     // TODO: 支持ipv6
+        //     let result = IpEndpoint::new(
+        //         listen_endpoint.addr.unwrap_or(IpAddress::v4(0, 0, 0, 0)),
+        //         listen_endpoint.port,
+        //     );
 
-//     fn listen(&self) -> SyscallRet {
-//         // stack_trace!();
-//         Err(SyscallErr::EOPNOTSUPP)
-//     }
+        // }
+    }
 
-//     fn connect<'a>(&'a self, addr_buf: &'a [u8]) -> crate::utils::error::AsyscallRet {
-//         // stack_trace!();
-//         Box::pin(async move {
-//             let remote_endpoint = address::endpoint(addr_buf)?;
-//             log::info!("[Udp::connect] connect to {:?}", remote_endpoint);
-//             let mut inner = self.inner.lock();
-//             inner.remote_endpoint = Some(remote_endpoint);
-//             NET_INTERFACE.poll();
-//             NET_INTERFACE.udp_socket(self.socket_handler, |socket| {
-//                 let local = socket.endpoint();
-//                 info!("[Udp::connect] local: {:?}", local);
-//                 if local.port == 0 {
-//                     info!("[Udp::connect] don't have local");
-//                     let addr = SocketAddrv4::new([0; 16].as_slice());
-//                     let endpoint = IpListenEndpoint::from(addr);
-//                     let ret = socket.bind(endpoint);
-//                     if ret.is_err() {
-//                         match ret.err().unwrap() {
-//                             socket::udp::BindError::Unaddressable => {
-//                                 info!("[Udp::bind] unaddr");
-//                                 return Err(SyscallErr::EINVAL);
-//                             }
-//                             socket::udp::BindError::InvalidState => {
-//                                 info!("[Udp::bind] invaild state");
-//                                 return Err(SyscallErr::EINVAL);
-//                             }
-//                         }
-//                     }
-//                     log::info!("[Udp::bind] bind to {:?}", endpoint);
-//                     Ok(())
-//                 } else {
-//                     Ok(())
-//                 }
-//             })?;
-//             NET_INTERFACE.poll();
-//             Ok(0)
-//         })
-//     }
+    fn get_remote_endpoint(&self) -> Option<KernelEndpoint> {
+        self.remote_endpoint.clone()
+    }
 
-//     fn accept(
-//         &self,
-//         _sockfd: u32,
-//         _addr: usize,
-//         _addrlen: usize,
-//     ) -> crate::utils::error::AsyscallRet {
-//         // stack_trace!();
-//         Box::pin(async move { Err(SyscallErr::EOPNOTSUPP) })
-//     }
+    fn accept(&mut self, sockfd: usize, addr: usize, addrlen: usize, flags: u32) -> AsyscallRet {
+        todo!()
+    }
 
-//     fn socket_type(&self) -> super::SocketType {
-//         // stack_trace!();
-//         super::SocketType::SOCK_DGRAM
-//     }
+    fn socket_type(&self) -> super::SocketType {
+        SocketType::Udp
+    }
 
-//     fn recv_buf_size(&self) -> usize {
-//         // stack_trace!();
-//         self.inner.lock().recvbuf_size
-//     }
+    fn get_recv_buf_size(&self) -> usize {
+        self.metadata.rx_buf_size
+    }
 
-//     fn set_recv_buf_size(&self, size: usize) {
-//         // stack_trace!();
-//         self.inner.lock().recvbuf_size = size;
-//     }
+    fn get_send_buf_size(&self) -> usize {
+        self.metadata.tx_buf_size
+    }
 
-//     fn send_buf_size(&self) -> usize {
-//         // stack_trace!();
-//         self.inner.lock().sendbuf_size
-//     }
+    fn set_recv_buf_size(&mut self, size: usize) {
+        self.metadata.rx_buf_size = size;
+    }
 
-//     fn set_send_buf_size(&self, size: usize) {
-//         // stack_trace!();
-//         self.inner.lock().sendbuf_size = size;
-//     }
+    fn set_send_buf_size(&mut self, size: usize) {
+        self.metadata.tx_buf_size = size;
+    }
 
-//     fn loacl_endpoint(&self) -> IpListenEndpoint {
-//         // stack_trace!();
-//         NET_INTERFACE.poll();
-//         let local = NET_INTERFACE.udp_socket(self.socket_handler, |socket| socket.endpoint());
-//         NET_INTERFACE.poll();
-//         local
-//     }
+    fn set_nagle_enabled(&self, enabled: bool) -> GeneralRes<usize> {
+        todo!()
+    }
 
-//     fn remote_endpoint(&self) -> Option<IpEndpoint> {
-//         // stack_trace!();
-//         self.inner.lock().remote_endpoint
-//     }
+    fn set_keep_alive(&self, enabled: bool) -> GeneralRes<usize> {
+        todo!()
+    }
 
-//     fn shutdown(&self, how: u32) -> GeneralRet<()> {
-//         // stack_trace!();
-//         log::info!("[UdpSocket::shutdown] how {}", how);
-//         Ok(())
-//     }
+    fn box_clone(&self) -> Box<dyn Socket> {
+        todo!()
+    }
 
-//     fn set_nagle_enabled(&self, _enabled: bool) -> SyscallRet {
-//         // stack_trace!();
-//         Err(SyscallErr::EOPNOTSUPP)
-//     }
+    fn get_socket_metadata(&self) -> SocketMetadata {
+        todo!()
+    }
 
-//     fn set_keep_alive(&self, _enabled: bool) -> SyscallRet {
-//         // stack_trace!();
-//         Err(SyscallErr::EOPNOTSUPP)
-//     }
-// }
+    fn read<'a>(
+        &'a mut self,
+        buf: &'a mut [u8],
+        sockfd: usize,
+        flags: u32,
+    ) -> SysFuture<(Result, KernelEndpoint)> {
+        Box::pin(async move {
+            info!("[UdpSocket::read] ");
+            trace!("[UdpSocket::read] sockfd: {:?}", sockfd);
+            NET_INTERFACE.poll();
+            let flags = OpenFlags::from_bits(flags).unwrap();
 
-// impl UdpSocket {
-//     pub fn new() -> Self {
-//         // stack_trace!();
-//         let tx_buf = socket::udp::PacketBuffer::new(
-//             vec![PacketMetadata::EMPTY, PacketMetadata::EMPTY],
-//             vec![0 as u8; MAX_BUFFER_SIZE],
-//         );
-//         let rx_buf = socket::udp::PacketBuffer::new(
-//             vec![PacketMetadata::EMPTY, PacketMetadata::EMPTY],
-//             vec![0 as u8; MAX_BUFFER_SIZE],
-//         );
-//         let socket = socket::udp::Socket::new(rx_buf, tx_buf);
-//         let socket_handler = NET_INTERFACE.add_socket(socket);
-//         log::info!("[UdpSocket::new] new {}", socket_handler);
-//         NET_INTERFACE.poll();
-//         Self {
-//             inner: Mutex::new(UdpSocketInner {
-//                 remote_endpoint: None,
-//                 recvbuf_size: MAX_BUFFER_SIZE,
-//                 sendbuf_size: MAX_BUFFER_SIZE,
-//             }),
-//             socket_handler,
-//             file_meta: FileMeta::new(crate::fs::InodeMode::FileSOCK),
-//         }
-//     }
-// }
+            loop {
+                // debug!("Wait22 to Read");
+                let mut sockets = SOCKET_SET.lock();
+                let handle = self.handle;
+                let mut socket = sockets.get_mut::<udp::Socket>(handle);
+                trace!(
+                    "[UdpSocket::read] {:?} <- {:?}",
+                    socket.endpoint(),
+                    self.remote_endpoint
+                );
+                if socket.can_recv() {
+                    info!("[UdpSocket::read] UdpSocket::read can_recv");
+                    trace!("[UdpSocket::read] UdpSocket::read can_recv");
+                    if let Ok((size, metadata)) = socket.recv_slice(buf) {
+                        info!("UdpSocket::read recv_slice,size:{}", size);
+                        trace!("[UdpSocket::read] UdpSocket::read recv_slice,size:{}", size);
+                        // drop(socket);
+                        // self.remote_endpoint = Some(KernelEndpoint::Ip(Some(metadata.endpoint)));
 
-// impl Drop for UdpSocket {
-//     fn drop(&mut self) {
-//         // stack_trace!();
-//         log::info!(
-//             "[UdpSocket::drop] drop socket {}, remoteep {:?}",
-//             self.socket_handler,
-//             self.inner.lock().remote_endpoint
-//         );
-//         NET_INTERFACE.udp_socket(self.socket_handler, |socket| {
-//             if socket.is_open() {
-//                 socket.close();
-//             }
-//         });
-//         NET_INTERFACE.remove(self.socket_handler);
-//         NET_INTERFACE.poll();
-//     }
-// }
+                        drop(sockets);
+                        if size > MAX_BUFFER_SIZE / 2 {
+                            // need to be slow
+                            ksleep(Duration::from_millis(2)).await;
+                        } else {
+                            // #[cfg(not(feature = "multi_hart"))]
+                            // yield_now().await;
+                        }
+                        // NET_INTERFACE.poll();
+                        return (
+                            Ok(size as isize),
+                            KernelEndpoint::Ip(Some(metadata.endpoint)),
+                        );
+                    }
+                    info!("[UdpSocket::read] UdpSocket::read dont recv_slice");
+                    trace!("[UdpSocket::read] UdpSocket::read dont recv_slice");
+                } else {
+                    if flags.contains(OpenFlags::O_NONBLOCK) {
+                        info!("[UdpRecvFuture::poll] already set nonblock");
+                        trace!("[UdpRecvFuture::poll] already set nonblock");
+                        return ((Err(Errno::EAGAIN), KernelEndpoint::Ip(None)));
+                    }
+                    info!("[UdpSocket::read] UdpSocket::read can not recv");
+                    trace!("[UdpSocket::read] UdpSocket::read can not recv");
+                }
+                // drop(socket);
+                drop(sockets);
+                // NET_INTERFACE.poll();
+                info!("[UdpSocket::read] UdpSocket::read dont can_recv,entering yiled_now");
+                trace!("[UdpSocket::read] UdpSocket::read dont can_recv,entering yiled_now");
+                yield_now().await;
+                // } else {
+                //     // 如果socket没有连接，则忙等
+                //     // return (Err(SystemError::ENOTCONN),
+                // Endpoint::Ip(None)); }
+                // todo:item
+                // SocketHandleItem::sleep(
+                //     self.socket_handle(),
+                //     EPollEventType::EPOLLIN.bits() as u64,
+                //     HANDLE_MAP.read_irqsave(),
+                // );
+            }
+        })
+    }
+
+    fn write<'a>(
+        &'a self,
+        buf: &'a [u8],
+        dest_point: Option<KernelEndpoint>,
+        flags: u32,
+    ) -> AsyscallRet {
+        Box::pin(async move {
+            info!("UdpSocket::write");
+            trace!("[UdpSocket::write]");
+            // if !dest_point.is_none() {
+            //     self.connect(dest_point.unwrap()).await;
+            // }
+
+            let remote_endpoint = {
+                if let Some(KernelEndpoint::Ip(Some(ref endpoint))) = dest_point {
+                    endpoint
+                } else if let Some(KernelEndpoint::Ip(Some(ref endpoint))) = self.remote_endpoint {
+                    endpoint
+                } else {
+                    info!("[UdpSocket::write] UdpSocket::write: remote endpoint is none");
+                    trace!("[UdpSocket::write] UdpSocket::write: remote endpoint is none");
+                    return Err(Errno::ENOTCONN);
+                }
+            };
+            // debug!("udp write: remote = {:?}", remote_endpoint);
+            // NET_INTERFACE.poll();
+            let mut sockets = SOCKET_SET.lock();
+            let handle = self.handle;
+            let mut socket = sockets.get_mut::<udp::Socket>(handle);
+            let flags = OpenFlags::from_bits(flags).unwrap();
+            // let meta = UdpMetadata {
+            //     endpoint: *remote_endpoint,
+            //     meta: PacketMeta::default(),
+            // };
+            trace!(
+                "[UdpSocket::write] {:?} -> {:?}  and self.remote_endpoint:{:?}",
+                socket.endpoint(),
+                remote_endpoint,
+                self.remote_endpoint
+            );
+            // todo:maybe要完善查看bind的端口是否为0，Tanix
+            if socket.can_send() {
+                info!("[UdpSocket::write] UdpSocket::write: can send");
+                trace!("[UdpSocket::write] UdpSocket::write: can send");
+                match socket.send_slice(buf, *remote_endpoint) {
+                    Ok(()) => {
+                        info!("[UdpSocket::write] UdpSocket::write: send slice");
+                        trace!("[UdpSocket::write] UdpSocket::write: send slice");
+                        // debug!("udp write: send ok");
+                        // drop(socket);
+                        // self.remote_endpoint = Some(KernelEndpoint::Ip(Some(*remote_endpoint)));
+                        drop(sockets);
+                        // yield_now().await;
+                        NET_INTERFACE.poll();
+                        info!(
+                            "[UdpSocket::write] UdpSocket::write: send slice ok,size:{}",
+                            buf.len()
+                        );
+                        trace!(
+                            "[UdpSocket::write] UdpSocket::write: send slice ok,size:{}",
+                            buf.len()
+                        );
+                        return Ok(buf.len() as isize);
+                    }
+                    Err(_) => {
+                        info!("[UdpSocket::write] UdpSocket::write: send error");
+                        trace!("[UdpSocket::write] UdpSocket::write: send error");
+                        // debug!("udp write: send err");
+                        return Err(Errno::ENOBUFS);
+                    }
+                }
+            } else {
+                if flags.contains(OpenFlags::O_NONBLOCK) {
+                    info!("[UdpSendFuture::poll] already set nonblock");
+                    trace!("[UdpSendFuture::poll] already set nonblock");
+                    return Err(Errno::EAGAIN);
+                }
+                info!("[UdpSocket::write] UdpSocket::write: cant send");
+                trace!("[UdpSocket::write] UdpSocket::write: cant send");
+                // debug!("udp write: can not send");
+                return Err(Errno::ENOBUFS);
+            };
+        })
+    }
+
+    fn pollin(&mut self, waker: Option<core::task::Waker>) -> GeneralRes<bool> {
+        // todo:一定要实现，io相关，ioqueue
+        info!("[Udp::pollin] handle:{}", self.handle);
+        trace!("[Udp::pollin] handle:{}", self.handle);
+        NET_INTERFACE.poll();
+        let mut sockets = SOCKET_SET.lock();
+        let handle = self.handle;
+        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        info!("[Udp::pollin] {} enter", handle);
+        if socket.can_recv() {
+            log::info!("[Udp::pollin] {} recv buf have item", handle);
+            trace!("[Udp::pollin] {} recv buf have item", handle);
+            return Ok(true);
+        } else {
+            info!("[Udp::pollin] {} cant recv", handle);
+            if let Some(waker) = waker {
+                socket.register_recv_waker(&waker);
+            }
+            return Ok(false);
+        }
+    }
+
+    fn pollout(&mut self, waker: Option<core::task::Waker>) -> GeneralRes<bool> {
+        // todo:一定要实现，io相关，ioqueue
+        info!("[Udp::pollout] handle:{}", self.handle);
+        trace!("[Udp::pollout] handle:{}", self.handle);
+        NET_INTERFACE.poll();
+        let mut sockets = SOCKET_SET.lock();
+        let handle = self.handle;
+        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        info!("[Udp::pollin] {} enter", handle);
+
+        if socket.can_send() {
+            log::info!("[Udp::pollout] {} tx buf have slots", handle);
+            trace!("[Udp::pollout] {} tx buf have slots", handle);
+            return Ok(true);
+        } else {
+            info!("Udp::pollout {} cant send", handle);
+            if let Some(waker) = waker {
+                socket.register_send_waker(&waker);
+            }
+            return Ok(false);
+        }
+    }
+}
+
+impl UdpSocket {
+    /// 元数据的缓冲区的大小
+    pub const DEFAULT_METADATA_BUF_SIZE: usize = 1024;
+    /// 默认的接收缓冲区的大小 receive
+    pub const DEFAULT_RX_BUF_SIZE: usize = 512 * 1024;
+    /// 默认的发送缓冲区的大小 transmiss
+    pub const DEFAULT_TX_BUF_SIZE: usize = 512 * 1024;
+
+    /// @brief 创建一个udp的socket
+    ///
+    /// @param options socket的选项
+    ///
+    /// @return 返回创建的udp的socket
+    pub fn new(options: SocketOptions) -> Self {
+        let rx_buffer = udp::PacketBuffer::new(
+            vec![udp::PacketMetadata::EMPTY; Self::DEFAULT_METADATA_BUF_SIZE],
+            // vec![PacketMetadata::EMPTY, PacketMetadata::EMPTY],
+            vec![0; Self::DEFAULT_RX_BUF_SIZE],
+        );
+        let tx_buffer = udp::PacketBuffer::new(
+            vec![udp::PacketMetadata::EMPTY; Self::DEFAULT_METADATA_BUF_SIZE],
+            // vec![PacketMetadata::EMPTY, PacketMetadata::EMPTY], /*
+            // vec![udp::PacketMetadata::EMPTY; Self::DEFAULT_METADATA_BUF_SIZE], */
+            vec![0; Self::DEFAULT_TX_BUF_SIZE],
+        );
+        let socket = udp::Socket::new(rx_buffer, tx_buffer);
+
+        // 把socket添加到socket集合中，并得到socket的句柄
+        let handle = SOCKET_SET.lock().add(socket);
+
+        let metadata = SocketMetadata::new(
+            SocketType::Udp,
+            Self::DEFAULT_RX_BUF_SIZE,
+            Self::DEFAULT_TX_BUF_SIZE,
+            Self::DEFAULT_METADATA_BUF_SIZE,
+            options,
+        );
+        info!("[Udp::new] handle:{:?}", handle);
+        trace!("[Udp::new] handle:{:?}", handle);
+        NET_INTERFACE.poll();
+        return Self {
+            handle,
+            remote_endpoint: None,
+            metadata,
+        };
+    }
+
+    // /// @brief 转化为dyn File
+    // pub fn as_trait_file(self: Arc<Self>) -> Arc<dyn File> {
+    //     self
+    // }
+}
+
+impl Drop for UdpSocket {
+    fn drop(&mut self) {
+        info!(
+            "[UdpSocket::drop] drop socket : {} , self.remote_endpoint:{:?}",
+            self.handle, self.remote_endpoint
+        );
+        trace!(
+            "[UdpSocket::drop] drop socket : {} , self.remote_endpoint:{:?}",
+            self.handle,
+            self.remote_endpoint
+        );
+        let mut sockets = SOCKET_SET.lock();
+        let handle = self.handle;
+        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        if socket.is_open() {
+            socket.close();
+        }
+        // drop(socket);
+        sockets.remove(handle);
+        drop(sockets);
+        NET_INTERFACE.poll();
+    }
+}
 
 // impl File for UdpSocket {
-//     fn read<'a>(&'a self, buf: &'a mut [u8], flags: OpenFlags) -> crate::utils::error::AsyscallRet {
-//         // stack_trace!();
-//         log::info!("[Ucp::read] {} enter", self.socket_handler);
-//         Box::pin(async move {
-//             match Select2Futures::new(
-//                 UdpRecvFuture::new(self, buf, flags),
-//                 current_task().wait_for_events(Event::THREAD_EXIT | Event::PROCESS_EXIT),
-//             )
-//             .await
-//             {
-//                 SelectOutput::Output1(ret) => match ret {
-//                     Ok(len) => {
-//                         if len > MAX_BUFFER_SIZE / 2 {
-//                             // need to be slow
-//                             ksleep(Duration::from_millis(2)).await;
-//                         } else {
-//                             #[cfg(not(feature = "multi_hart"))]
-//                             thread::yield_now().await;
-//                         }
-//                         ret
-//                     }
-//                     Err(_) => ret,
-//                 },
-//                 SelectOutput::Output2(intr) => {
-//                     log::info!("[TcpSocket::read] interrupt by event {:?}", intr);
-//                     Err(SyscallErr::EINTR)
-//                 }
-//             }
-//         })
+//     fn file_meta(&self) ->
+// core::result::Result<alloc::sync::Arc<vfs::file::FileMeta>, Errno> {
+//         todo!()
 //     }
 
-//     fn write<'a>(&'a self, buf: &'a [u8], flags: OpenFlags) -> crate::utils::error::AsyscallRet {
-//         // stack_trace!();
-//         log::info!("[Udp::write] {} enter", self.socket_handler);
-//         Box::pin(async move {
-//             match Select2Futures::new(
-//                 UdpSendFuture::new(self, buf, flags),
-//                 current_task().wait_for_events(Event::THREAD_EXIT | Event::PROCESS_EXIT),
-//             )
-//             .await
-//             {
-//                 SelectOutput::Output1(ret) => match ret {
-//                     Ok(len) => {
-//                         if len > MAX_BUFFER_SIZE / 2 {
-//                             // need to be slow
-//                             ksleep(Duration::from_millis(2)).await;
-//                         } else {
-//                             #[cfg(not(feature = "multi_hart"))]
-//                             thread::yield_now().await;
-//                         }
-//                         ret
-//                     }
-//                     Err(_) => ret,
-//                 },
-//                 SelectOutput::Output2(intr) => {
-//                     log::info!("[TcpSocket::write] interrupt by event {:?}", intr);
-//                     Err(SyscallErr::EINTR)
-//                 }
-//             }
-//         })
-//     }
-
-//     fn metadata(&self) -> &crate::fs::FileMeta {
-//         // stack_trace!();
-//         &self.file_meta
-//     }
-
-//     fn pollin(&self, waker: Option<core::task::Waker>) -> crate::utils::error::GeneralRet<bool> {
-//         // stack_trace!();
-//         debug!("[Udp::pollin] {} enter", self.socket_handler);
-//         NET_INTERFACE.poll();
-//         NET_INTERFACE.udp_socket(self.socket_handler, |socket| {
-//             if socket.can_recv() {
-//                 log::info!("[Udp::pollin] {} recv buf have item", self.socket_handler);
-//                 Ok(true)
-//             } else {
-//                 if let Some(waker) = waker {
-//                     socket.register_recv_waker(&waker);
-//                 }
-//                 Ok(false)
-//             }
-//         })
-//     }
-
-//     fn pollout(&self, waker: Option<core::task::Waker>) -> crate::utils::error::GeneralRet<bool> {
-//         // stack_trace!();
-//         debug!("[Udp::pollout] {} enter", self.socket_handler);
-//         NET_INTERFACE.poll();
-//         NET_INTERFACE.udp_socket(self.socket_handler, |socket| {
-//             if socket.can_send() {
-//                 log::info!("[Udp::pollout] {} tx buf have slots", self.socket_handler);
-//                 Ok(true)
-//             } else {
-//                 if let Some(waker) = waker {
-//                     socket.register_send_waker(&waker);
-//                 }
-//                 Ok(false)
-//             }
-//         })
-//     }
-// }
-
-// struct UdpRecvFuture<'a> {
-//     socket: &'a UdpSocket,
-//     buf: ManagedSlice<'a, u8>,
-//     flags: OpenFlags,
-// }
-
-// impl<'a> UdpRecvFuture<'a> {
-//     fn new<S>(socket: &'a UdpSocket, buf: S, flags: OpenFlags) -> Self
-//     where
-//         S: Into<ManagedSlice<'a, u8>>,
-//     {
-//         Self {
-//             socket,
-//             buf: buf.into(),
-//             flags,
-//         }
-//     }
-// }
-
-// impl<'a> Future for UdpRecvFuture<'a> {
-//     type Output = SyscallRet;
-//     fn poll(
-//         self: core::pin::Pin<&mut Self>,
-//         cx: &mut core::task::Context<'_>,
-//     ) -> core::task::Poll<Self::Output> {
-//         // stack_trace!();
-//         let _sum_guard = SumGuard::new();
-//         NET_INTERFACE.poll();
-//         let ret = NET_INTERFACE.udp_socket(self.socket.socket_handler, |socket| {
-//             if !socket.can_recv() {
-//                 log::info!("[UdpRecvFuture::poll] cannot recv yet");
-//                 if self.flags.contains(OpenFlags::NONBLOCK) {
-//                     log::info!("[UdpRecvFuture::poll] already set nonblock");
-//                     return Poll::Ready(Err(SyscallErr::EAGAIN));
-//                 }
-//                 socket.register_recv_waker(cx.waker());
-//                 return Poll::Pending;
-//             }
-//             log::info!("[UdpRecvFuture::poll] start to recv...");
-//             let this = self.get_mut();
-//             Poll::Ready({
-//                 let (ret, meta) = socket
-//                     .recv_slice(&mut this.buf)
-//                     .ok()
-//                     .ok_or(SyscallErr::ENOTCONN)?;
-//                 let remote = Some(meta.endpoint);
-//                 info!(
-//                     "[UdpRecvFuture::poll] {:?} <- {:?}",
-//                     socket.endpoint(),
-//                     remote
-//                 );
-//                 this.socket.inner.lock().remote_endpoint = remote;
-//                 log::debug!("[UdpRecvFuture::poll] recv {} bytes", ret);
-//                 Ok(ret)
-//             })
-//         });
-//         NET_INTERFACE.poll();
-//         ret
-//     }
-// }
-
-// #[allow(unused)]
-// struct UdpSendFuture<'a> {
-//     socket: &'a UdpSocket,
-//     buf: &'a [u8],
-//     flags: OpenFlags,
-// }
-
-// impl<'a> UdpSendFuture<'a> {
-//     fn new(socket: &'a UdpSocket, buf: &'a [u8], flags: OpenFlags) -> Self {
-//         Self { socket, buf, flags }
-//     }
-// }
-
-// impl<'a> Future for UdpSendFuture<'a> {
-//     type Output = SyscallRet;
-//     fn poll(
-//         self: core::pin::Pin<&mut Self>,
-//         cx: &mut core::task::Context<'_>,
-//     ) -> core::task::Poll<Self::Output> {
-//         // stack_trace!();
-//         let _sum_guard = SumGuard::new();
-//         NET_INTERFACE.poll();
-//         let ret = NET_INTERFACE.udp_socket(self.socket.socket_handler, |socket| {
-//             if !socket.can_send() {
-//                 log::info!("[UdpSendFuture::poll] cannot send yet");
-//                 if self.flags.contains(OpenFlags::NONBLOCK) {
-//                     log::info!("[UdpSendFuture::poll] already set nonblock");
-//                     return Poll::Ready(Err(SyscallErr::EAGAIN));
-//                 }
-//                 socket.register_send_waker(cx.waker());
-//                 return Poll::Pending;
-//             }
-//             log::info!("[UdpSendFuture::poll] start to send...");
-//             let remote = self.socket.inner.lock().remote_endpoint;
-//             let this = self.get_mut();
-//             let meta = UdpMetadata {
-//                 endpoint: remote.unwrap(),
-//                 meta: PacketMeta::default(),
-//             };
-//             let len = this.buf.len();
-//             info!(
-//                 "[UdpSendFuture::poll] {:?} -> {:?}",
-//                 socket.endpoint(),
-//                 remote
-//             );
-//             // TODO: update err code
-//             let ret = socket.send_slice(&this.buf, meta);
-//             Poll::Ready(if let Some(err) = ret.err() {
-//                 if err == SendError::Unaddressable {
-//                     Err(SyscallErr::ENOTCONN)
-//                 } else {
-//                     Err(SyscallErr::ENOBUFS)
-//                 }
-//             } else {
-//                 log::debug!("[UdpSendFuture::poll] send {} bytes", len);
-//                 Ok(len)
-//             })
-//         });
-//         NET_INTERFACE.poll();
-//         ret
+//     fn name(&self) -> alloc::string::String {
+//         todo!()
 //     }
 // }

@@ -387,52 +387,6 @@ impl Ext4File {
         Ok(EOK as usize)
     }
 
-    // pub fn lwext4_dir_entries(&self) -> Result<(Vec<Vec<u8>>, Vec<InodeTypes>),
-    // i32> {     if self.this_type != InodeTypes::EXT4_DE_DIR {
-    //         return Err(-1);
-    //     }
-
-    //     let c_path = self.file_path.clone();
-    //     let c_path = c_path.into_raw();
-    //     let mut d: ext4_dir = unsafe { core::mem::zeroed() };
-
-    //     let mut name: Vec<Vec<u8>> = Vec::new();
-    //     let mut inode_type: Vec<InodeTypes> = Vec::new();
-
-    //     // info!("ls {}", str::from_utf8(path).unwrap());
-    //     unsafe {
-    //         ext4_dir_open(&mut d, c_path);
-    //         drop(CString::from_raw(c_path));
-
-    //         let mut de = ext4_dir_entry_next(&mut d);
-    //         while !de.is_null() {
-    //             let dentry = &(*de);
-    //             let len = dentry.name_length as usize;
-
-    //             let mut sss: [u8; 255] = [0; 255];
-    //             sss[..len].copy_from_slice(&dentry.name[..len]);
-    //             sss[len] = 0;
-
-    //             debug!(
-    //                 "  {} {}",
-    //                 dentry.inode_type,
-    //                 core::str::from_utf8(&sss).unwrap()
-    //             );
-    //             /*   let mut dname: Vec<u8> =
-    //                 Vec::from_raw_parts(&mut dentry.name as *mut u8, len, len +
-    // 1);             dname.push(0);
-    //             */
-    //             name.push(sss[..(len + 1)].to_vec());
-    //             inode_type.push((dentry.inode_type as usize).into());
-
-    //             de = ext4_dir_entry_next(&mut d);
-    //         }
-    //         ext4_dir_close(&mut d);
-    //     }
-
-    //     Ok((name, inode_type))
-    // }
-
     // fix self
     pub fn lwext4_dir_entries(
         &self,

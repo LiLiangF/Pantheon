@@ -2,7 +2,9 @@ pub mod fs;
 // pub mod futex;
 pub mod dev;
 pub mod futex;
+pub mod io;
 pub mod mm;
+pub mod net;
 pub mod others;
 pub mod process;
 pub mod signal;
@@ -11,12 +13,13 @@ pub mod system;
 pub use dev::*;
 pub use fs::*;
 pub use futex::*;
+pub use io::*;
 pub use mm::*;
+pub use net::*;
 pub use others::*;
 pub use process::*;
 pub use signal::*;
 pub use system::*;
-
 extern crate ktime;
 
 #[macro_export]

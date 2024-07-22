@@ -5,7 +5,10 @@ use alloc::{
     sync::Arc,
     vec::Vec,
 };
-use core::{borrow::Borrow, time::Duration};
+use core::{
+    borrow::{Borrow, BorrowMut},
+    time::Duration,
+};
 
 use bitflags::bitflags;
 use config::{CLOCK_FREQ, NSEC_PER_SEC};
@@ -20,10 +23,11 @@ use nix::{
     SchedParam, SigCode, SigInfo, SigMask, Signal, TimeSpec, RLIMIT_NOFILE, RUSAGE_SELF,
     SCHED_OTHER,
 };
+use rand_core::block;
 use sbi_rt::NoReason;
 use task::ops::yield_now;
 use utils::{
-    async_utils::suspend_now,
+    async_utils::{block_on, suspend_now},
     errno::{Errno, Result},
 };
 
@@ -42,6 +46,14 @@ use crate::{
 
 // #define SYS_clone 220
 pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
+    trace!(
+        "[sys_do_fork] flags:{:x} stack:{:?} ptid {:?} tls {:?} ctid {:?}",
+        flags,
+        stack,
+        ptid,
+        tls,
+        ctid
+    );
     // let sig = flags & 0xff;
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
     let current_task = take_current_task();
@@ -49,10 +61,13 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
         "[sys_do_fork] flags:{:?} stack:{:x} ptid {:x} tls {:x} ctid {:x}",
         flags, stack, ptid, tls, ctid
     );
-    let new_task = if flags.contains(CloneFlags::THREAD) {
-        current_task.thread_fork(flags)
-    } else {
-        current_task.process_fork(flags)
+    // let new_task = if flags.contains(CloneFlags::THREAD) {
+    //     current_task.thread_fork(flags)
+    // } else {
+    //     current_task.process_fork(flags)}
+    let new_task = match flags.contains(CloneFlags::THREAD) {
+        true => current_task.thread_fork(flags),
+        false => current_task.process_fork(flags),
     };
     let trap_cx = new_task.trap_context_mut();
     let new_taskid = new_task.get_taskid();
@@ -208,14 +223,14 @@ pub async fn sys_wait4(pid: isize, exit_status_addr: usize, options: i32) -> Res
         if exit_status_addr != 0 {
             task.check_lazy(exit_status_addr.into());
             info!(
-                "[sys_waitpid]: write pid to exit_status_ptr {:#x} before",
+                "[sys_wait4]: write pid to exit_status_ptr {:#x} before",
                 exit_status_addr
             );
             let exit_status_ptr = exit_status_addr as *mut i32;
             unsafe {
                 exit_status_ptr.write_volatile((res_task.exitcode() & 0xff) << 8);
                 info!(
-                    "[sys_waitpid]: write pid to exit_code_ptr after, exit code {:#x}",
+                    "[sys_wait4]: write pid to exit_code_ptr after, exit code {:#x}",
                     (*exit_status_ptr & 0xff00) >> 8
                 );
             };
@@ -455,9 +470,10 @@ pub fn sys_gettid() -> Result {
 
 // 94
 pub fn sys_exit_group(exit_code: i32) -> Result {
+    terminate_all_tasks();
     let task = take_current_task();
     trace!("[sys_exit_group] taskid : {}", task.get_taskid());
-    terminate_all_tasks();
+    // terminate_all_tasks();
     task.set_exitcode((exit_code & 0xFF) << 8);
     Ok(0)
 }
@@ -648,32 +664,33 @@ pub fn sys_clock_getres(clockid: usize, res: *mut TimeSpec) -> Result {
     Ok(0)
 }
 
-// socketpair 199
-pub fn sys_socketpair(domain: isize, _type: isize, _protocol: isize, sv: usize) -> Result {
-    let task = take_current_task();
-    let len = 2 * core::mem::size_of::<u32>();
-    let user_sv: &mut [i32] = unsafe { core::slice::from_raw_parts_mut(sv as *mut i32, len) };
+// // socketpair 199
+// pub fn sys_socketpair(domain: isize, _type: isize, _protocol: isize, sv:
+// usize) -> Result {     let task = take_current_task();
+//     let len = 2 * core::mem::size_of::<u32>();
+//     let user_sv: &mut [i32] = unsafe { core::slice::from_raw_parts_mut(sv as
+// *mut i32, len) };
 
-    let (sv0, sv1) = make_pipe();
+//     let (sv0, sv1) = make_pipe();
 
-    let mut fd_table = task.fd_table.lock();
-    let fd_limit = fd_table.rlimit.rlim_cur;
-    let fd0 = fd_table.alloc_fd()? as usize;
-    if fd0 >= fd_limit {
-        return_errno!(Errno::EMFILE);
-    }
-    fd_table.table[fd0] = Some(sv0);
+//     let mut fd_table = task.fd_table.lock();
+//     let fd_limit = fd_table.rlimit.rlim_cur;
+//     let fd0 = fd_table.alloc_fd()? as usize;
+//     if fd0 >= fd_limit {
+//         return_errno!(Errno::EMFILE);
+//     }
+//     fd_table.table[fd0] = Some(sv0);
 
-    let fd1 = fd_table.alloc_fd()? as usize;
-    if fd1 >= fd_limit {
-        return_errno!(Errno::EMFILE);
-    }
-    fd_table.table[fd1] = Some(sv1);
+//     let fd1 = fd_table.alloc_fd()? as usize;
+//     if fd1 >= fd_limit {
+//         return_errno!(Errno::EMFILE);
+//     }
+//     fd_table.table[fd1] = Some(sv1);
 
-    user_sv[0] = fd0 as i32;
-    user_sv[1] = fd1 as i32;
-    Ok(0)
-}
+//     user_sv[0] = fd0 as i32;
+//     user_sv[1] = fd1 as i32;
+//     Ok(0)
+// }
 
 // tkill 130
 pub fn sys_tkill(tid: usize, signal: i32) -> Result {
@@ -730,4 +747,19 @@ pub fn sys_getrusage(who: isize, usage: *mut u8) -> Result {
         get_time_duration(),
     );
     Ok(0)
+}
+
+// 157
+pub fn sys_setsid() -> Result {
+    // creates a new session if the calling process is not a process group leader.
+    // its session ID is made the same as its process ID (if it is a leader)
+    let proc = take_current_task();
+    let pid = proc.get_taskid();
+    let pgid = proc.get_pgid();
+    if pid != pgid {
+        debug!("[sys_setsid] current process is a child");
+        PROCESS_GROUP_MANAGER.set_pgid_by_pid(pid, pid, pgid);
+        proc.set_pgid(pid);
+    }
+    Ok(pid as isize)
 }

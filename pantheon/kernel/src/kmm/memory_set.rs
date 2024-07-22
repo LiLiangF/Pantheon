@@ -820,6 +820,8 @@ impl MemorySet {
 
     pub fn attach_shm(&mut self, key: usize, start_va: VirtAddr) {
         let (start_pa, size) = shm_get_address_and_size(key);
+        // println!("attach_shm start_pa {:#x}", start_pa.0);
+        // println!("attach_shm start_va {:#x}", start_va.0);
         let flags = PTEFlags::V | PTEFlags::U | PTEFlags::W | PTEFlags::R;
         let mut offset = 0;
 

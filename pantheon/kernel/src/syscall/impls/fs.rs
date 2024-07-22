@@ -15,8 +15,9 @@ use ktime::{
 };
 use log::{debug, info, trace, warn};
 use nix::{
-    CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlFlags, InodeTime, Iovec, Kstat,
-    OpenFlags, SeekFlags, SigMask, SigSet, Statfs, SyslogAction, TimeSpec, UTIME_NOW, UTIME_OMIT,
+    CreateMode, Dirent, FaccessatFlags, FaccessatMode, FcntlArgFlags, FcntlFlags, InodeTime, Iovec,
+    Kstat, OpenFlags, SeekFlags, SigMask, SigSet, Statfs, SyslogAction, TimeSpec, UTIME_NOW,
+    UTIME_OMIT,
 };
 use spin::barrier::BarrierWaitResult;
 use task::ops::yield_now;
@@ -24,7 +25,11 @@ use utils::{
     errno::{Errno, Result},
     user_buffer::UserBuffer,
 };
-use vfs::{file::SeekFrom, inode::FileType, File};
+use vfs::{
+    file::SeekFrom,
+    inode::{DowncastArc, FileType},
+    File,
+};
 
 use crate::{
     fs::{
@@ -32,6 +37,7 @@ use crate::{
         fdtable,
         mount::MNT_TABLE,
         pipe::make_pipe,
+        socketfile::SocketInode,
         stdio::Stdin,
     },
     io::{
@@ -44,6 +50,7 @@ use crate::{
         check_const_slice, check_mut_slice, check_write_slice, copyout, translated_bytes_buffer,
         translated_str,
     },
+    knet::port_manager::{insert_fd_by_taskid_and_port, remove_entry_by_taskid_and_fd},
     return_errno,
     syscall::user_access::{self, check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -215,7 +222,10 @@ pub fn sys_chdir(path: *const u8) -> Result {
         return_errno!(Errno::ENOENT);
     }
 }
-
+/// 53
+pub fn sys_fchmodat() -> Result {
+    Ok(0 as isize)
+}
 /// #define SYS_openat 56
 ///
 /// 功能：打开或创建一个文件；
@@ -294,6 +304,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
 
 // #define SYS_close 57
 pub fn sys_close(fd: usize) -> Result {
+    info!("[sys_close] close fd: {}", fd);
     let task = take_current_task();
     let fd_table = &mut task.fd_table.lock().table;
     if fd >= fd_table.len() {
@@ -303,7 +314,17 @@ pub fn sys_close(fd: usize) -> Result {
         return_errno!(Errno::EBADF, "try to close fd that is not exists {}", fd);
     }
     // 把 fd 对应的值取走, 变为 None
-    fd_table[fd].take();
+    let file = fd_table[fd].take().unwrap();
+    if file.name() == "SocketFile" {
+        let socketinode = file
+            .inode()
+            .unwrap()
+            .downcast_arc::<SocketInode>()
+            .expect("Not a socket inode");
+        let mut socket = socketinode.inner();
+        remove_entry_by_taskid_and_fd(socket.socket_type(), task.get_taskid(), fd);
+    }
+
     Ok(0)
 }
 
@@ -416,7 +437,7 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             return_errno!(Errno::EINVAL, "fd is not readable, fd: {}", fd);
         }
         let file: Arc<dyn File> = file.clone();
-        // println!("file_name {}", file.name());
+        info!("file_name {}", file.name());
         drop(fd_table);
         let token = current_user_token();
         // 对 /dev/zero 的处理，暂时先加在这里
@@ -438,19 +459,25 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
                 string_data += s.as_str();
             }
             let data = string_data.as_bytes();
-            _ = file.write(data.len(), data).await;
+            // if file.write(data.len(), data).await == SOCKET_FILE_ERRROR {
+            //     return Err(Errno::EINVAL);
+            // }
+            trace!("[sys_read] 11111 ");
             file.lseek(SeekFrom::SeekSet(old_offset as i64));
         }
-        let file_size = file.file_size();
-        if file_size == 0 {
-            warn!("[WARNING] sys_read: file_size is zero!");
-        }
+        // let file_size = file.file_size();
+        // if file_size == 0 {
+        //     warn!("[WARNING] sys_read: file_size is zero!");
+        // }
+        // trace!("[sys_read] 11111 ");
         check_mut_slice(buf as *mut u8, len);
         // let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
         // let buffer: &mut [u8] = buf_writer.buffer(0)?;
-        let readsize = file.read(buf.len(), buf).await as isize;
-        trace!("[sys_read]: return readsize: {}", readsize);
+        let readsize = file.read(buf.len(), buf).await?;
+        // println!("buf {:?}", buf);
+        // trace!("[sys_read] 11111 ");
+        info!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {
         return_errno!(Errno::EBADF, "fd is not exist, fd: {}", fd);
@@ -468,6 +495,7 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     let task = take_current_task();
     let fd_table = &task.fd_table.lock().table;
     let file = fd_table[fd].as_ref().unwrap().clone();
+    // trace!("[sys_write] 11111 ");
     // 文件不可写
     if !file.writable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
@@ -475,12 +503,13 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
         return_errno!(Errno::EINVAL);
     }
+    // trace!("[sys_write] 11111 ");
     // let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
     // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
-
-    let bbuf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
-    check_write_slice(buf as *const u8, len);
-    let len = file.write(bbuf.len(), bbuf).await;
+    check_const_slice(buf as *const u8, len);
+    let buf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
+    let len = file.write(buf.len(), buf).await?;
+    // trace!("[sys_write] 11111 ");
     Ok(len as isize)
 }
 
@@ -524,7 +553,7 @@ pub async fn sys_writev(fd: usize, iovp: usize, iovcnt: usize) -> Result {
             // }
             check_const_slice(iov_base as *const u8, iov_len);
             let buf = unsafe { core::slice::from_raw_parts(iov_base as *const u8, iov_len) };
-            total_write_len += file.write(buf.len(), buf).await;
+            total_write_len += file.write(buf.len(), buf).await?;
 
             // addr += iovec_size;
         }
@@ -668,83 +697,130 @@ pub fn sys_fstat(fd: isize, buf: *mut u8) -> Result {
 }
 
 // fcmtl 25
-pub fn sys_fcntl(fd: i32, cmd: usize, arg: Option<usize>) -> Result {
+pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
     let task = take_current_task();
     let cmd = FcntlFlags::from_bits(cmd).unwrap();
-    let mut fd_table = task.fd_table.lock();
+    trace!("[sys_fcntl] fd: {}, cmd: {:?}, arg: {:?}", fd, cmd, arg);
+    let mut fd_table = &mut task.fd_table.lock();
     match cmd {
+        // F_SETFL：设置文件状态标志。它首先从参数arg中获取标志，然后设置文件描述符的标志。
         FcntlFlags::F_SETFL => {
-            if let Some(file) = &fd_table.table[fd as usize] {
-                file.set_flags(OpenFlags::from_bits(arg.unwrap() as u32).unwrap())?;
+            trace!("[sys_fcntl] F_SETFL");
+            if let Some(file) = fd_table.get(fd as usize) {
+                file.set_flags(OpenFlags::from_bits(arg as u32).ok_or(Errno::EINVAL)?)?;
             } else {
                 return_errno!(Errno::EBADF, "fd {} is found", fd);
             }
+            return Ok(0);
         }
         // Currently, only one such flag is defined: FD_CLOEXEC (value: 1)
         // todo  Ok(file.available() as isize);
-        FcntlFlags::F_GETFD => {
+        // F_GETFD和F_GETFL：获取文件描述符的标志。它首先从文件描述符表中获取文件描述符的信息，
+        // 然后返回文件描述符的标志。
+        FcntlFlags::F_GETFD | FcntlFlags::F_GETFL => {
+            trace!("[sys_fcntl] F_GETFD or F_GETFL");
             // Return (as the function result) the file descriptor flags; arg is ignored.
-            if let Some(file) = &fd_table.table[fd as usize] {
-                return Ok(true as isize);
-            } else {
-                return_errno!(Errno::EBADF, "fd {} is found", fd);
-            }
-        }
-        FcntlFlags::F_SETFD => {
-            // Set the file descriptor flags to the value specified by arg.
-            if let Some(file) = &fd_table.table[fd as usize] {
-                if arg.unwrap() != 0 {
-                    file.set_cloexec();
-                }
-            } else {
-                return_errno!(Errno::EBADF, "fd {} is found", fd);
-            }
-        }
-        FcntlFlags::F_GETFL => {
-            // Return (as the function result) the file access mode and the file status
-            // flags; arg is ignored. todo
-            return Ok(04000);
-        }
-        FcntlFlags::F_DUPFD_CLOEXEC => {
-            // let inner = task.lock();
-            let start_num = arg.unwrap();
-            let mut new_fd = 0;
-            _ = new_fd;
-            let mut tmp_fd = Vec::new();
-            // let fd_limit = task.fd_table.lock().rlimit.rlim_cur;
-            loop {
-                new_fd = fd_table.alloc_fd().unwrap() as usize;
-                fd_table.table[new_fd] = Some(Arc::new(Stdin));
-                if new_fd >= start_num {
-                    break;
+            if let Some(file) = fd_table.get(fd as usize) {
+                let flags = file.flags();
+                if flags.contains(OpenFlags::O_CLOEXEC) && cmd == FcntlFlags::F_GETFD {
+                    return Ok(FcntlArgFlags::bits(&FcntlArgFlags::FD_CLOEXEC) as isize);
                 } else {
-                    tmp_fd.push(new_fd);
+                    return Ok(OpenFlags::bits(&flags) as isize);
                 }
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
             }
-            for i in tmp_fd {
-                fd_table.table[i].take();
+        }
+        // F_SETFD：设置文件描述符的标志。它首先从参数arg中获取标志，然后设置文件描述符的标志。
+        FcntlFlags::F_SETFD => {
+            trace!("[sys_fcntl] F_SETFD");
+            // Set the file descriptor flags to the value specified by arg.
+            if let Some(file) = fd_table.get(fd as usize) {
+                let new_flags = FcntlArgFlags::from_bits(arg as u32).ok_or(Errno::EINVAL)?;
+                if new_flags.contains(FcntlArgFlags::FD_CLOEXEC) {
+                    let mut old_flags = file.flags();
+                    old_flags = old_flags | OpenFlags::O_CLOEXEC;
+                    // file.set_flags(old_flags | OpenFlags::O_CLOEXEC);
+                    // file.set_cloexec();
+                    info!("[sys_fcntl]: set file flags to {:?}", file.flags());
+                    trace!("[sys_fcntl]: set file flags to {:?}", file.flags());
+                }
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
             }
-            fd_table.table[new_fd] = match &fd_table.table[fd as usize] {
-                Some(fd) => Some(Arc::clone(fd)),
-                None => return_errno!(Errno::EBADF, "fd {} is not exist", fd),
-            };
-            fd_table.table[new_fd].as_ref().unwrap().set_cloexec();
-            drop(fd_table);
-            return Ok(new_fd as isize);
+            return Ok(0);
+        }
+        // F_DUPFD：复制文件描述符。它首先从文件描述符表中获取文件，然后分配一个新的文件描述符，
+        // 并将文件放入新的文件描述符中
+        FcntlFlags::F_DUPFD => {
+            trace!("[sys_fcntl] F_DUPFD");
+            if let Some(file) = fd_table.get(fd as usize) {
+                let newfd = fd_table.alloc_fd_lower_bound(arg)?;
+                fd_table.put(newfd as usize, file.clone());
+                if file.name() == "SocketFile" {
+                    let socketinode = file
+                        .inode()
+                        .unwrap()
+                        .downcast_arc::<SocketInode>()
+                        .expect("Not a socket inode");
+                    let mut socket = socketinode.inner();
+                    insert_fd_by_taskid_and_port(
+                        socket.socket_type(),
+                        task.get_taskid(),
+                        fd as usize,
+                        newfd as usize,
+                    );
+                }
+                info!("[sys_fcntl]: dup file fd from {} to {}", fd, newfd);
+                trace!("[sys_fcntl]: dup file fd from {} to {}", fd, newfd);
+                return Ok(newfd as isize);
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
+            }
+        }
+        // F_DUPFD_CLOEXEC：复制文件描述符，并设置新文件描述符的CLOEXEC标志。
+        // 这意味着当执行新的程序时，这个文件描述符将被关闭。
+        FcntlFlags::F_DUPFD_CLOEXEC => {
+            trace!("[sys_fcntl] F_DUPFD_CLOEXEC");
+            if let Some(file) = fd_table.get(fd as usize) {
+                let mut old_flags = file.flags();
+                old_flags = old_flags | OpenFlags::O_CLOEXEC;
+                drop(old_flags);
+                // println!("FcntlFlags::F_DUPFD_CLOEXEC_flags {:?}", file.flags());
+                // file.set_flags(old_flags | OpenFlags::O_CLOEXEC);
+                let newfd = fd_table.alloc_fd_lower_bound(arg)?;
+                fd_table.put(newfd as usize, file.clone());
+                if file.name() == "SocketFile" {
+                    let socketinode = file
+                        .inode()
+                        .unwrap()
+                        .downcast_arc::<SocketInode>()
+                        .expect("Not a socket inode");
+                    let mut socket = socketinode.inner();
+                    insert_fd_by_taskid_and_port(
+                        socket.socket_type(),
+                        task.get_taskid(),
+                        fd as usize,
+                        newfd as usize,
+                    );
+                }
+                info!(
+                    "[sys_fcntl]: dup file fd from {} to {}, and add CLOEXEC",
+                    fd, newfd
+                );
+                trace!(
+                    "[sys_fcntl]: dup file fd from {} to {}, and add CLOEXEC",
+                    fd,
+                    newfd
+                );
+                return Ok(newfd as isize);
+            } else {
+                return_errno!(Errno::EBADF, "fd {} is found", fd);
+            }
         }
         _ => return_errno!(Errno::EINVAL, "cmd {:?} is not supported", cmd),
     }
-    Ok(0)
-}
-
-// ppoll 73
-pub fn sys_ppoll(
-    fds: usize,
-    nfds: usize,
-    tmo_p: *const TimeSpec,
-    sigmask: *const SigMask,
-) -> Result {
-    Ok(1)
+    // Ok(0)
 }
 
 // newfstatat 79
@@ -811,13 +887,13 @@ pub async fn sys_sendfile(out_fd: i32, in_fd: i32, offset: usize, count: usize) 
         unimplemented!();
     } else {
         loop {
-            let len = in_file.read(data_buffer.len(), &mut data_buffer).await;
+            let len = in_file.read(data_buffer.len(), &mut data_buffer).await?;
             if len == 0 {
                 break;
             } else {
                 out_file
                     .write(len as usize, &data_buffer[0..len as usize])
-                    .await;
+                    .await?;
                 total_write_size += len as usize;
             }
         }
@@ -947,6 +1023,7 @@ pub async fn sys_readv(fd: usize, iovp: usize, iovcnt: usize) -> Result {
                 file.name()
             );
         }
+        // trace!("[sys_readv] file_name:{}", file.name());
         let file = file.clone();
         drop(fd_table);
 
@@ -955,9 +1032,14 @@ pub async fn sys_readv(fd: usize, iovp: usize, iovcnt: usize) -> Result {
         for i in 0..iovcnt {
             let addr = iovp.add(iovsize * i);
             let iov = unsafe { &*(addr as *const Iovec) };
+            if iov.iov_len <= 0 {
+                continue;
+            }
+            check_mut_slice(iov.iov_base as *mut u8, iov.iov_len);
             let mut user_writer = UserBufferWriter::new(iov.iov_base as *mut u8, iov.iov_len)?;
             let user_buf: &mut [u8] = user_writer.buffer(0)?;
-            total_read_len += file.read(user_buf.len(), user_buf).await;
+            // check_mut_slice(user_buf.as_mut_ptr(), user_buf.len());
+            total_read_len += file.read(user_buf.len(), user_buf).await?;
         }
         Ok(total_read_len)
     } else {
@@ -1101,14 +1183,14 @@ pub async fn sys_copy_file_range(
     // let file_in_offset = file_in.offset();
     let read_len = if off_in as usize == 0 {
         // let len = len.min(file_in_size.saturating_sub(file_in_offset));
-        file_in.read(buf.len(), &mut buf).await as usize
+        file_in.read(buf.len(), &mut buf).await? as usize
     } else {
         let off_in_val = unsafe { *(off_in as *const usize) };
         if off_in_val >= file_in_size {
             return Ok(0);
         }
         _ = file_in.lseek(SeekFrom::SeekSet(off_in_val as i64))?;
-        let read_size = file_in.read(buf.len(), &mut buf).await as usize;
+        let read_size = file_in.read(buf.len(), &mut buf).await? as usize;
         _ = file_in.lseek(SeekFrom::SeekSet(old_off_in as i64))?;
         unsafe { *(off_in as *mut usize) = off_in_val + read_size }
         read_size
@@ -1120,12 +1202,12 @@ pub async fn sys_copy_file_range(
         buf.as_slice()[0..read_len].as_ref()
     };
     let write_len = if off_out as usize == 0 {
-        file_out.write(wbuf.len(), wbuf).await as usize
+        file_out.write(wbuf.len(), wbuf).await? as usize
     } else {
         let off_out_val = unsafe { *(off_out as *const usize) };
-        _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64));
-        let write_size = file_out.write(wbuf.len(), wbuf).await;
-        _ = file_out.lseek(SeekFrom::SeekSet(old_off_out as i64));
+        _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64))?;
+        let write_size = file_out.write(wbuf.len(), wbuf).await?;
+        _ = file_out.lseek(SeekFrom::SeekSet(old_off_out as i64))?;
         unsafe { *(off_out as *mut usize) = off_out_val + write_size as usize }
         write_size as usize
     };
@@ -1224,7 +1306,7 @@ pub async fn sys_pread64(fd: usize, buf: usize, len: usize, offset: usize) -> Re
         check_mut_slice(buf as *mut u8, len);
         let buf = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
         // let len = len.min(file_size - offset);
-        let readsize = file.pread(offset, buf.len(), buf).await as isize;
+        let readsize = file.pread(offset, buf.len(), buf).await?;
         Ok(readsize)
     } else {
         return_errno!(Errno::EBADF, "couldn't find fd: {}", fd);
@@ -1458,5 +1540,55 @@ pub async fn sys_pselect6(
             a
         );
         return a;
+    }
+}
+
+// pwirte64 68
+pub async fn sys_pwrite64(fd: i32, buf: usize, len: usize, offset: usize) -> Result {
+    // #[cfg(feature = "time-tracer")]
+    // time_trace!("sys_pwrite");
+    // let token = current_user_token();
+    let task = take_current_task();
+    let fd_table = task.fd_table.lock();
+    let memory_set = task.memory_set.lock();
+
+    // 文件描述符不合法
+    if fd as usize >= fd_table.table.len() {
+        return_errno!(
+            Errno::EBADF,
+            "fd: {}, fd_table.len: {}, fd is out of range",
+            fd,
+            fd_table.table.len()
+        );
+    }
+
+    // let is_va_range_valid = memory_set.check_va_range(VirtAddr::from(buf), len);
+    // if !is_va_range_valid {
+    //     return_errno!(
+    //         Errno::EFAULT,
+    //         "buf is out of accessible address space, buf: {}",
+    //         buf
+    //     );
+    // }
+
+    if let Some(file) = &fd_table.table[fd as usize] {
+        // 文件不可写
+        if !file.writable() {
+            return_errno!(
+                Errno::EINVAL,
+                "fd is not writable, fd: {}, filename: {}",
+                fd,
+                file.name()
+            );
+        }
+        let file = file.clone();
+        drop(fd_table);
+        drop(memory_set);
+        check_const_slice(buf as *const u8, len);
+        let buf = unsafe { core::slice::from_raw_parts(buf as *const u8, len) };
+        let write_size = file.pwrite(offset, buf.len(), buf).await?;
+        Ok(write_size)
+    } else {
+        return_errno!(Errno::EBADF, "could not find fd: {}", fd);
     }
 }

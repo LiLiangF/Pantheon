@@ -12,14 +12,14 @@ use alloc::{
 };
 use core::{clone, panic};
 
-use fat32::FATFile;
+use fat32::{print, println, FATFile};
 use feature_no_page_cache::*;
 use kpath::AbsolutePath;
 use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
-pub const INODE_CACHE_LIMIT: usize = 4096;
+pub const INODE_CACHE_LIMIT: usize = 20000;
 
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.
@@ -40,6 +40,9 @@ impl InodeCache {
     }
     pub fn remove(&self, path: &AbsolutePath) {
         self.0.write().remove(path);
+    }
+    pub fn size(&self) -> usize {
+        self.0.read().len()
     }
     pub fn release(&self) {
         self.0.write().clear();
@@ -110,29 +113,48 @@ impl InodeMeta {
         file_data: FileData,
     ) -> Self {
         let available = true;
-        let file_d = match file_data.clone() {
+        let mut file_dd = match file_data.clone() {
             FileData::EXT4File(file) => Some(file.clone()),
             _ => None,
-        }
-        .unwrap();
-        file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
+        };
         let parent = match parent {
             Some(parent) => Some(Arc::downgrade(&parent)),
             None => None,
         };
-        let file_size = file_d.lock().file_size();
-        file_d.lock().file_close();
-        Self {
-            name: path.name(),
-            available: Mutex::new(available),
-            path,
-            time_info: Mutex::new(InodeTime::empty()),
-            fid: ino_alloc(),
-            file_size: Mutex::new(file_size as usize),
-            file_type,
-            file_data: Mutex::new(Arc::new(file_data)),
-            parent,
-            children: BTreeMap::new(),
+        match file_dd {
+            None => {
+                return Self {
+                    name: path.name(),
+                    available: Mutex::new(available),
+                    path,
+                    time_info: Mutex::new(InodeTime::empty()),
+                    fid: ino_alloc(),
+                    file_size: Mutex::new(0 as usize),
+                    file_type,
+                    file_data: Mutex::new(Arc::new(file_data)),
+                    parent,
+                    children: BTreeMap::new(),
+                }
+            }
+            _ => {
+                let file_d = file_dd.unwrap();
+                file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
+
+                let file_size = file_d.lock().file_size();
+                file_d.lock().file_close();
+                return Self {
+                    name: path.name(),
+                    available: Mutex::new(available),
+                    path,
+                    time_info: Mutex::new(InodeTime::empty()),
+                    fid: ino_alloc(),
+                    file_size: Mutex::new(file_size as usize),
+                    file_type,
+                    file_data: Mutex::new(Arc::new(file_data)),
+                    parent,
+                    children: BTreeMap::new(),
+                };
+            }
         }
     }
 }
@@ -231,6 +253,9 @@ pub trait Inode: Any + Sync + Send {
 
     fn read_from<'a>(self: Arc<Self>, _offset: usize, buf: &'a mut [u8]) -> FileRet {
         panic!("read_from");
+    }
+    fn rename(&self, new_path: AbsolutePath) -> Result<(), Errno> {
+        panic!("rename");
     }
 }
 impl dyn Inode {}

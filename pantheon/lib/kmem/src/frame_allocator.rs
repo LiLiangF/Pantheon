@@ -212,6 +212,7 @@ pub fn init() {
 /// 分配物理页帧
 pub fn alloc_frame() -> Option<FrameTracker> {
     let ppn: PhysPageNum = FRAME_ALLOCATOR.lock().alloc()?;
+
     Some(FrameTracker::new(ppn))
 }
 

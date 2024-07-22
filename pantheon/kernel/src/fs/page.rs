@@ -89,6 +89,7 @@ impl FilePage {
         //     self as *const Self as usize
         // );
         if offset >= PAGE_SIZE {
+            println!("offset >= PAGE_SIZE");
             Err(Errno::E2BIG)
         } else {
             let mut end = offset + buf.len();
@@ -97,6 +98,7 @@ impl FilePage {
             }
             self.mark_buffer_dirty_if_needed(offset, end).await?;
             self.data_frame.ppn.as_bytes_array()[offset..end].copy_from_slice(buf);
+            // println!("in page  end ");
             Ok(end - offset)
         }
     }

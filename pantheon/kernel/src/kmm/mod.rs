@@ -16,8 +16,7 @@ use utils::{
     errno::{Errno, Result},
 };
 
-use crate::{return_errno, task::processor::take_current_task};
-
+use crate::{kmm::kvmm::acquire_kvmm, return_errno, task::processor::take_current_task};
 pub mod kvmm;
 pub mod memory_set;
 pub mod mmap;

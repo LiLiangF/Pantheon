@@ -1,6 +1,6 @@
 use alloc::{boxed::Box, sync::Arc, task::Wake};
 use core::{
-    future::Future,
+    future::{ready, Future},
     ops::{Deref, DerefMut},
     pin::Pin,
     task::{ready, Context, Poll, Waker},

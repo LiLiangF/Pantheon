@@ -357,7 +357,6 @@ impl Task {
                     //     continue;
                     // };
                     task.thread_recv_siginfo(siginfo);
-                    // sig_delivered = true;
                 }
             }
         });
@@ -399,15 +398,16 @@ impl Task {
 
     pub fn interrupt_count(&self, interupt_num: usize) {
         let mut lock = self.interrupt_count.lock();
-        if let Some(mut count) = lock.get_mut(&interupt_num) {
+        if let Some(count) = lock.get_mut(&interupt_num) {
             *count += 1;
         } else {
             lock.insert(interupt_num, 0);
         };
     }
 
+    #[allow(unused)]
     pub fn remove_child(self: &Arc<Self>, child: &Arc<Task>) {
-        let mut children = &mut self.pcb().children;
+        let children = &mut self.pcb().children;
         let index = children.iter().position(|c| Arc::ptr_eq(c, child)).unwrap();
         children.remove(index);
     }
@@ -802,7 +802,7 @@ impl Task {
             memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
             )));
-            unsafe { riscv::asm::sfence_vma_all() };
+            riscv::asm::sfence_vma_all();
         }
         let taskid = tid_alloc();
         info!(

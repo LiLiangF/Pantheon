@@ -259,7 +259,35 @@ pub fn open(
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
     }
-
+    // if pathv.contains(&"tmp") {
+    //     if flags.contains(OpenFlags::O_CREATE) {
+    //         let mut file_type = FileType::File;
+    //         if flags.contains(OpenFlags::O_DIRECTROY) {
+    //             file_type = FileType::Dir;
+    //         }
+    //         // println!(
+    //         //     "create tmpfile {:?},file_type : {:?}",
+    //         //     path.clone(),
+    //         //     file_type.clone()
+    //         // );
+    //         let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type,
+    // FileData::Unused);         return inode.open(flags, _mode);
+    //     }
+    // else {
+    //     let mut file_type = FileType::File;
+    //     if flags.contains(OpenFlags::O_DIRECTROY) {
+    //         // println!("1111111111");
+    //         file_type = FileType::Dir;
+    //     }
+    //     println!(
+    //         "create tmpfile {:?},file_type : {:?}",
+    //         path.clone(),
+    //         file_type.clone()
+    //     );
+    //     panic!("tmp");
+    // }
+    // }
+    // println!("create ext4file {:?}", path.clone());
     if flags.contains(OpenFlags::O_CREATE) {
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
@@ -452,6 +480,7 @@ impl File for ExtFile {
 
     fn dirent(&self) -> Option<Vec<Dirent>> {
         // return size of Dirent as read size
+        println!("dirent");
         if !self.is_de_dir() {
             return None;
         }
@@ -533,6 +562,7 @@ impl File for ExtFile {
         //     _ => return,
         // };
         // let mut file = x.lock();
+        // println!("fstat");
         let mut st_mode = 0;
 
         // let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();

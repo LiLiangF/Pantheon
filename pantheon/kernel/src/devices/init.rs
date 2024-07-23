@@ -3,16 +3,19 @@ use core::{fmt::Error, ptr::NonNull};
 
 use config::VIRT_ADDR_OFFSET;
 use fdt::Fdt;
+use ktime::get_time;
 use virtio_drivers::transport::{
     mmio::{MmioTransport, VirtIOHeader},
     DeviceType, Transport,
 };
+use visionfive2_sd::Vf2SdDriver;
 
 use crate::{
     devices::Block::{self, virtio::virtio},
     drivers::{
         self,
         Block::{
+            // vf2sd::VF2SDDriver,
             virtio::virtio_blk::{probe, VirtIOBlockDriver},
             BlockDriver,
         },
@@ -40,13 +43,13 @@ pub fn init_device() {
         }
     }
 
-    #[cfg(feature = "vf2")]
-    match dtb.probe_sdio() {
-        Some(sdio) => init_block_device(sdio, None),
-        None => {
-            panic!("There is no sdio device");
-        }
-    }
+    // #[cfg(feature = "vf2")]
+    // match PROBE.get().unwrap().probe_sdio() {
+    //     Some(sdio) => init_block_device(sdio, None),
+    //     None => {
+    //         panic!("There is no sdio device");
+    //     }
+    // }
 
     #[cfg(any(feature = "hifive", feature = "vf2"))]
     init_net(None);
@@ -129,20 +132,21 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
         //     // starfive2
         //     #[cfg(not(feature = "ramdisk"))]
         //     {
-        //         use arch::read_timer;
-        //         use platform::config::CLOCK_FREQ;
         //         pub fn sleep(ms: usize) {
-        //             let start = read_timer();
-        //             while read_timer() - start < ms * (CLOCK_FREQ / 1000) {
+        //             let start = get_time();
+        //             while get_time() - start < ms * (400_0000 / 1000) {
         //                 core::hint::spin_loop();
         //             }
         //         }
-        //         use drivers::block_device::{VF2SDDriver, Vf2SdDriver};
-        //         let block_device = VF2SDDriver::new(Vf2SdDriver::new(sleep));
-        //         let size = block_device.capacity();
-        //         println!("Block device size is {}MB", size * 512 / 1024 / 1024);
-        //         let block_device = Arc::new(GenericBlockDevice::new(Box::new(block_device)));
-        //         block::init_block_device(block_device);
+        //         let driver = VF2SDDriver::new(Vf2SdDriver::new(sleep));
+        //         let size = driver.size();
+        //         println!("Block device size is {}MB", size);
+        //         let driver: Arc<dyn Driver> = Arc::new(driver);
+        //         DRIVER_MANAGER.lock().push_driver(driver.clone());
+        //         let driver = Some(Arc::downgrade(&driver));
+        //         let block_device =
+        //             Arc::new(super::Block::vf2sd::vfs2d::new(driver, base_addr, size));
+        //         super::Block::init_block_device(block_device);
         //         // register_device_to_plic(irq, block_device);
         //         println!("Init SDIO block device success");
         //     }

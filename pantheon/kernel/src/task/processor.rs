@@ -99,8 +99,6 @@ impl Processor {
         //         .record_task_pop_out();
         //     self.pop_task();
 
-        //     info!("[pop_utask] pop user task");
-        //     trace!("[pop_utask] pop user task");
         //     interrupt_enable()
         // } else {
         //     take_current_trap_cx().freg.yield_task();
@@ -110,14 +108,10 @@ impl Processor {
         //         .timeinfo_mut()
         //         .record_task_pop_out();
         //     self.pop_task();
-        //     info!("[pop_utask] pop user task");
-        //     trace!("[pop_utask] pop user task");
         // }
     }
 
     pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        // trace!("switch_ktask");
-        // info!("switch_ktask");
         EnvContext::env_change(env, &self.env);
         core::mem::swap(self.env_mut(), env);
     }

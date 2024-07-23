@@ -46,8 +46,8 @@
 //     fn handle_irq(&self) {
 //         unimplemented!()
 //     }
-//     fn read_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
-//         self.driver.read_block(blk_id, buf);
+//     fn read_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno>
+// {         self.driver.read_block(blk_id, buf);
 //         Ok(())
 //     }
 
@@ -56,12 +56,12 @@
 //         Ok(())
 //     }
 
-//     fn read_async_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
-//         todo!()
+//     fn read_async_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(),
+// Errno> {         todo!()
 //     }
 
-//     fn write_async_block(&self, blk_id: usize, buf: &[u8]) -> Result<(), Errno> {
-//         todo!()
+//     fn write_async_block(&self, blk_id: usize, buf: &[u8]) -> Result<(),
+// Errno> {         todo!()
 //     }
 
 //     fn size(&self) -> usize {

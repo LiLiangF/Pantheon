@@ -97,7 +97,7 @@ pub fn handle_exit(task: &Arc<Task>) {
         task.futex_queue.lock().wake(tidaddress as u32, 1);
     }
 
-    let exit_signal = task.exitsignal();
+    // let exit_signal = task.exitsignal();
     if !task.is_group_leader() {
         pcb.children.clear();
         task.thread_group.lock().remove(tid);

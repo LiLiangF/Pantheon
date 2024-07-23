@@ -18,9 +18,10 @@ use libd::{
 
 // this can pass once
 const TESTCASES: [&str; 10] = [
+    // "./cyclictest_testcode.sh",
     "./libctest_testcode.sh",
-    // "./run-static.sh",
-    // "./run-dynamic.sh",
+    // // "./run-static.sh",
+    // // "./run-dynamic.sh",
     "./time-test",
     "./libc-bench",
     "./unixbench_testcode.sh",
@@ -30,7 +31,6 @@ const TESTCASES: [&str; 10] = [
     "./iperf_testcode.sh",
     "./iozone_testcode.sh",
     "./busybox_testcode.sh",
-    // "./cyclictest_testcode.sh",
     // "./interrupts-test-1",
     // "./interrupts-test-2",
 

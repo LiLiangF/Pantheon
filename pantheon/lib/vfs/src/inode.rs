@@ -19,11 +19,16 @@ use lwext4_rust::{bindings::O_RDONLY, Ext4File};
 use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
-pub const INODE_CACHE_LIMIT: usize = 20000;
 
+pub const INODE_CACHE_LIMIT: usize = 100000;
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.
 pub struct InodeCache(pub RwLock<BTreeMap<AbsolutePath, Arc<dyn Inode>>>);
+
+// pub struct InodeCacheRemoveList(pub Mutex<Vec<AbsolutePath>>);
+
+// pub static INODECACHEREMOVELIST: Mutex<Vec<AbsolutePath>> =
+// Mutex::new(Vec::new());
 
 pub static INODE_CACHE: InodeCache = InodeCache(RwLock::new(BTreeMap::new()));
 
@@ -300,7 +305,7 @@ use crate::FileRet;
 //     fn drop(&mut self) {
 //         let mut page_set: Vec<Arc<FilePage>> = Vec::new();
 //         let pages = &self.page_cache.lock().as_ref().cloned().unwrap().pages;
-//         for (_, page) in pages.read().iter() {
+//         for (_, page) in pages.lock().iter() {
 //             page_set.push(page.clone());
 //         }
 //         for page in page_set {

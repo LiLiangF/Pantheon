@@ -32,7 +32,7 @@ pub async fn user_loop(task: Arc<Task>) {
             // trace!("task {} is zombie", task.get_taskid());
             break;
         }
-        check_signal();
+        let _ = check_signal();
         // handle_timeout_events();
         check_interval_timer();
     }

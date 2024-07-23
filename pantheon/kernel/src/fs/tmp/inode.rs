@@ -1,11 +1,12 @@
 #[cfg(not(feature = "no-page-cache"))]
 mod feature_no_page_cache {}
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
-use core::{borrow::BorrowMut, fmt::write, intrinsics::mir::Return, panic};
+use core::{borrow::BorrowMut, fmt::write, intrinsics::mir::Return, panic, time::Duration};
 
 use config::PAGE_SIZE;
 #[cfg(not(feature = "no-page-cache"))]
 use kpath::AbsolutePath;
+use ktime::timeout::ksleep;
 use log::{debug, info, trace};
 use lwext4_rust::{
     bindings::{O_CREAT, O_EXCL, O_RDONLY, O_TRUNC, O_WRONLY, SEEK_SET},
@@ -55,15 +56,17 @@ impl TMPInode {
         };
         let inode = Arc::new(inode);
         inode.create_page_cache_if_needed();
-        println!("tmpinode path : {:?}", inode.path());
+        // println!("tmpinode path : {:?},file_type : {?}", inode.path());
         INODE_CACHE.insert(inode.path(), inode.clone());
         inode.clone()
     }
 }
 impl Inode for TMPInode {
     fn read_from<'a>(self: Arc<Self>, offset: usize, buf: &'a mut [u8]) -> FileRet {
-        println!("read from");
-        Box::pin(async move { Ok(0) })
+        Box::pin(async move {
+            // ksleep(Duration::from_millis(2)).await;
+            Ok(0)
+        })
     }
 
     fn inode_meta(&self) -> Result<Arc<InodeMeta>, Errno> {
@@ -106,7 +109,6 @@ impl Inode for TMPInode {
 
     fn read_at(self: Arc<Self>, offset: usize, len: usize, buf: &mut [u8]) -> FileRet {
         Box::pin(async move {
-            println!("read_at");
             if buf.len() < len {
                 panic!("read at");
             }
@@ -150,7 +152,7 @@ impl Inode for TMPInode {
     }
     fn write_at(self: Arc<Self>, offset: usize, len: usize, buf: &[u8]) -> FileRet {
         Box::pin(async move {
-            println!("write_at");
+            // println!("write_at");
             if buf.len() < len {
                 panic!("write at");
             }

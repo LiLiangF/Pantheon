@@ -132,7 +132,7 @@ impl File for TmpFile {
     }
 
     fn truncate(&self, new_length: usize) {
-        panic!("tmp")
+        // panic!("tmp")
     }
 
     fn inode(&self) -> Result<Arc<dyn Inode>, Errno> {

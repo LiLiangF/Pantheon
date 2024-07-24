@@ -462,21 +462,13 @@ pub async fn sys_read(fd: usize, buf: usize, len: usize) -> Result {
             // if file.write(data.len(), data).await == SOCKET_FILE_ERRROR {
             //     return Err(Errno::EINVAL);
             // }
-            trace!("[sys_read] 11111 ");
             file.lseek(SeekFrom::SeekSet(old_offset as i64));
         }
-        // let file_size = file.file_size();
-        // if file_size == 0 {
-        //     warn!("[WARNING] sys_read: file_size is zero!");
-        // }
-        // trace!("[sys_read] 11111 ");
         check_mut_slice(buf as *mut u8, len);
         // let mut buf_writer = UserBufferWriter::new(buf as *mut u8, len)?;
         let buf: &mut [u8] = unsafe { core::slice::from_raw_parts_mut(buf as *mut u8, len) };
         // let buffer: &mut [u8] = buf_writer.buffer(0)?;
         let readsize = file.read(buf.len(), buf).await?;
-        // println!("buf {:?}", buf);
-        // trace!("[sys_read] 11111 ");
         info!("[sys_read]: return readsize: {}", readsize);
         Ok(readsize)
     } else {

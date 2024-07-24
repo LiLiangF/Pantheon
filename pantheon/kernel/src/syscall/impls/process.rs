@@ -138,7 +138,7 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
         //     wake_other_harts_hsm();
         // }
         path = "busybox".to_string();
-        args_vec.push("busybox".to_string());
+        // args_vec.push("busybox".to_string());
         args_vec.push("sh".to_string());
     } else if path.ends_with("ls") || path.ends_with("sleep") {
         path = "/busybox".to_string();

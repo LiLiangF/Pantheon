@@ -25,9 +25,9 @@ VF2 :=
 
 PRELIMINARY :=
 
-BUSYBOX := 1
+BUSYBOX := 
 
-RUNTESTS := 
+RUNTESTS := 1
 
 QEMU_RISCV := 
 

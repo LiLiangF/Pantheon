@@ -49,7 +49,7 @@ backup:
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
-run: sbi-qemu build backup
+run: sbi-qemu backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
 	rm -f $(SDCARD_BAK)

@@ -28,7 +28,6 @@ pub fn sys_syslog(log_type: u32, buf: usize, len: usize) -> Result {
         SyslogAction::OPEN | SyslogAction::CLOSE => Ok(0),
         SyslogAction::READ | SyslogAction::ReadAll | SyslogAction::ReadClear => {
             // let min_len = min(len, LOG_BUF_LEN);
-            let task = take_current_task();
             let log = LOG.as_bytes();
             let len = min(len, log.len());
             // let token = current_user_token();

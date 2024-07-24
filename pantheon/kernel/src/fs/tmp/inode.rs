@@ -74,12 +74,12 @@ impl Inode for TMPInode {
     }
     fn rename(&self, new_path: AbsolutePath) -> Result<(), Errno> {
         let inode_meta = self.inode_meta().unwrap();
-        let new_inode_meta = InodeMeta::new(
-            None,
-            new_path,
-            inode_meta.file_type.clone(),
-            FileData::Unused,
-        );
+        // let new_inode_meta = InodeMeta::new(
+        //     None,
+        //     new_path,
+        //     inode_meta.file_type.clone(),
+        //     FileData::Unused,
+        // );
         INODE_CACHE.remove(&inode_meta.path.clone());
         let inode = Arc::new(TMPInode {
             inode_meta: inode_meta.into(),

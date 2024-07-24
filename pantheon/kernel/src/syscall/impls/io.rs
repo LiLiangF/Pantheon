@@ -66,9 +66,6 @@ pub async fn sys_ppoll(
         "[sys_ppoll]: fds_ptr {:#x}, nfds {}, timeout_ptr {:#x}, sigmask_ptr {:#x}",
         fds_ptr, nfds, timeout_ptr, sigmask_ptr
     );
-    // UserCheck::new()
-    //     .check_writable_slice(fds_ptr as *mut u8, core::mem::size_of::<PollFd>()
-    // * nfds)?;
     let raw_fds: &mut [PollFd] =
         unsafe { core::slice::from_raw_parts_mut(fds_ptr as *mut PollFd, nfds) };
     // TODO: can we just use the fds in place without allocating memeory in heap?
@@ -76,23 +73,12 @@ pub async fn sys_ppoll(
     fds.extend_from_slice(raw_fds);
 
     let timeout = match timeout_ptr {
-        0 => {
-            // trace!("[sys_ppoll]: infinite timeout");
-            None
-        }
-        _ => {
-            // UserCheck::new()
-            //     .check_readable_slice(timeout_ptr as *const u8,
-            // core::mem::size_of::<TimeSpec>())?;
-            Some(Duration::from(unsafe { *(timeout_ptr as *const TimeSpec) }))
-        }
+        0 => None,
+        _ => Some(Duration::from(unsafe { *(timeout_ptr as *const TimeSpec) })),
     };
     // log::info!("[sys_ppoll]: fds {:?}, timeout {:?}", fds, timeout);
 
     if sigmask_ptr != 0 {
-        // UserCheck::new()
-        //     .check_readable_slice(sigmask_ptr as *const u8,
-        // core::mem::size_of::<SigSet>())?;
         let sigmask = unsafe { *(sigmask_ptr as *const u32) };
         if let Some(new_sig_mask) = SigSet::from_bits(sigmask as usize) {
             // current_task().sig_queue.lock().blocked_sigs |= new_sig_mask;
@@ -141,9 +127,9 @@ pub async fn sys_ppoll(
 // /// 并在任何一个文件描述符准备好读、写或有异常时返回。 readfds_ptr，
 // /// writefds_ptr，exceptfds_ptr：这些是指向文件描述符集的指针，
 // 分别用于监视读、 /// 写和异常条件。
-// timeout_ptr：指向TimeSpec结构的指针，用于指定等待的超时时间。 /// sigmask_ptr：
-// 指向信号掩码的指针，用于在pselect调用期间阻止特定的信号。 pub async fn
-// sys_pselect6(     nfds: usize,
+// timeout_ptr：指向TimeSpec结构的指针，用于指定等待的超时时间。 ///
+// sigmask_ptr： 指向信号掩码的指针，用于在pselect调用期间阻止特定的信号。 pub
+// async fn sys_pselect6(     nfds: usize,
 //     readfds_ptr: usize,
 //     writefds_ptr: usize,
 //     exceptfds_ptr: usize,

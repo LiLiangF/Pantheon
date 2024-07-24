@@ -1,3 +1,7 @@
 target/
 .git
-tests/
+*.gdb
+.gdbinit
+.gdb_history
+.vscode/
+scripts/

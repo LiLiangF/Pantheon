@@ -29,7 +29,7 @@ use crate::{
         pollfd::{PollEvent, PollFd},
         IOMulFuture,
     },
-    kmm::{translated_bytes_buffer, translated_str},
+    kmm::{check_const_slice, check_mut_slice, translated_bytes_buffer, translated_str},
     return_errno,
     syscall::user_access::{check_and_clone_cstr, UserBufferReader, UserBufferWriter},
     task::{
@@ -66,6 +66,13 @@ pub async fn sys_ppoll(
         "[sys_ppoll]: fds_ptr {:#x}, nfds {}, timeout_ptr {:#x}, sigmask_ptr {:#x}",
         fds_ptr, nfds, timeout_ptr, sigmask_ptr
     );
+    let poll_fd_ptr: *mut PollFd = fds_ptr as *mut PollFd;
+    if unsafe { (*poll_fd_ptr).events } == 0 {
+        info!("[sys_ppoll]: fds_ptr is null wait other process to write");
+        // return Err(Errno::EFAULT);
+        yield_now().await;
+    }
+    check_mut_slice(fds_ptr as *mut u8, core::mem::size_of::<PollFd>());
     let raw_fds: &mut [PollFd] =
         unsafe { core::slice::from_raw_parts_mut(fds_ptr as *mut PollFd, nfds) };
     // TODO: can we just use the fds in place without allocating memeory in heap?
@@ -74,11 +81,15 @@ pub async fn sys_ppoll(
 
     let timeout = match timeout_ptr {
         0 => None,
-        _ => Some(Duration::from(unsafe { *(timeout_ptr as *const TimeSpec) })),
+        _ => {
+            check_mut_slice(timeout_ptr as *mut u8, core::mem::size_of::<TimeSpec>());
+            Some(Duration::from(unsafe { *(timeout_ptr as *const TimeSpec) }))
+        }
     };
     // log::info!("[sys_ppoll]: fds {:?}, timeout {:?}", fds, timeout);
 
     if sigmask_ptr != 0 {
+        check_const_slice(sigmask_ptr as *mut u8, core::mem::size_of::<SigMask>());
         let sigmask = unsafe { *(sigmask_ptr as *const u32) };
         if let Some(new_sig_mask) = SigSet::from_bits(sigmask as usize) {
             // current_task().sig_queue.lock().blocked_sigs |= new_sig_mask;

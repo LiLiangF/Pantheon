@@ -134,5 +134,6 @@ pub fn handle_exit(task: &Arc<Task>) {
         } else {
             pcb.children.clear();
         }
+        task.fd_table.lock().table.clear();
     }
 }

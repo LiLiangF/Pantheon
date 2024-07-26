@@ -17,8 +17,8 @@ use crate::kmm::refresh_tlb;
 pub struct Processor {
     id: usize,
     task: Option<Arc<Task>>,
-    env: EnvContext,
-    kstack_bottom: usize,
+    // env: EnvContext,
+    // kstack_bottom: usize,
 }
 
 impl Default for Processor {
@@ -32,22 +32,22 @@ impl Processor {
         Self {
             id: 0,
             task: None,
-            kstack_bottom: 0,
-            env: EnvContext::new(),
+            // kstack_bottom: 0,
+            // env: EnvContext::new(),
         }
     }
 
-    pub fn set_stack(&mut self, kstack: usize) {
-        self.kstack_bottom = kstack;
-    }
+    // pub fn set_stack(&mut self, kstack: usize) {
+    //     self.kstack_bottom = kstack;
+    // }
 
-    pub fn env(&self) -> &EnvContext {
-        &self.env
-    }
+    // pub fn env(&self) -> &EnvContext {
+    //     &self.env
+    // }
 
-    pub fn env_mut(&mut self) -> &mut EnvContext {
-        &mut self.env
-    }
+    // pub fn env_mut(&mut self) -> &mut EnvContext {
+    //     &mut self.env
+    // }
 
     pub fn push_task(&mut self, task: Arc<Task>) {
         self.task = Some(task);
@@ -64,7 +64,7 @@ impl Processor {
         self.task.is_none()
     }
 
-    pub fn push_utask(&mut self, env: &mut EnvContext, task: &mut Arc<Task>) {
+    pub fn push_utask(&mut self, task: &mut Arc<Task>) {
         // trace!("[push_utask] push_utask");
         // if is_interrupt_enable() {
         //     interrupt_disable();
@@ -75,11 +75,7 @@ impl Processor {
         task.memory_set.lock().change_pagetable();
     }
 
-    pub fn pop_utask(&mut self, env: &mut EnvContext) {
-        // trace!("[pop_utask]");
-        // if is_interrupt_enable() {
-        //     interrupt_disable();
-        // }
+    pub fn pop_utask(&mut self) {
         take_current_trap_cx().freg.yield_task();
         self.task
             .as_ref()
@@ -87,34 +83,12 @@ impl Processor {
             .timeinfo_mut()
             .record_task_pop_out();
         self.pop_task();
-        // info!("[pop_utask] pop user task");
-        // trace!("[pop_utask] pop user task");
-        // if is_interrupt_enable() {
-        //     interrupt_disable();
-        //     take_current_trap_cx().freg.yield_task();
-        //     self.task
-        //         .as_ref()
-        //         .unwrap()
-        //         .timeinfo_mut()
-        //         .record_task_pop_out();
-        //     self.pop_task();
-
-        //     interrupt_enable()
-        // } else {
-        //     take_current_trap_cx().freg.yield_task();
-        //     self.task
-        //         .as_ref()
-        //         .unwrap()
-        //         .timeinfo_mut()
-        //         .record_task_pop_out();
-        //     self.pop_task();
-        // }
     }
 
-    pub fn switch_ktask(&mut self, env: &mut EnvContext) {
-        EnvContext::env_change(env, &self.env);
-        core::mem::swap(self.env_mut(), env);
-    }
+    // pub fn switch_ktask(&mut self, env: &mut EnvContext) {
+    //     EnvContext::env_change(env, &self.env);
+    //     core::mem::swap(self.env_mut(), env);
+    // }
 }
 
 pub struct SafeRefCell<T>(UnsafeCell<T>);
@@ -136,7 +110,7 @@ pub fn init(hart_id: usize) {
     hart.id = hart_id;
     let sp = get_sp();
     println!("[kernel][hart{}] set_hart_stack: sp {:#x}", hart.id, sp);
-    hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
+    // hart.set_stack((sp & !(PAGE_SIZE - 1)) + PAGE_SIZE);
     unsafe {
         sstatus::set_fs(FS::Initial);
     }

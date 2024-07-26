@@ -91,24 +91,6 @@ pub fn sys_getcwd(buf: *mut u8, size: usize) -> Result {
 }
 
 /// #define SYS_pipe2 59
-///
-/// 功能：创建管道；
-///
-/// 输入：
-///
-/// - fd\[2\]：用于保存2个文件描述符。
-///     - fd\[0\] 为管道的读出端
-///     - fd\[1\] 为管道的写入端。
-///
-/// 返回值：
-///
-/// - 成功执行，返回0。
-/// - 失败，返回-1。
-///
-/// ```c
-/// int fd[2];
-/// int ret = syscall(SYS_pipe2, fd, 0);
-/// ```
 pub fn sys_pipe2(pipe: *mut i32, _flag: usize) -> Result {
     let task = take_current_task();
     let mut fd_table = task.fd_table.lock();
@@ -192,22 +174,6 @@ pub fn sys_dup3(old_fd: usize, new_fd: usize) -> Result {
 }
 
 /// #define SYS_chdir 49
-///
-/// 功能：切换工作目录；
-///
-/// 输入：
-///
-/// - path：需要切换到的目录。
-///
-/// 返回值：
-///
-/// - 成功：返回0。
-/// - 失败：返回-1。
-///
-/// ```c
-/// const char *path;
-/// int ret = syscall(SYS_chdir, path);
-/// ```
 pub fn sys_chdir(path: *const u8) -> Result {
     // let token = current_user_token();
     let task = take_current_task();
@@ -227,26 +193,6 @@ pub fn sys_fchmodat() -> Result {
     Ok(0 as isize)
 }
 /// #define SYS_openat 56
-///
-/// 功能：打开或创建一个文件；
-///
-/// 输入：
-///
-/// - fd：文件所在目录的文件描述符。
-/// - filename：要打开或创建的文件名。如为绝对路径，则忽略fd。
-///   如为相对路径，且fd是AT_FDCWD，则filename是相对于当前工作目录来说的。
-///   如为相对路径，且fd是一个文件描述符，
-///   则filename是相对于fd所指向的目录来说的。
-/// - flags：必须包含如下访问模式的其中一种：O_RDONLY，O_WRONLY，O_RDWR。
-///   还可以包含文件创建标志和文件状态标志。
-/// - mode：文件的所有权描述。详见`man 7 inode `。
-///
-/// 返回值：成功执行，返回新的文件描述符。失败，返回-1。
-///
-/// ```c
-/// int fd, const char *filename, int flags, mode_t mode;
-/// int ret = syscall(SYS_openat, fd, filename, flags, mode);
-/// ```
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
     info!(
         "[sys_openat] dirfd {}, flags {:?}, filename {}",

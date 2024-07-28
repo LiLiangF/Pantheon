@@ -16,6 +16,7 @@ use crate::{
         self,
         Block::{
             // vf2sd::VF2SDDriver,
+            vf2sd::VF2SDDriver,
             virtio::virtio_blk::{probe, VirtIOBlockDriver},
             BlockDriver,
         },
@@ -128,33 +129,27 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
             // register_device_to_plic(irq, block_device);
             println!("Init block device success");
         }
-        // "starfive,jh7110-sdio" => {
-        //     // starfive2
-        //     #[cfg(not(feature = "ramdisk"))]
-        //     {
-        //         pub fn sleep(ms: usize) {
-        //             let start = get_time();
-        //             while get_time() - start < ms * (400_0000 / 1000) {
-        //                 core::hint::spin_loop();
-        //             }
-        //         }
-        //         let driver = VF2SDDriver::new(Vf2SdDriver::new(sleep));
-        //         let size = driver.size();
-        //         println!("Block device size is {}MB", size);
-        //         let driver: Arc<dyn Driver> = Arc::new(driver);
-        //         DRIVER_MANAGER.lock().push_driver(driver.clone());
-        //         let driver = Some(Arc::downgrade(&driver));
-        //         let block_device =
-        //             Arc::new(super::Block::vf2sd::vfs2d::new(driver, base_addr, size));
-        //         super::Block::init_block_device(block_device);
-        //         // register_device_to_plic(irq, block_device);
-        //         println!("Init SDIO block device success");
-        //     }
-        //     #[cfg(feature = "ramdisk")]
-        //     {
-        //         init_ramdisk();
-        //     }
-        // }
+        "starfive,jh7110-sdio" => {
+            // starfive2
+            #[cfg(not(feature = "ramdisk"))]
+            {
+                let driver = VF2SDDriver::new();
+                let size = driver.size();
+                println!("Block device size is {}MB", size);
+                let driver: Arc<dyn Driver> = Arc::new(driver);
+                DRIVER_MANAGER.lock().push_driver(driver.clone());
+                let driver = Some(Arc::downgrade(&driver));
+                let block_device =
+                    Arc::new(super::Block::vf2sd::vfs2d::new(driver, base_addr, size));
+                super::Block::init_block_device(block_device);
+                // register_device_to_plic(irq, block_device);
+                println!("Init SDIO block device success");
+            }
+            #[cfg(feature = "ramdisk")]
+            {
+                init_ramdisk();
+            }
+        }
         name => {
             println!("Don't support block device: {}", name);
             #[cfg(feature = "ramdisk")]

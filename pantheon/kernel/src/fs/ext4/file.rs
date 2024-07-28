@@ -260,9 +260,12 @@ pub fn open(
     if let Some(inode) = INODE_CACHE.get(&path) {
         return inode.open(flags, _mode);
     }
-    // println!("pathv {:?}", pathv);
     if (pathv.contains(&"tmp") && !pathv.contains(&"80"))
-        || (pathv.contains(&"XXX") && pathv.contains(&"tmp"))
+        || (pathv.contains(&"XXX") && pathv.contains(&"tmp")
+            || pathv.contains(&"dummy0-6")
+            || pathv.contains(&"dummy1-6")
+            || pathv.contains(&"dummy0-5")
+            || pathv.contains(&"dummy1-5"))
     {
         if flags.contains(OpenFlags::O_CREATE) {
             let mut file_type = FileType::File;
@@ -270,6 +273,7 @@ pub fn open(
                 file_type = FileType::Dir;
             }
             let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
+            println!("create pathv {:?} \n ", pathv);
             return inode.open(flags, _mode);
         }
     }
@@ -289,6 +293,7 @@ pub fn open(
     // }
     // println!("create ext4file {:?}", path.clone());
     if flags.contains(OpenFlags::O_CREATE) {
+        println!("create pathv {:?} \n ", pathv);
         let mut file_type = FileType::File;
         let mut create_type = InodeTypes::EXT4_DE_REG_FILE;
         if flags.contains(OpenFlags::O_DIRECTROY) {

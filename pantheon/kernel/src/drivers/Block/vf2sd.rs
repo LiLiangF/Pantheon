@@ -21,27 +21,19 @@ fn probe() -> Option<ProbeInfo> {
     PROBE.get().unwrap().probe_sdio()
 }
 
-pub struct VF2SDDriver<SdIoImpl, SleepOpsImpl> {
-    driver: Vf2SdDriver<SdIoImpl, SleepOpsImpl>,
+pub struct VF2SDDriver {
+    driver: Vf2SdDriver<dyn SDIo, dyn SleepOps>,
 }
 
-impl<
-        T: SDIo + core::marker::Sync + core::marker::Send,
-        S: SleepOps + core::marker::Sync + core::marker::Send,
-    > VF2SDDriver<T, S>
-{
-    pub fn new(sd: Vf2SdDriver<T, S>) -> Self {
+impl VF2SDDriver {
+    pub fn new(sd: Vf2SdDriver<dyn SDIo, dyn SleepOps>) -> Self {
         Self { driver: sd }
     }
     pub fn init(&self) {
         self.driver.init();
     }
 }
-impl<
-        T: SDIo + core::marker::Sync + core::marker::Send,
-        S: SleepOps + core::marker::Sync + core::marker::Send,
-    > Driver for VF2SDDriver<T, S>
-{
+impl Driver for VF2SDDriver {
     fn id_table(&self) -> Option<IdTable> {
         None
     }
@@ -50,11 +42,7 @@ impl<
         Some(self)
     }
 }
-impl<
-        T: SDIo + core::marker::Sync + core::marker::Send,
-        S: SleepOps + core::marker::Sync + core::marker::Send,
-    > BlockDriver for VF2SDDriver<T, S>
-{
+impl BlockDriver for VF2SDDriver {
     fn handle_irq(&self) {
         unimplemented!()
     }

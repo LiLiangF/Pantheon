@@ -8,7 +8,11 @@ use crate::{
     devices::{Device, DeviceData, DeviceType},
     drivers::{self, Driver},
 };
+pub static BLOCK_DEVICE: Once<Arc<dyn BlockDevice>> = Once::new();
 
+pub fn init_block_device(block_device: Arc<dyn BlockDevice>) {
+    BLOCK_DEVICE.call_once(|| block_device);
+}
 pub struct vfs2d {
     pub inner: Mutex<DeviceData>,
     pub base_address: usize,

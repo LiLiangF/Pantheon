@@ -8,7 +8,7 @@ use virtio_drivers::transport::{
     mmio::{MmioTransport, VirtIOHeader},
     DeviceType, Transport,
 };
-use visionfive2_sd::Vf2SdDriver;
+use visionfive2_sd::{SDIo, SleepOps, Vf2SdDriver};
 
 use crate::{
     devices::Block::{self, virtio::virtio},
@@ -133,7 +133,58 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
             // starfive2
             #[cfg(not(feature = "ramdisk"))]
             {
-                let driver = VF2SDDriver::new();
+                pub fn sleep_ms(ms: usize) {
+                    let start = get_time();
+                    while get_time() - start < ms * 400_0000 / 1000 {
+                        core::hint::spin_loop();
+                    }
+                }
+
+                pub fn sleep_ms_until(ms: usize, mut f: impl FnMut() -> bool) {
+                    let start = get_time();
+                    while get_time() - start < ms * 400_0000 / 1000 {
+                        if f() {
+                            return;
+                        }
+                        core::hint::spin_loop();
+                    }
+                }
+                unsafe impl Send for SdIoImpl {}
+                unsafe impl Sync for SdIoImpl {}
+                pub struct SdIoImpl;
+                pub const SDIO_BASE: usize = 0x16020000;
+                impl SDIo for SdIoImpl {
+                    fn read_data_at(&self, offset: usize) -> u64 {
+                        let addr = (SDIO_BASE + offset) as *mut u64;
+                        unsafe { addr.read_volatile() }
+                    }
+                    fn read_reg_at(&self, offset: usize) -> u32 {
+                        let addr = (SDIO_BASE + offset) as *mut u32;
+                        unsafe { addr.read_volatile() }
+                    }
+                    fn write_data_at(&mut self, offset: usize, val: u64) {
+                        let addr = (SDIO_BASE + offset) as *mut u64;
+                        unsafe { addr.write_volatile(val) }
+                    }
+                    fn write_reg_at(&mut self, offset: usize, val: u32) {
+                        let addr = (SDIO_BASE + offset) as *mut u32;
+                        unsafe { addr.write_volatile(val) }
+                    }
+                }
+                unsafe impl Send for SleepOpsImpl {}
+                unsafe impl Sync for SleepOpsImpl {}
+                pub struct SleepOpsImpl;
+
+                impl SleepOps for SleepOpsImpl {
+                    fn sleep_ms(ms: usize) {
+                        sleep_ms(ms)
+                    }
+                    fn sleep_ms_until(ms: usize, f: impl FnMut() -> bool) {
+                        sleep_ms_until(ms, f)
+                    }
+                }
+                let mut sd = Vf2SdDriver::<_, SleepOpsImpl>::new(SdIoImpl);
+                let driver = VF2SDDriver::new(sd);
                 let size = driver.size();
                 println!("Block device size is {}MB", size);
                 let driver: Arc<dyn Driver> = Arc::new(driver);

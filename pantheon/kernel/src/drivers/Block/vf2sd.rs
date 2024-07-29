@@ -21,67 +21,27 @@ fn probe() -> Option<ProbeInfo> {
     PROBE.get().unwrap().probe_sdio()
 }
 
-pub struct VF2SDDriver<T, S> {
-    driver: Vf2SdDriver<T, S>,
+pub struct VF2SDDriver<SdIoImpl, SleepOpsImpl> {
+    driver: Vf2SdDriver<SdIoImpl, SleepOpsImpl>,
 }
 
-impl<T: SDIo, S> VF2SDDriver<T, S> {
-    pub fn new() -> Self {
-        pub fn sleep_ms(ms: usize) {
-            let start = get_time();
-            while get_time() - start < ms * 400_0000 / 1000 {
-                core::hint::spin_loop();
-            }
-        }
-
-        pub fn sleep_ms_until(ms: usize, mut f: impl FnMut() -> bool) {
-            let start = get_time();
-            while get_time() - start < ms * 400_0000 / 1000 {
-                if f() {
-                    return;
-                }
-                core::hint::spin_loop();
-            }
-        }
-        pub struct SdIoImpl;
-        pub const SDIO_BASE: usize = 0x16020000;
-        impl SDIo for SdIoImpl {
-            fn read_data_at(&self, offset: usize) -> u64 {
-                let addr = (SDIO_BASE + offset) as *mut u64;
-                unsafe { addr.read_volatile() }
-            }
-            fn read_reg_at(&self, offset: usize) -> u32 {
-                let addr = (SDIO_BASE + offset) as *mut u32;
-                unsafe { addr.read_volatile() }
-            }
-            fn write_data_at(&mut self, offset: usize, val: u64) {
-                let addr = (SDIO_BASE + offset) as *mut u64;
-                unsafe { addr.write_volatile(val) }
-            }
-            fn write_reg_at(&mut self, offset: usize, val: u32) {
-                let addr = (SDIO_BASE + offset) as *mut u32;
-                unsafe { addr.write_volatile(val) }
-            }
-        }
-
-        pub struct SleepOpsImpl;
-
-        impl SleepOps for SleepOpsImpl {
-            fn sleep_ms(ms: usize) {
-                sleep_ms(ms)
-            }
-            fn sleep_ms_until(ms: usize, f: impl FnMut() -> bool) {
-                sleep_ms_until(ms, f)
-            }
-        }
-        let mut sd = Vf2SdDriver::<_, SleepOpsImpl>::new(SdIoImpl);
+impl<
+        T: SDIo + core::marker::Sync + core::marker::Send,
+        S: SleepOps + core::marker::Sync + core::marker::Send,
+    > VF2SDDriver<T, S>
+{
+    pub fn new(sd: Vf2SdDriver<T, S>) -> Self {
         Self { driver: sd }
     }
     pub fn init(&self) {
         self.driver.init();
     }
 }
-impl Driver for VF2SDDriver<S, T> {
+impl<
+        T: SDIo + core::marker::Sync + core::marker::Send,
+        S: SleepOps + core::marker::Sync + core::marker::Send,
+    > Driver for VF2SDDriver<T, S>
+{
     fn id_table(&self) -> Option<IdTable> {
         None
     }
@@ -90,7 +50,11 @@ impl Driver for VF2SDDriver<S, T> {
         Some(self)
     }
 }
-impl BlockDriver for VF2SDDriver<T, S> {
+impl<
+        T: SDIo + core::marker::Sync + core::marker::Send,
+        S: SleepOps + core::marker::Sync + core::marker::Send,
+    > BlockDriver for VF2SDDriver<T, S>
+{
     fn handle_irq(&self) {
         unimplemented!()
     }

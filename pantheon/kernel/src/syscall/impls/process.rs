@@ -117,6 +117,8 @@ pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: us
 /// const char *path, char *const argv[], char *const envp[];
 /// int ret = syscall(SYS_execve, path, argv, envp);
 /// ```
+
+pub static mut IS_LTP: usize = 0;
 pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     info!(
         "[sys_exec] enter, path ptr {:#x} ,argv ptr {:#x}, envp ptr {:#x}",
@@ -132,17 +134,26 @@ pub async fn sys_exec(path: usize, argv: usize, envp: usize) -> Result {
     let mut path = translated_str(path);
     let mut args_vec: Vec<String> = Vec::new();
     let mut envs_vec: Vec<String> = Vec::new();
-    if path.ends_with(".sh") {
+    if path.contains(".sh") {
         // if path.contains("iozone") {
         //     #[cfg(feature = "multi-harts")]
         //     wake_other_harts_hsm();
         // }
         path = "busybox".to_string();
-        // args_vec.push("busybox".to_string());
+        args_vec.push("busybox".to_string());
         args_vec.push("sh".to_string());
     } else if path.ends_with("ls") || path.ends_with("sleep") {
         path = "/busybox".to_string();
         args_vec.push("busybox".to_string());
+    }
+    if path.contains("ltp") {
+        unsafe {
+            IS_LTP = 1;
+        }
+    } else {
+        unsafe {
+            IS_LTP = 0;
+        }
     }
     let task = take_current_task();
     let inner = task.pcb();

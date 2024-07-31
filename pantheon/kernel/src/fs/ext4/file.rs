@@ -480,7 +480,6 @@ impl File for ExtFile {
 
     fn dirent(&self) -> Option<Vec<Dirent>> {
         // return size of Dirent as read size
-        println!("dirent");
         if !self.is_de_dir() {
             return None;
         }

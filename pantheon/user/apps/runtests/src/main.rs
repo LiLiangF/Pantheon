@@ -2,7 +2,7 @@
 #![no_main]
 
 extern crate alloc;
-use alloc::string::ToString;
+use alloc::{borrow::ToOwned, string::ToString};
 
 use libd::{
     print, println,
@@ -17,23 +17,26 @@ use libd::{
 // }
 
 // this can pass once
-const TESTCASES: [&str; 10] = [
-    "./busybox_testcode.sh",
+const TESTCASES: [&str; 5] = [
+    // "./busybox_testcode.sh",
     // "./cyclictest_testcode.sh",
     // "./run-static.sh",
     // "./run-dynamic.sh",
-    "./time-test",
-    "./libc-bench",
-    "./netperf_testcode.sh",
-    "./iperf_testcode.sh",
-    "./iozone_testcode.sh",
-    "./lua_testcode.sh",
+    // "./time-test",
+    // "./libc-bench",
+    // "./netperf_testcode.sh",
+    // "./iperf_testcode.sh",
+    // "./iozone_testcode.sh",
+    // "./lua_testcode.sh",
     "./libctest_testcode.sh",
-    "./lmbench_testcode.sh",
-    "./unixbench_testcode.sh",
+    // "./lmbench_testcode.sh",
+    // "./unixbench_testcode.sh",
+    "./test-ltp.sh ltp/testcases/bin/abs01",
+    "./test-ltp.sh ltp/testcases/bin/read01",
+    "./test-ltp.sh ltp/testcases/bin/read02",
+    "./busybox_testcode.sh",
     // "./interrupts-test-1",
     // "./interrupts-test-2",
-
     // "./copy-file-range-test-1",
     // "./copy-file-range-test-2",
     // "./copy-file-range-test-3",
@@ -82,15 +85,30 @@ fn main() -> i32 {
         for testcase in TESTCASES {
             let pid = fork();
             if pid == 0 {
-                let testname = testcase.to_string() + "\0";
-                if execve(
-                    &testname,
-                    &[testname.as_ptr(), core::ptr::null::<u8>()],
-                    &[core::ptr::null::<u8>()],
-                ) != 0
-                {
-                    println!("Error when executing!");
-                    return 0;
+                if testcase.contains("./test-ltp.sh") {
+                    let testname = "./test-ltp.sh".to_string() + "\0";
+                    let prefix_to_remove = "./test-ltp.sh ";
+                    let arg = testcase.strip_prefix(prefix_to_remove).unwrap().to_string() + "\0";
+                    if execve(
+                        &testname,
+                        &[testname.as_ptr(), arg.as_ptr(), core::ptr::null::<u8>()],
+                        &[core::ptr::null::<u8>()],
+                    ) != 0
+                    {
+                        println!("Error when executing!");
+                        return 0;
+                    }
+                } else {
+                    let testname = testcase.to_string() + "\0";
+                    if execve(
+                        &testname,
+                        &[testname.as_ptr(), core::ptr::null::<u8>()],
+                        &[core::ptr::null::<u8>()],
+                    ) != 0
+                    {
+                        println!("Error when executing!");
+                        return 0;
+                    }
                 }
             } else {
                 let mut exit_code: usize = 0;

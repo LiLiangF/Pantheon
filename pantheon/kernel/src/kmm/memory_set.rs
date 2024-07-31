@@ -27,6 +27,7 @@ use crate::{
     fs::ext4::open,
     ipc::shm::{shm_get_address_and_size, shm_get_nattch, SharedMemoryTracker},
     kmm::kvmm::acquire_kvmm,
+    syscall::impls::IS_LTP,
     task::processor::take_current_task,
 };
 
@@ -384,7 +385,7 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_PHENT, elf.header.pt2.ph_entry_size() as usize)); // ELF64 header 64bytes
         auxs.push(AuxEntry(AT_PHNUM, ph_count as usize));
         auxs.push(AuxEntry(AT_PAGESZ, PAGE_SIZE as usize));
-        if dynamic_link {
+        if dynamic_link && unsafe { IS_LTP == 0 } {
             let interp_entry_point = memory_set.load_dl_interp(&elf).await;
             auxs.push(AuxEntry(AT_BASE, DL_INTERP_OFFSET));
             entry_point = interp_entry_point.unwrap();

@@ -4,7 +4,6 @@ export BOARD  ?= qemu-virt
 
 export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
-export DEBUG_DIR   	:= $(ROOT)/debug
 
 export ROOTFS  ?= $(ROOT)/part/img/sdcard-riscv.img
 
@@ -22,7 +21,6 @@ export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 build: 
 	mkdir -p .cargo
 	cp -rf cargo-config/* .cargo
-	mkdir -p debug
 	cd pantheon/kernel && make build
 
 QFLAGS := 
@@ -49,7 +47,7 @@ backup:
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
-run: sbi-qemu backup
+run: sbi-qemu  backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
 	rm -f $(SDCARD_BAK)

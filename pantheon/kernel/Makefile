@@ -1,17 +1,9 @@
 KERNEL := pantheon
 
-# KERNEL_RAW 	:= $(TARGET_DIR)/$(KERNEL)
-# KERNEL_SYM 	:= $(DEBUG_DIR)/$(KERNEL).sym
-# KERNEL_META := $(DEBUG_DIR)/$(KERNEL).txt
-# KERNEL_ASM  := $(DEBUG_DIR)/$(KERNEL).asm
-
 KERNEL_ELF := ../../target/$(TARGET)/$(MODE)/pantheon
 KERNEL_BIN := $(KERNEL_ELF).bin
 
-CARGO_ARGS := --target $(TARGET) \
-	--no-default-features \
-	-Zbuild-std=core,compiler_builtins,alloc,panic_abort \
-	-Zbuild-std-features=compiler-builtins-mem
+CARGO_ARGS :=
 
 ifeq ($(MODE),release)
     CARGO_ARGS += --release
@@ -80,16 +72,17 @@ endif
 
 
 
-$(KERNEL_BIN):kernel
-	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
+# $(KERNEL_BIN):kernel
+# 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $(KERNEL_BIN)
 
 kernel:
 	@echo "build kernel..."
 	mkdir -p .cargo
 	cp -rf cargo-config/* .cargo
 	cargo build $(CARGO_ARGS)
+	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $(KERNEL_BIN)
 
-build: initproc  $(KERNEL_BIN)
+build: initproc  kernel
 	@echo "FINISHED"
 
 initproc:

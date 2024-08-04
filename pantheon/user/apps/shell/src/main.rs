@@ -1,232 +1,134 @@
 #![no_std]
 #![no_main]
 
-pub mod other;
-
-use alloc::{
-    string::{String, ToString},
-    vec::Vec,
-};
-
-use libd::{
-    print, println, read_line,
-    syscall::{chdir, execve, exit, fork, getcwd, open, wait, yield_},
-};
-use other::ls_prase;
-use spin::Mutex;
-
+#[macro_use]
 extern crate alloc;
 
-const BANNER: &str = r#"
- ____             _   _                            _          _ _
-|  _ \ __ _ _ __ | |_| |__   ___  ___  _ __    ___| |__   ___| | |
-| |_) / _` | '_ \| __| '_ \ / _ \/ _ \| '_ \  / __| '_ \ / _ \ | |
-|  __/ (_| | | | | |_| | | |  __/ (_) | | | | \__ \ | | |  __/ | |
-|_|   \__,_|_| |_|\__|_| |_|\___|\___/|_| |_| |___/_| |_|\___|_|_|
- "#;
+use alloc::{
+    borrow::ToOwned,
+    boxed::Box,
+    collections::{BTreeMap, VecDeque},
+    string::{String, ToString},
+    vec::{self, Vec},
+};
+use core::{
+    alloc::Layout, any::Any, borrow::Borrow, cell::RefCell, cmp::max, convert::TryInto, str,
+};
 
-pub static CURRENT_DIR: Mutex<Option<String>> = Mutex::new(None);
-
-#[derive(Debug)]
-pub struct Executor {
-    parameter: Parameter,
-    cmd: String,
-}
-
-#[derive(Debug)]
-pub struct Parameter {
-    args: Vec<String>,
-}
-
-impl Executor {
-    pub fn new(input: &str) -> Self {
-        let (cmd, args) = input.split_once(' ').unwrap_or((input, ""));
-        let cmd = cmd.to_string();
-        Self {
-            parameter: Parameter::from_str(args),
-            cmd,
-        }
-    }
-    pub fn run(mut self) {
-        if self.cmd.is_empty() {
-            return;
-        }
-        // 更多操作实现
-        match self.cmd.as_str() {
-            "echo" => println!("{}", self.parameter.args.join(" ")),
-            "help" => println!("{}", HELP),
-            "cd" => {
-                // todo : 实现cd ..
-                let res = chdir(&self.parameter.args[0]);
-                if res != 0 {
-                    println!("chdir failed");
-                } else {
-                    let mut buf = [0u8; 50];
-                    let len = getcwd(&mut buf);
-                    if len == -1 {
-                        println!("getcwd failed");
-                        return;
-                    }
-                    let res = buf.iter().enumerate().find(|(_, &x)| x == 0);
-                    let len = if res.is_none() {
-                        buf.len()
-                    } else {
-                        res.unwrap().0
-                    };
-                    let cwd = core::str::from_utf8(&buf[..len as usize]).unwrap();
-                    println!("chdir success, now cwd: {}", cwd);
-                    *CURRENT_DIR.lock() = Some(cwd.to_string());
-                }
-            }
-            "exit" => {
-                println!("\nSHUTDOWN!");
-                exit(0);
-            }
-            "init" => {
-                let pid = fork();
-                if pid == 0 {
-                    execve(
-                        "busybox\0",
-                        &[
-                            "busybox\0".as_ptr(),
-                            "sh\0".as_ptr(),
-                            core::ptr::null::<u8>(),
-                        ],
-                        BASH_ENV,
-                    );
-                    exit(0);
-                } else {
-                    yield_();
-                    let mut exit_code: usize = 0;
-                    let x = wait(pid as isize, &mut exit_code);
-                    println!("[sys_wait] waittid: {}, exit_code: {}", x, exit_code);
-                }
-            }
-            "ls" => {
-                let argv = self.parameter.args;
-                // println!("argv{:?}", argv);
-                if argv.len() == 0 {
-                    ls_prase("./\0");
-                } else {
-                    let mut path = argv[0].clone();
-                    path.push('\0');
-                    ls_prase(path.as_str());
-                }
-            }
-            _ => {
-                let mut cmd = self.cmd;
-                cmd.push('\0');
-                if !cmd.starts_with("/") && !cmd.starts_with("./") {
-                    cmd.insert_str(0, "/bin/");
-                }
-                let env = if cmd.ends_with("bash\0") {
-                    BASH_ENV
-                } else {
-                    &[0 as *const u8]
-                };
-                let pid = fork();
-                if pid == 0 {
-                    self.parameter.args.insert(0, cmd.clone());
-                    execve(cmd.as_str(), self.parameter.get_args_raw().as_slice(), env);
-                    exit(0);
-                } else {
-                    yield_();
-                    let mut exit_code: usize = 0;
-                    let x = wait(pid as isize, &mut exit_code);
-                    println!("[sys_wait] waittid: {}, exit_code: {}", x, exit_code);
-                }
-            }
-        }
-    }
-}
-
-impl Parameter {
-    fn new() -> Self {
-        Self { args: Vec::new() }
-    }
-
-    fn add(&mut self, s: &str) {
-        self.args.push(s.to_string());
-    }
-
-    fn get_args_raw(&self) -> Vec<*const u8> {
-        let mut raw_points = self
-            .args
-            .iter()
-            .map(|arg| arg.as_ptr())
-            .collect::<Vec<*const u8>>();
-        raw_points.push(0 as *const u8);
-        raw_points
-    }
-
-    fn from_str(s: &str) -> Self {
-        let mut parsed = Self::new();
-        let mut current = "".to_string();
-        let mut in_quote = false;
-        // let mut escape = false;
-        for c in s.chars() {
-            match c {
-                ' ' if !in_quote => {
-                    if !current.is_empty() {
-                        parsed.add(&current);
-                        current = "".to_string();
-                    }
-                }
-                '=' if in_quote => current.push(c),
-                '"' => in_quote = !in_quote,
-                _ => current.push(c),
-            }
-        }
-        if !current.is_empty() {
-            parsed.add(&current);
-        }
-        let args = parsed
-            .args
-            .into_iter()
-            .map(|mut arg| {
-                arg.push('\0');
-                arg
-            })
-            .collect::<Vec<String>>();
-        Self { args }
-    }
-}
-
+use embedded_graphics::{pixelcolor::Rgb888, prelude::*};
+use lazy_static::lazy_static;
+use libd::{
+    lib_client::Client,
+    lib_event::{Event, EventArgType, EventReceiver, EventType},
+    lib_request::{self, Request, RequestSender},
+    lib_widget::{
+        LayoutDirection, State, Widget, WidgetBox, WidgetButton, WidgetFileSelect, WidgetInputArea,
+        WidgetTextBox,
+    },
+    println,
+    syscall::{execve, exit, fork, getdents, open, utils::OpenFlags},
+};
+use spin::Mutex;
+use virtio_input_decoder::Key;
+// o--> x
+// |
+// |
+// v
+//
+// y
 #[no_mangle]
-fn main() -> ! {
-    println!("{}", BANNER);
-    *CURRENT_DIR.lock() = Some("/".to_string()); // 根目录
+pub fn main() -> i32 {
+    let mut client = Client::init("Shell".to_string(), false);
+    let mut main_box = WidgetBox::new(LayoutDirection::Vertical, None);
+    let mut widget_textbox = WidgetTextBox::new();
+    widget_textbox.set_margin(4);
+    widget_textbox.register_action(
+        "update_text".to_string(),
+        |widget: &mut WidgetTextBox, state: &mut State| {
+            if let Some(text) = state.data.remove("shell_output") {
+                println!("OUTPUT:{:?}", text);
+                for line in text.lines() {
+                    widget.data.push_back(line.to_string());
+                }
+            }
+        },
+    );
+
+    let mut input_area = WidgetInputArea::new(true);
+    input_area.set_margin(4);
+    input_area.register_event_handler(
+        EventType::KeyDown,
+        |widget: &mut WidgetInputArea,
+         event: Event,
+         pending_requests: &mut VecDeque<Request>,
+         pending_actions: &mut VecDeque<String>,
+         state: &mut State| {
+            let key_code: u32 = event.args[0].clone().try_into().unwrap();
+            let key = virtio_input_decoder::Key::from_code(key_code as usize).unwrap();
+            match key {
+                Key::Enter => {
+                    let command = widget.data[0].clone();
+                    widget.data.clear();
+                    widget.data.push(String::new());
+                    widget.index = (0, 0);
+                    let fd = open("/\0", OpenFlags::O_RDONLY);
+                    let mut file_names: Vec<String> = if fd > 0 {
+                        let mut buf = [0u8; 512];
+                        getdents(fd as usize, buf.as_mut_slice()).unwrap_or_default()
+                    } else {
+                        Vec::new()
+                    };
+                    let mut vec_output: Vec<String> = Vec::new();
+                    vec_output.push("> ".to_owned() + command.as_str());
+                    match command.as_str() {
+                        "ls" => {
+                            vec_output.append(&mut file_names);
+                        }
+                        "shutdown" => {
+                            let request = Request::shutdown();
+                            pending_requests.push_back(request);
+                        }
+
+                        // exec
+                        _ => {
+                            if file_names.contains(&command) {
+                                let exec_command = command + "\0";
+                                let pid = fork();
+                                if pid == 0 {
+                                    execve(
+                                        &exec_command.as_str(),
+                                        &[core::ptr::null::<u8>()],
+                                        &[core::ptr::null::<u8>()],
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    let text: String = vec_output.into_iter().map(|x| x + "\n").collect();
+                    println!("OOUTPUT:{:?}", text);
+                    state.data.insert("shell_output".to_string(), text);
+                    pending_actions.push_back("update_text".to_string());
+                }
+                _ => {}
+            }
+        },
+    );
+
+    let main_box_id = client.attach_root_widget(Box::new(main_box));
+    let textbox_id = client.add_child_widget(main_box_id, Box::new(widget_textbox));
+    let input_area_id = client.add_child_widget(main_box_id, Box::new(input_area));
+    client.register_action("update_text".to_string(), textbox_id);
+
     loop {
-        print!(
-            "Pantheon:{}#",
-            CURRENT_DIR.lock().as_ref().unwrap().as_str()
-        );
-        let str = read_line();
-        let executor = Executor::new(&str);
-        executor.run();
+        if client.closed {
+            exit(0);
+        }
+        if client.need_update {
+            client.draw();
+        }
+        client.on_event();
+        client.on_action();
+        client.flush();
     }
+    0
 }
-
-const BASH_ENV: &[*const u8] = &[
-    "SHELL=/bash\0".as_ptr(),
-    "PWD=/\0".as_ptr(),
-    "LOGNAME=root\0".as_ptr(),
-    "MOTD_SHOWN=pam\0".as_ptr(),
-    "HOME=/root\0".as_ptr(),
-    "LANG=C.UTF-8\0".as_ptr(),
-    "TERM=vt220\0".as_ptr(),
-    "USER=root\0".as_ptr(),
-    "SHLVL=0\0".as_ptr(),
-    "OLDPWD=/root\0".as_ptr(),
-    "PS1=\x1b[1m\x1b[32mPantheon\x1b[0m:\x1b[1m\x1b[34m\\w\x1b[0m\\$ \0".as_ptr(),
-    "_=/bin/bash\0".as_ptr(),
-    "PATH=/:/bin\0".as_ptr(),
-    "LD_LIBRARY_PATH=/\0".as_ptr(),
-    core::ptr::null(),
-];
-
-const HELP: &str = r#"
-    help - Display this message
-    echo - Echo the arguments
-    exit - Exit the shell
-    "#;

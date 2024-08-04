@@ -1,4 +1,6 @@
-use initproc::{get_busybox_data, get_preliminary_data, get_shell_data, get_test_data};
+use initproc::{
+    get_busybox_data, get_preliminary_data, get_shell_data, get_test_data, get_uitest_data,
+};
 use log::info;
 
 use self::task::Task;
@@ -21,5 +23,7 @@ pub async fn add_initproc() {
     let data = get_shell_data().await.unwrap();
     #[cfg(feature = "preliminary")]
     let data = get_preliminary_data().await.unwrap();
+    #[cfg(feature = "uitest")]
+    let data = get_uitest_data().await.unwrap();
     Task::new(data).await;
 }

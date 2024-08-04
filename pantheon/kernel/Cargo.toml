@@ -12,6 +12,7 @@ busybox = []
 preliminary = []
 customized-sh = []
 runtests = []
+uitest = []
 
 
 [dependencies]
@@ -33,6 +34,7 @@ fat32  = {path = "../lib/fat32" }
 executor = {path = "../lib/executor"}
 ktime = {path = "../lib/ktime" }
 
+virtio-drivers2 = {path = "../lib/virtio-drivers2" }
 
 
 lwext4_rust = {path = "../lib/lwext4_rust"}

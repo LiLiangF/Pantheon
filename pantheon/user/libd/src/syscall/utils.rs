@@ -7,7 +7,7 @@ bitflags! {
         const O_RDONLY = 0x0;
         const O_WRONLY = 0x1;
         const O_RDWR = 0x2;
-        const O_CREAT = 0x40;
+        const O_CREATE = 0x40;
         const O_EXCL = 0x200;
         const O_NOCTTY = 0x400;
         const O_TRUNC = 0x1000;

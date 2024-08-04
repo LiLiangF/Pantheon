@@ -16,7 +16,10 @@ use crate::{
         self,
         Block::{
             // vf2sd::VF2SDDriver,
-            virtio::virtio_blk::{probe, VirtIOBlockDriver},
+            virtio::{
+                virtio_blk::{probe, VirtIOBlockDriver},
+                virtio_gpu::VirtIOGpuWrapper,
+            },
             BlockDriver,
         },
         Driver,
@@ -25,6 +28,10 @@ use crate::{
     },
     platform,
 };
+const VIRTIO5: usize = 0x10005000 + VIRT_ADDR_OFFSET;
+
+const VIRTIO6: usize = 0x10006000 + VIRT_ADDR_OFFSET;
+
 pub fn init_device() {
     let dtb_ptr = platform::platform_dtb_ptr();
 
@@ -166,3 +173,23 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
         }
     }
 }
+
+// fn init_gpu(gpu: ProbeInfo, mmio_transport: Option<MmioTransport>) {
+//     let (base_addr, irq) = (gpu.base_addr, gpu.irq);
+//     println!("Init gpu, base_addr:{:#x},irq:{}", base_addr, irq);
+//     match gpu.compatible.as_str() {
+//         "virtio,mmio" => {
+//             // qemu
+//             let gpu = VirtIOGpuWrapper::from_mmio(mmio_transport.unwrap());
+//             let resolution = gpu.resolution();
+//             println!("GPU resolution: {:?}", resolution);
+//             let gpu = Arc::new(gpu);
+//             gpu::init_gpu(gpu);
+//             // let _ = register_device_to_plic(irq, gpu);
+//             println!("Init gpu success");
+//         }
+//         name => {
+//             println!("Don't support gpu: {}", name);
+//         }
+//     }
+// }

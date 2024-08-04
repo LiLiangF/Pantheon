@@ -6,11 +6,16 @@ use core::ptr::NonNull;
 
 use config::VIRT_ADDR_OFFSET;
 use kmem::{
-    address::{PhysAddr as KPhysAddr, PhysPageNum, Step},
-    frame_allocator::{alloc_frame, dealloc_frame, FrameTracker},
+    address::{PhysAddr as KPhysAddr, PhysPageNum, Step, VirtAddr},
+    frame_allocator::{alloc_frame, dealloc_frame, frame_alloc_more, FrameTracker},
+    page_table::PageTable,
 };
 use ksync::mutex::SpinMutex;
+use lazy_static::lazy_static;
+use spin::Mutex;
 use virtio_drivers::{BufferDirection, Hal, PhysAddr};
+
+use crate::kmm::kvmm::KERNEL_VMM;
 
 static DMA_PADDR: SpinMutex<Vec<FrameTracker>> = SpinMutex::new(Vec::new());
 
@@ -61,4 +66,38 @@ unsafe impl Hal for HalImpl {
     unsafe fn unshare(_paddr: PhysAddr, _buffer: NonNull<[u8]>, _direction: BufferDirection) {
         // Nothing to do
     }
+}
+
+lazy_static! {
+    static ref QUEUE_FRAMES: Mutex<Vec<FrameTracker>> = Mutex::new(Vec::new());
+}
+
+#[no_mangle]
+pub extern "C" fn virtio_dma_alloc(pages: usize) -> KPhysAddr {
+    let mut frames: Vec<FrameTracker> = frame_alloc_more(pages).unwrap();
+    let ppn_base = frames.first().unwrap().ppn;
+    QUEUE_FRAMES.lock().append(&mut frames);
+    ppn_base.into()
+}
+
+#[no_mangle]
+pub extern "C" fn virtio_dma_dealloc(pa: KPhysAddr, pages: usize) -> i32 {
+    let mut ppn_base: PhysPageNum = pa.into();
+    for _ in 0..pages {
+        dealloc_frame(ppn_base);
+        ppn_base.step();
+    }
+    0
+}
+
+#[no_mangle]
+pub extern "C" fn virtio_phys_to_virt(paddr: KPhysAddr) -> VirtAddr {
+    VirtAddr(paddr.0 | VIRT_ADDR_OFFSET)
+}
+
+#[no_mangle]
+pub extern "C" fn virtio_virt_to_phys(vaddr: VirtAddr) -> KPhysAddr {
+    PageTable::from_token(KERNEL_VMM.get().unwrap().token())
+        .translate_va(vaddr)
+        .unwrap()
 }

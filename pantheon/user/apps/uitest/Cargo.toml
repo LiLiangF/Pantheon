@@ -1,0 +1,12 @@
+[package]
+name = "uitest"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+#Local crates
+lazy_static = { version = "1.4.0", features = ["spin_no_std"] }
+libd = {path = "../../libd"}
+
+#External crates

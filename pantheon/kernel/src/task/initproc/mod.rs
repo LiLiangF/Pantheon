@@ -44,7 +44,7 @@ pub async fn get_shell_data() -> Option<Arc<dyn File>> {
     let siz = tail - entry;
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
-    let path = AbsolutePath::from_str("/shell");
+    let path = AbsolutePath::from_str("/shell2");
     let inode = open(
         path,
         OpenFlags::O_CREATE | OpenFlags::O_WRONLY,
@@ -95,6 +95,31 @@ pub async fn get_test_data() -> Option<Arc<dyn File>> {
 
     let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
     let path = AbsolutePath::from_str("/runtests");
+    let inode = open(
+        path,
+        OpenFlags::O_CREATE | OpenFlags::O_WRONLY,
+        CreateMode::empty(),
+    )
+    .expect("initproc create failed!");
+
+    inode
+        .write(initproc.to_owned().len(), &initproc.to_owned())
+        .await;
+    Some(inode)
+}
+
+#[allow(unused)]
+pub async fn get_uitest_data() -> Option<Arc<dyn File>> {
+    extern "C" {
+        fn uitest_entry();
+        fn uitest_tail();
+    }
+    let entry = uitest_entry as usize;
+    let tail = uitest_tail as usize;
+    let siz = tail - entry;
+
+    let initproc = unsafe { core::slice::from_raw_parts(entry as *const u8, siz) };
+    let path = AbsolutePath::from_str("/uitest");
     let inode = open(
         path,
         OpenFlags::O_CREATE | OpenFlags::O_WRONLY,

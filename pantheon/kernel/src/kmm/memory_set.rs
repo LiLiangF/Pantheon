@@ -546,7 +546,7 @@ impl MemorySet {
                     new_memory_set.push_mapped_area(new_area);
                 }
                 _ => {
-                    unreachable!()
+                    // unreachable!()
                 }
             }
         }
@@ -867,6 +867,28 @@ impl MemorySet {
         let vpn: VirtPageNum = start_va.into();
         self.shm_areas.retain(|x| x.start_vpn() != vpn);
         shm_get_nattch(key)
+    }
+
+    pub fn insert_linear_area(
+        &mut self,
+        start_va: VirtAddr,
+        end_va: VirtAddr,
+        offset: isize,
+        permission: MapPermission,
+    ) {
+        self.insert(
+            // VmArea::new(start_va, end_va, MapType::Linear(offset), permission),
+            VmArea::new(
+                start_va,
+                end_va,
+                MapType::Linear(offset),
+                VmAreaType::Linear,
+                permission,
+                None,
+                0,
+            ),
+            None,
+        );
     }
 }
 

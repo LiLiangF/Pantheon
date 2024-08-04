@@ -357,7 +357,7 @@ pub async fn sys_sendto(
     let socket_file = fd_table.get_mut(sockfd).ok_or(Errno::EBADF)?;
     let socketfile_flags = socket_file.flags();
     let socket_bits = socketfile_flags.bits();
-    drop(socketfile_flags);
+    // drop(socketfile_flags);
     let socketinode = socket_file
         .inode()
         .unwrap()
@@ -420,7 +420,7 @@ pub async fn sys_recvfrom(
 ) -> Result {
     let buf_ptr = buf_ptr as *mut u8;
     check_mut_slice(buf_ptr, len);
-    let mut buf = unsafe { core::slice::from_raw_parts_mut(buf_ptr, len) };
+    let buf = unsafe { core::slice::from_raw_parts_mut(buf_ptr, len) };
     let addr = MyBox(addr as *mut SockAddr);
     let addrlen = MyBox(addrlen as *mut u32);
     info!(
@@ -439,7 +439,7 @@ pub async fn sys_recvfrom(
     let socket_file = fd_table.get_mut(sockfd).ok_or(Errno::EBADF)?;
     let socketfile_flags = socket_file.flags();
     let flags_bit = socketfile_flags.bits();
-    drop(socketfile_flags);
+    // drop(socketfile_flags);
     let socketinode = socket_file
         .inode()
         .unwrap()

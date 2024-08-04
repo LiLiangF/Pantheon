@@ -10,7 +10,29 @@ pub mod console;
 pub mod entry;
 pub mod errno;
 mod heap;
-mod panic;
+pub mod lib_client;
+pub mod lib_event;
+pub mod lib_request;
+pub mod lib_widget;
 pub mod syscall;
+pub mod utils;
 
 pub use console::*;
+use syscall::exit;
+
+#[cfg(not(test))]
+#[panic_handler]
+fn _panic(info: &core::panic::PanicInfo) -> ! {
+    let err = info.message().unwrap();
+    if let Some(location) = info.location() {
+        println!(
+            "Panicked at {}:{}, {}",
+            location.file(),
+            location.line(),
+            err
+        );
+    } else {
+        println!("Panicked: {}", err);
+    }
+    exit(-1)
+}

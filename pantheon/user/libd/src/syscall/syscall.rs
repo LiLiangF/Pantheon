@@ -34,6 +34,11 @@ syscall_id!(SYS_SCHED_YIELD, 124);
 syscall_id!(SYS_GETTIMEOFDAY, 169);
 syscall_id!(SYS_NANOSLEEP, 101);
 syscall_id!(SYSCALL_SYSTEMSHUTDOWN, 2003);
+syscall_id!(SYSCALL_FRAMEBUFFER, 1002);
+syscall_id!(SYSCALL_FRAMEBUFFER_FLUSH, 1003);
+syscall_id!(SYSCALL_EVENT_GET, 1004);
+syscall_id!(SYSCALL_LISTEN, 1005);
+syscall_id!(SYSCALL_CONNNET, 1006);
 
 #[inline(always)]
 fn syscall(id: usize, args: [usize; 6]) -> isize {
@@ -91,3 +96,17 @@ syscall!(sys_openat, SYS_OPENAT, isize, *const u8, usize, usize);
 syscall!(sys_getdents, SYS_GETDENTS64, usize, *mut u8, usize);
 
 syscall!(__system_shutdown, SYSCALL_SYSTEMSHUTDOWN);
+
+syscall!(sys_framebuffer, SYSCALL_FRAMEBUFFER);
+
+syscall!(sys_framebuffer_flush, SYSCALL_FRAMEBUFFER_FLUSH);
+
+syscall!(sys_event_get, SYSCALL_EVENT_GET);
+
+syscall!(sys_listen, SYSCALL_LISTEN, *const u8);
+
+syscall!(sys_connect, SYSCALL_CONNNET, *const u8);
+
+syscall!(sys_close, SYS_CLOSE, usize);
+
+syscall!(sys_get_time, SYS_GETTIMEOFDAY);

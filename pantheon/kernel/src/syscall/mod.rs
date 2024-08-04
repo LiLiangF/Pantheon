@@ -9,17 +9,18 @@ pub mod user_access;
 // 系统调用号
 use impls::{
     sys_accept, sys_accept4, sys_bind, sys_clock_getres, sys_clock_gettime, sys_clock_nanosleep,
-    sys_connect, sys_copy_file_range, sys_exit_group, sys_faccessat, sys_fchmodat, sys_fcntl,
-    sys_ftruncate64, sys_futex, sys_get_robust_list, sys_geteuid, sys_getpeername, sys_getpgid,
-    sys_getrusage, sys_getsockname, sys_getsockopt, sys_gettid, sys_getuid, sys_ioctl, sys_kill,
-    sys_listen, sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64,
-    sys_pselect6, sys_pwrite64, sys_readlinkat, sys_readv, sys_recvfrom, sys_renameat2,
-    sys_sched_getaffinity, sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity,
-    sys_sched_setscheduler, sys_sendfile, sys_sendto, sys_set_robust_list, sys_set_tid_address,
-    sys_setitimer, sys_setpgid, sys_setsid, sys_setsockopt, sys_shmat, sys_shmctl, sys_shmdt,
-    sys_shmget, sys_shutdown, sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigsuspend,
-    sys_sigtimedwait, sys_socket, sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog,
-    sys_tkill, sys_utimensat, sys_writev,
+    sys_connect, sys_connect2, sys_copy_file_range, sys_event_get, sys_exit_group, sys_faccessat,
+    sys_fchmodat, sys_fcntl, sys_framebuffer, sys_framebuffer_flush, sys_ftruncate64, sys_futex,
+    sys_get_robust_list, sys_geteuid, sys_getpeername, sys_getpgid, sys_getrusage, sys_getsockname,
+    sys_getsockopt, sys_gettid, sys_getuid, sys_ioctl, sys_kill, sys_listen, sys_listen2,
+    sys_lseek, sys_mprotect, sys_newfstatat, sys_ppoll, sys_pread64, sys_prlimit64, sys_pselect6,
+    sys_pwrite64, sys_readlinkat, sys_readv, sys_recvfrom, sys_renameat2, sys_sched_getaffinity,
+    sys_sched_getparam, sys_sched_getscheduler, sys_sched_setaffinity, sys_sched_setscheduler,
+    sys_sendfile, sys_sendto, sys_set_robust_list, sys_set_tid_address, sys_setitimer, sys_setpgid,
+    sys_setsid, sys_setsockopt, sys_shmat, sys_shmctl, sys_shmdt, sys_shmget, sys_shutdown,
+    sys_sigaction, sys_sigprocmask, sys_sigreturn, sys_sigsuspend, sys_sigtimedwait, sys_socket,
+    sys_socketpair, sys_statfs, sys_sync, sys_sysinfo, sys_syslog, sys_tkill, sys_utimensat,
+    sys_writev,
 };
 use klog::sbi::shutdown;
 use nix::{
@@ -188,6 +189,11 @@ gen_syscallid! {
      SYS_MEMBARRIER = 283,
      SYS_COPY_FILE_RANGE = 285,
      SYS_SYSTEMSHUTDOWN = 2003,
+     SYSCALL_FRAMEBUFFER = 1002,
+     SYSCALL_FRAMEBUFFER_FLUSH = 1003,
+     SYSCALL_EVENT_GET = 1004,
+     SYSCALL_LISTEN = 1005,
+     SYSCALL_CONNNET = 1006,
 }
 
 /// Syscall dispatcher.
@@ -484,6 +490,11 @@ pub async fn syscall(id: usize, args: [usize; 6]) -> isize {
         SyscallId::SYS_SIGSUSPEND => sys_sigsuspend(args[0] as usize).await,
         SyscallId::SYS_SYSTEMSHUTDOWN => shutdown(),
         SyscallId::SYS_PWRITE64 => sys_pwrite64(args[0] as i32, args[1], args[2], args[3]).await,
+        SyscallId::SYSCALL_FRAMEBUFFER => sys_framebuffer(),
+        SyscallId::SYSCALL_FRAMEBUFFER_FLUSH => sys_framebuffer_flush(),
+        SyscallId::SYSCALL_EVENT_GET => sys_event_get(),
+        SyscallId::SYSCALL_LISTEN => sys_listen2(args[0] as *const u8),
+        SyscallId::SYSCALL_CONNNET => sys_connect2(args[0] as *const u8),
     };
 
     match ret {

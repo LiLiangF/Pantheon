@@ -48,13 +48,17 @@ pub fn sys_times(buf: *mut tms) -> Result {
 
 /// #define SYS_gettimeofday 169
 pub fn sys_gettimeofday(buf: *mut TimeVal) -> Result {
+    if buf as usize == 0 {
+        // differences due to specifications
+        return Ok(get_time_ms() as isize);
+    }
     // let token = current_user_token();
     // let buffers = translated_bytes_buffer(token, buf,
     // core::mem::size_of::<TimeVal>()); let mut userbuf =
     // UserBuffer::wrap(buffers); userbuf.write(get_timeval().as_bytes());
     let mut timeval = get_timeval();
     let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::<TimeVal>())?;
-    userwriter.copy_one_to_user(&timeval, 0);
+    let _ = userwriter.copy_one_to_user(&timeval, 0);
 
     Ok(0)
 }
@@ -205,7 +209,7 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
                                     otherinfo: OtherInfo::Basic,
                                 };
                                 info!("[sys_setitimer] callback pid :{}", current_pid);
-                                drop(interval_timer);
+                                // drop(interval_timer);
                                 drop(pcb);
                                 process.proc_recv_siginfo(siginfo);
                             }

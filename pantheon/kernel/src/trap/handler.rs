@@ -122,6 +122,7 @@ pub async fn user_trap_handler() {
                 [cx.a0(), cx.a1(), cx.a2(), cx.a3(), cx.a4(), cx.a5()],
             )
             .await;
+            trace!("syscall result {:#x}", result);
             cx = take_current_trap_cx();
             cx.set_a0(result as usize);
         }

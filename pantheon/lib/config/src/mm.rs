@@ -22,7 +22,7 @@ pub const KSTACK_SIZ: usize = 0x10000;
 pub const PAGE_SIZE: usize = 0x1000;
 
 /// MMIO on Qemu of VirtIO.
-pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x1000)];
+pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x10000)];
 
 /// 页内偏移：12bit
 pub const IN_PAGE_OFFSET: usize = 0xc;

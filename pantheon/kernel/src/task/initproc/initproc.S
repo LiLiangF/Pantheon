@@ -12,7 +12,7 @@ initproc_tail:
 .globl shell_tail
 .align 3
 shell_entry:
-	.incbin "target/riscv64gc-unknown-none-elf/release/shell"
+	.incbin "target/riscv64gc-unknown-none-elf/release/shell2"
 shell_tail:
 
 .section .data
@@ -30,5 +30,14 @@ step1_tail:
 test_entry:
 	.incbin "target/riscv64gc-unknown-none-elf/release/runtests"
 test_tail:
+
+
+.section .data
+.globl uitest_entry
+.globl uitest_tail
+.align 3
+uitest_entry:
+	.incbin "target/riscv64gc-unknown-none-elf/release/uitest"
+uitest_tail:
 
 

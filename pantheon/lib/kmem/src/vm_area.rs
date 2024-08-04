@@ -1,6 +1,7 @@
 use alloc::{collections::BTreeMap, sync::Arc, vec};
 
 use config::{KERNEL_DIRECT_OFFSET, PAGE_SIZE};
+use klog::println;
 use utils::async_utils::block_on;
 use vfs::{file::SeekFrom, File};
 
@@ -30,6 +31,7 @@ pub enum VmAreaType {
     Shared, // Mmap
     KernelStack,
     KernelSpace,
+    Linear,
 }
 
 impl VmArea {
@@ -94,6 +96,16 @@ impl VmArea {
             MapType::Direct => {
                 self.vpn_range.into_iter().for_each(|vpn| {
                     let ppn = PhysPageNum(vpn.0 - KERNEL_DIRECT_OFFSET);
+                    // println!("direct ppn {:x}", ppn.0);
+                    let flags = PTEFlags::from_bits(self.permission.bits()).unwrap();
+                    page_table.map(vpn, ppn, flags);
+                });
+            }
+            MapType::Linear(pn_offset) => {
+                self.vpn_range.into_iter().for_each(|vpn| {
+                    assert!(vpn.0 < (1usize << 27));
+                    let ppn = PhysPageNum((vpn.0 as isize + pn_offset) as usize);
+                    // println!("ppn {:x} vpn {:x}", ppn.0, vpn.0);
                     let flags = PTEFlags::from_bits(self.permission.bits()).unwrap();
                     page_table.map(vpn, ppn, flags);
                 });
@@ -199,6 +211,10 @@ impl VmArea {
             }
             MapType::Identical => {
                 unreachable!();
+            }
+            MapType::Linear(pn_offset) => {
+                assert!(vpn.0 < (1usize << 27));
+                ppn = PhysPageNum((vpn.0 as isize + pn_offset) as usize - KERNEL_DIRECT_OFFSET);
             }
         }
         let pte_flags = PTEFlags::from_bits(self.permission.bits()).unwrap();

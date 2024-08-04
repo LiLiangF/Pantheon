@@ -1,3 +1,4 @@
+#![allow(dead_code, unused_imports)]
 extern crate alloc;
 use alloc::{boxed::Box, collections::BTreeMap, sync::Arc};
 use core::{fmt::Debug, net, sync::atomic::AtomicUsize, task::Waker};

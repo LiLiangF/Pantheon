@@ -307,12 +307,11 @@ pub fn sys_sigtimedwait(_set: *const u32, _info: *const u8, _timeout: *const u8)
 
 pub async fn sys_sigsuspend(mask: usize) -> Result {
     let task = take_current_task();
-    check_const_slice(mask as *const u8, core::mem::size_of::<SigMask>())?;
+    check_const_slice(mask as *const u8, core::mem::size_of::<SigMask>());
     let mut mask = unsafe { *(mask as *const SigMask) };
     mask.remove(SigMask::SIGKILL | SigMask::SIGSTOP);
     info!("[sys_sigsuspend] set mask: {:?}", mask);
     // retore old sigmask
-    let sigactions = task.sigactions.lock();
     let old_sigmask = {
         let ret = task.sig_mask();
         task.set_sig_mask(mask);

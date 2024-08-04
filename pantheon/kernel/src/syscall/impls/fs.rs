@@ -325,7 +325,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             //     return Ok(0);
             // }
 
-            let mut dirent = match file.dirent() {
+            let dirent = match file.dirent() {
                 Some(dirent) => dirent,
                 None => return_errno!(Errno::EINVAL),
             };
@@ -433,7 +433,6 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     let task = take_current_task();
     let fd_table = &task.fd_table.lock().table;
     let file = fd_table[fd].as_ref().unwrap().clone();
-    // trace!("[sys_write] 11111 ");
     // 文件不可写
     if !file.writable() {
         return_errno!(Errno::EBADF, "file can't be read, fd: {}", fd);
@@ -441,7 +440,6 @@ pub async fn sys_write(fd: usize, buf: usize, len: usize) -> Result {
     if file.name() == "interrupts" || file.name() == "INTERRUPTS" {
         return_errno!(Errno::EINVAL);
     }
-    // trace!("[sys_write] 11111 ");
     // let userbuf_reader = UserBufferReader::new(buf as *const u8, len)?;
     // let user_buf: &[u8] = userbuf_reader.read_from_user(0)?;
     check_const_slice(buf as *const u8, len);
@@ -723,7 +721,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
             if let Some(file) = fd_table.get(fd as usize) {
                 let mut old_flags = file.flags();
                 old_flags = old_flags | OpenFlags::O_CLOEXEC;
-                drop(old_flags);
+                // drop(old_flags);
                 // println!("FcntlFlags::F_DUPFD_CLOEXEC_flags {:?}", file.flags());
                 // file.set_flags(old_flags | OpenFlags::O_CLOEXEC);
                 let newfd = fd_table.alloc_fd_lower_bound(arg)?;

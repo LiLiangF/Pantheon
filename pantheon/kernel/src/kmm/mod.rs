@@ -161,7 +161,7 @@ pub fn verify_area(addr: VirtAddr, size: usize) -> Result {
     Ok(0)
 }
 
-pub fn check_mut_slice(buf: *mut u8, len: usize) -> Result {
+pub fn check_mut_slice(buf: *mut u8, len: usize) {
     let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
     let mut va = buf_start;
@@ -174,10 +174,9 @@ pub fn check_mut_slice(buf: *mut u8, len: usize) -> Result {
         take_current_task().check_lazy(va);
         va.0 += PAGE_SIZE;
     }
-    Ok(0)
 }
 
-pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
+pub fn check_const_slice(buf: *const u8, len: usize) {
     let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
     let mut va = buf_start;
@@ -190,10 +189,9 @@ pub fn check_const_slice(buf: *const u8, len: usize) -> Result {
         take_current_task().check_lazy(va);
         va.0 += PAGE_SIZE;
     }
-    Ok(0)
 }
 
-pub fn check_write_slice(buf: *const u8, len: usize) -> Result {
+pub fn check_write_slice(buf: *const u8, len: usize) {
     let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
     let mut va = buf_start;
@@ -201,7 +199,6 @@ pub fn check_write_slice(buf: *const u8, len: usize) -> Result {
         take_current_task().check_lazy_for_write(va);
         va.0 += PAGE_SIZE;
     }
-    Ok(0)
 }
 
 /// Copy data from `src` from memory set indicated by the given token into `dst`

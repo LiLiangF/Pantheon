@@ -4,6 +4,7 @@ use core::fmt::{self, Debug, Formatter};
 use config::{PAGE_SIZE, VIRT_ADDR_END, VIRT_ADDR_OFFSET};
 use ksync::mutex::SpinMutex;
 use log::{info, trace};
+use xmas_elf::sections;
 
 use super::address::{PhysAddr, PhysPageNum};
 
@@ -54,6 +55,8 @@ trait FrameAllocator {
     /// 从空闲物理页中分配一个物理页
     fn alloc(&mut self) -> Option<PhysPageNum>;
     /// 回收物理页
+    fn alloc_more(&mut self, pages_num: usize) -> Option<Vec<PhysPageNum>>;
+
     fn dealloc(&mut self, ppn: PhysPageNum);
 
     fn add_ref(&mut self, ppn: PhysPageNum);
@@ -116,6 +119,22 @@ impl FrameAllocator for StackFrameAllocator {
             Some((self.current - 1).into())
         }
     }
+
+    fn alloc_more(&mut self, pages: usize) -> Option<Vec<PhysPageNum>> {
+        if self.current + pages >= self.end {
+            None
+        } else {
+            let mut v: Vec<PhysPageNum> = (self.current..self.current + pages)
+                .map(|ppn| {
+                    self.refcounter.insert(ppn, 0);
+                    ppn.into()
+                })
+                .collect();
+            self.current += pages;
+            Some(v)
+        }
+    }
+
     fn dealloc(&mut self, ppn: PhysPageNum) {
         let ppn = ppn.0;
         let op = self.refcounter.get_mut(&ppn);
@@ -219,6 +238,11 @@ pub fn alloc_frame() -> Option<FrameTracker> {
 /// 回收物理页帧
 pub fn dealloc_frame(ppn: PhysPageNum) {
     FRAME_ALLOCATOR.lock().dealloc(ppn);
+}
+
+pub fn frame_alloc_more(num: usize) -> Option<Vec<FrameTracker>> {
+    let ppn_vec = FRAME_ALLOCATOR.lock().alloc_more(num);
+    ppn_vec.map(|x| x.iter().map(|&ppn| FrameTracker::new(ppn)).collect())
 }
 
 pub fn frame_add_ref(ppn: PhysPageNum) {

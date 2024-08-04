@@ -41,6 +41,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c4b4d0bd25bd0b74681c0ad21497610ce1b7c91b1022cd21c80c6fbdd9476b0"
 
 [[package]]
+name = "az"
+version = "1.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b7e4c2464d97fe331d41de9d5db0def0a96f4d823b8b32a2efd503578988973"
+
+[[package]]
 name = "bit_field"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -75,7 +81,7 @@ version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d44d578cadd17312c75e7d0ef489361f160ace58f7139aa32001fee1a51b89b5"
 dependencies = [
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -95,10 +101,16 @@ name = "config"
 version = "0.1.0"
 
 [[package]]
-name = "crate_interface"
-version = "0.1.2"
+name = "convert_case"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bc2aab5f8027e4b744b40c4a66403a71292695e83f7e16b3e0a5045d3b2093c"
+checksum = "6245d59a3e82a7fc217c5828a6692dbc6dfb63a0c8c90495621f7b9d79704a0e"
+
+[[package]]
+name = "crate_interface"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6af24c4862260a825484470f5526a91ad1031e04ab899be62478241231f62b46"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -160,10 +172,64 @@ dependencies = [
 ]
 
 [[package]]
+name = "derive_more"
+version = "0.99.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f33878137e4dafd7fa914ad4e259e18a4e8e532b9617a2d0150262bf53abfce"
+dependencies = [
+ "convert_case",
+ "proc-macro2",
+ "quote",
+ "rustc_version",
+ "syn 2.0.72",
+]
+
+[[package]]
+name = "editor"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "libd",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
+
+[[package]]
 name = "either"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60b1af1c220855b6ceac025d3f6ecdd2b7c4894bfe9cd9bda4fbb4bc7c0d4cf0"
+
+[[package]]
+name = "embedded-graphics"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "750082c65094fbcc4baf9ba31583ce9a8bb7f52cadfb96f6164b1bc7f922f32b"
+dependencies = [
+ "az",
+ "byteorder",
+ "embedded-graphics-core",
+ "float-cmp",
+ "micromath",
+]
+
+[[package]]
+name = "embedded-graphics-core"
+version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8b1239db5f3eeb7e33e35bd10bd014e7b2537b17e071f726a09351431337cfa"
+dependencies = [
+ "az",
+ "byteorder",
+]
 
 [[package]]
 name = "embedded-hal"
@@ -180,6 +246,18 @@ name = "embedded-hal"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "361a90feb7004eca4019fb28352a9465666b24f840f5c3cddf0ff13920590b89"
+
+[[package]]
+name = "enum_dispatch"
+version = "0.3.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa18ce2bc66555b3218614519ac839ddb759a7d6720732f979ef8d13be147ecd"
+dependencies = [
+ "once_cell",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.72",
+]
 
 [[package]]
 name = "executor"
@@ -201,13 +279,58 @@ dependencies = [
  "lazy_static",
  "lru",
  "riscv 0.10.1",
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
 name = "fdt"
 version = "0.2.0-alpha1"
 source = "git+https://github.com/repnop/fdt#2fb1409edd1877c714a0aa36b6a7c5351004be54"
+
+[[package]]
+name = "file_select"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "libd",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
+
+[[package]]
+name = "float-cmp"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1267f4ac4f343772758f7b1bdcbe767c218bbab93bb432acbf5162bbf85a6c4"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "gui_simple"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "libd",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
 
 [[package]]
 name = "hart"
@@ -263,6 +386,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "itoa"
+version = "1.0.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "49f1f14873335454500d59611f1cf4a4b0f786f9ac11f4312a78e4cf2566695b"
+
+[[package]]
 name = "kalloc"
 version = "0.1.0"
 dependencies = [
@@ -272,7 +401,7 @@ dependencies = [
  "kmem",
  "ksync",
  "log",
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -290,7 +419,7 @@ dependencies = [
  "crate_interface",
  "ksync",
  "log",
- "spin",
+ "spin 0.9.8",
  "thiserror-core",
 ]
 
@@ -306,7 +435,7 @@ dependencies = [
  "log",
  "nix",
  "riscv 0.11.1",
- "spin",
+ "spin 0.9.8",
  "utils",
  "vfs",
  "xmas-elf",
@@ -317,7 +446,7 @@ name = "kpath"
 version = "0.1.0"
 dependencies = [
  "log",
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -330,7 +459,7 @@ dependencies = [
  "kernel-sync",
  "log",
  "riscv 0.11.1",
- "spin",
+ "spin 0.9.8",
  "utils",
 ]
 
@@ -345,7 +474,7 @@ dependencies = [
  "log",
  "nix",
  "riscv 0.10.1",
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -354,7 +483,7 @@ version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbd2bcb4c963f2ddae06a2efc7e9f3591312473c50c6685e1f298068316e66fe"
 dependencies = [
- "spin",
+ "spin 0.9.8",
 ]
 
 [[package]]
@@ -363,7 +492,27 @@ version = "0.1.0"
 dependencies = [
  "bitflags 1.3.2",
  "buddy_system_allocator",
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
  "thiserror-core",
+ "tinybmp",
+ "virtio-input-decoder",
+]
+
+[[package]]
+name = "linked_list_allocator"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "549ce1740e46b291953c4340adcd74c59bcf4308f4cac050fd33ba91b7168f4a"
+dependencies = [
+ "spinning_top",
 ]
 
 [[package]]
@@ -407,9 +556,15 @@ checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
 
 [[package]]
 name = "memchr"
-version = "2.7.4"
+version = "2.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78ca9ab1a0babb1e7d5695e3530886289c18cf2f87ec19a575a0abdce112e3a3"
+checksum = "0ee1c47aaa256ecabcaea351eae4a9b01ef39ed810004e298d2511ed284b1525"
+
+[[package]]
+name = "micromath"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc4010833aea396656c2f91ee704d51a6f1329ec2ab56ffd00bfd56f7481ea94"
 
 [[package]]
 name = "nb"
@@ -435,6 +590,16 @@ dependencies = [
  "klog",
  "log",
  "numeric-enum-macro",
+]
+
+[[package]]
+name = "nom"
+version = "6.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6a7a9657c84d5814c6196b68bb4429df09c18b1573806259fba397ea4ad0d44"
+dependencies = [
+ "memchr",
+ "version_check",
 ]
 
 [[package]]
@@ -470,6 +635,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3fdb12b2476b595f9358c5161aa467c2438859caa136dec86c26fdd2efe17b92"
 
 [[package]]
+name = "paint"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "libd",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
+
+[[package]]
 name = "pantheon"
 version = "0.1.0"
 dependencies = [
@@ -500,12 +683,13 @@ dependencies = [
  "riscv 0.11.1",
  "sbi-rt",
  "smoltcp",
- "spin",
+ "spin 0.9.8",
  "task",
  "trap",
  "utils",
  "vfs",
  "virtio-drivers",
+ "virtio-drivers2",
  "visionfive2-sd",
  "xmas-elf",
 ]
@@ -611,6 +795,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustc_version"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfa0f585226d2e68097d4f95d113b15b83a82e819ab25717ec0590d9584ef366"
+dependencies = [
+ "semver",
+]
+
+[[package]]
+name = "ryu"
+version = "1.0.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f3cb5ba0dc43242ce17de99c180e96db90b235b8a9fdc9543c96d2209116bd9f"
+
+[[package]]
 name = "sbi-rt"
 version = "0.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -635,11 +834,67 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+name = "semver"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61697e0a1c7e512e84a621326239844a24d8207b4669b41bc18b32ea5cbf988b"
+
+[[package]]
+name = "serde"
+version = "1.0.204"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc76f558e0cbb2a839d37354c575f1dc3fdc6546b5be373ba43d95f231bf7c12"
+dependencies = [
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_derive"
+version = "1.0.204"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e0cd7e117be63d3c3678776753929474f3b04a43a080c744d6b0ae2a8c28e222"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.72",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.122"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "784b6203951c57ff748476b126ccb5e8e2959a5c19e5c617ab1956be3dbc68da"
+dependencies = [
+ "itoa",
+ "memchr",
+ "ryu",
+ "serde",
+]
+
+[[package]]
 name = "shell"
 version = "0.1.0"
 dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
  "libd",
- "spin",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
+
+[[package]]
+name = "shell2"
+version = "0.1.0"
+dependencies = [
+ "libd",
+ "spin 0.7.1",
 ]
 
 [[package]]
@@ -659,9 +914,24 @@ dependencies = [
 
 [[package]]
 name = "spin"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13287b4da9d1207a4f4929ac390916d64eacfe236a487e9a9f5b3be392be5162"
+
+[[package]]
+name = "spin"
 version = "0.9.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6980e8d7511241f8acf4aebddbb1ff938df5eebe98691418c4468d0b72a96a67"
+dependencies = [
+ "lock_api",
+]
+
+[[package]]
+name = "spinning_top"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b9eb1a2f4c41445a3a0ff9abc5221c5fcd28e1f13cd7c0397706f9ac938ddb0"
 dependencies = [
  "lock_api",
 ]
@@ -756,6 +1026,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tinybmp"
+version = "0.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "44873aee48dd30712dc2610209902a78b9033a0148ac03c6c3e73e4ca2f49838"
+dependencies = [
+ "embedded-graphics",
+ "nom",
+]
+
+[[package]]
 name = "trap"
 version = "0.1.0"
 dependencies = [
@@ -764,7 +1044,15 @@ dependencies = [
  "log",
  "paste",
  "riscv 0.11.1",
- "spin",
+ "spin 0.9.8",
+]
+
+[[package]]
+name = "uitest"
+version = "0.1.0"
+dependencies = [
+ "lazy_static",
+ "libd",
 ]
 
 [[package]]
@@ -784,9 +1072,9 @@ dependencies = [
 
 [[package]]
 name = "version_check"
-version = "0.9.4"
+version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49874b5167b65d7193b8aba1567f5c7d93d001cafc34600cee003eda787e483f"
+checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vfs"
@@ -803,7 +1091,7 @@ dependencies = [
  "lwext4_rust",
  "nix",
  "riscv 0.10.1",
- "spin",
+ "spin 0.9.8",
  "utils",
 ]
 
@@ -817,6 +1105,21 @@ dependencies = [
  "log",
  "zerocopy 0.6.6",
 ]
+
+[[package]]
+name = "virtio-drivers2"
+version = "0.1.0"
+dependencies = [
+ "bitflags 1.3.2",
+ "log",
+ "volatile",
+]
+
+[[package]]
+name = "virtio-input-decoder"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7292fc7f4de1afc0ded2e9b6e6c557d9cd594fca27a2217eb97a89d34cf5c6f5"
 
 [[package]]
 name = "visionfive2-sd"
@@ -833,6 +1136,30 @@ name = "void"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d"
+
+[[package]]
+name = "volatile"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8e76fae08f03f96e166d2dfda232190638c10e0383841252416f9cfe2ae60e6"
+
+[[package]]
+name = "window_manager"
+version = "0.1.0"
+dependencies = [
+ "derive_more",
+ "embedded-graphics",
+ "enum_dispatch",
+ "lazy_static",
+ "libd",
+ "linked_list_allocator",
+ "serde",
+ "serde_derive",
+ "serde_json",
+ "spin 0.7.1",
+ "tinybmp",
+ "virtio-input-decoder",
+]
 
 [[package]]
 name = "xmas-elf"

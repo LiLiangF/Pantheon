@@ -19,11 +19,13 @@ PRELIMINARY :=
 
 BUSYBOX := 
 
-RUNTESTS := 1
+RUNTESTS := 
 
 QEMU_RISCV := 
 
 TIME_TRACER := 
+
+UITEST := 1
 
 DEV := 
 
@@ -31,6 +33,10 @@ SH :=
 
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
+endif
+
+ifneq ($(UITEST), )
+	FEATURES += uitest
 endif
 
 ifneq ($(TIME_TRACER), )

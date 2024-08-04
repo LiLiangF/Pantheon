@@ -3,9 +3,16 @@ compile := cargo build --release
 
 BUILD_CRATES := \
 	initproc \
-	shell \
+	shell2 \
 	step1 \
 	runtests\
+	window_manager\
+	shell\
+	paint\
+	editor\
+	file_select\
+	uitest\
+	gui_simple\
 
 
 build:

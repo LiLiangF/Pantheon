@@ -677,13 +677,9 @@ impl Task {
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
         info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
-        self.fd_table.lock().close_on_exec();
-        // let mut trap_cx = TrapContext::app_init_context(entry_point, user_sp);
-        // trap_cx.set_a0(argc);
-        // trap_cx.set_a1(argv_base);
-        // trap_cx.set_a2(envp_base);
-        // trap_cx.set_a3(auxv_base);
-        // *self.trap_context_mut() = trap_cx;
+
+        // self.fd_table.lock().close_on_exec(); //需要加回去
+
         self.trap_context_mut().update_user_context(
             entry_point,
             user_sp,

@@ -266,7 +266,7 @@ impl Socket for UdpSocket {
                     if flags.contains(OpenFlags::O_NONBLOCK) {
                         info!("[UdpRecvFuture::poll] already set nonblock");
                         trace!("[UdpRecvFuture::poll] already set nonblock");
-                        return ((Err(Errno::EAGAIN), KernelEndpoint::Ip(None)));
+                        return (Err(Errno::EAGAIN), KernelEndpoint::Ip(None));
                     }
                     info!("[UdpSocket::read] UdpSocket::read can not recv");
                     trace!("[UdpSocket::read] UdpSocket::read can not recv");

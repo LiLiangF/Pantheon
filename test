@@ -1,0 +1,6 @@
+mkdir -p .cargo
+cp -rf cargo-config/* .cargo
+cd pantheon/kernel && make build
+make[1]: Entering directory '/home/kawaii/WorkSpace/Pantheon/pantheon/kernel'
+make[2]: Entering directory '/home/kawaii/WorkSpace/Pantheon/pantheon/user/apps'
+Building apps

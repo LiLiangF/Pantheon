@@ -7,6 +7,8 @@ export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 
 export ROOTFS  ?= $(ROOT)/part/img/sdcard-riscv.img
 
+export TESTFS  ?= $(ROOT)/fs.img
+
 
 export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 
@@ -14,6 +16,7 @@ KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
 KERNEL_BIN := $(KERNEL_ELF).bin
 
 SDCARD_BAK = $(ROOTFS).bak
+FS_BAK = $(TESTFS).bak
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
@@ -44,6 +47,9 @@ $(KERNEL_ASM): $(KERNEL_ELF)
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 
 
+fs-backup: 
+	@cp $(TESTFS) $(FS_BAK) 
+
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
@@ -69,7 +75,22 @@ clean:
 	@rm -f sbi-qemu
 	cargo clean
 
+run-uitest: sbi-qemu fs-backup
+	@cp $(KERNEL_BIN) kernel-qemu
+	@qemu-system-riscv64 \
+		-machine virt \
+		-nographic \
+		-kernel kernel-qemu \
+		-drive file=$(FS_BAK),if=none,format=raw,id=x0 \
+		-vnc :0\
+	        -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 \
+		-device virtio-net-device,netdev=net -netdev user,id=net\
+		-device virtio-gpu-device,xres=640,yres=480\
+		-device virtio-mouse-device\
+		-device virtio-keyboard-device
+	rm -f $(FS_BAK)
+
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
 
-.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard
+.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup

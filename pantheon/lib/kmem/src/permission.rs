@@ -8,6 +8,7 @@ pub enum MapType {
     Identical,
     Framed,
     Direct,
+    Linear(isize),
 }
 
 bitflags! {

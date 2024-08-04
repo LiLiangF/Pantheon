@@ -5,7 +5,7 @@ export BOARD  ?= qemu-virt
 export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 
-export ROOTFS  ?= $(ROOT)/part/img/sdcard-riscv.img
+export ROOTFS  ?= $(ROOT)/part/img/sdcard.img
 
 export TESTFS  ?= $(ROOT)/fs.img
 
@@ -17,6 +17,13 @@ KERNEL_BIN := $(KERNEL_ELF).bin
 
 SDCARD_BAK = $(ROOTFS).bak
 FS_BAK = $(TESTFS).bak
+# FS_IMG_DIR := .
+
+# FS_IMG := $(FS_IMG_DIR)/sdcard.img
+
+# FS := ext4
+
+# TEST_DIR := ./tests/24/final
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
@@ -53,7 +60,7 @@ fs-backup:
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
 
-run: sbi-qemu  backup
+run: sbi-qemu build backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	qemu-system-riscv64 $(QFLAGS)
 	rm -f $(SDCARD_BAK)
@@ -75,6 +82,21 @@ clean:
 	@rm -f sbi-qemu
 	cargo clean
 
+# fs-img:
+# 	@echo "\e[49;34m\e[1m----------Making fs.img-----------\e[0m"
+# 	@rm -f $(FS_IMG)
+# 	@mkdir -p $(FS_IMG_DIR)
+# 	@mkdir -p mnt
+# 	@dd if=/dev/zero of=$(FS_IMG) count=2048 bs=1M
+# 	@mkfs.ext4  -F -O ^metadata_csum_seed $(FS_IMG)
+# 	@echo "making ext4 image by using $(TEST_DIR)"
+# 	@mount $(FS_IMG) mnt
+# 	@cp -r $(TEST_DIR)/* mnt
+# 	@umount mnt
+# 	@rm -rf mnt
+# 	@chmod 777 $(FS_IMG)
+# 	@echo "building fs-img finished"
+
 run-uitest: sbi-qemu fs-backup
 	@cp $(KERNEL_BIN) kernel-qemu
 	@qemu-system-riscv64 \
@@ -93,4 +115,4 @@ run-uitest: sbi-qemu fs-backup
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
 
-.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup
+.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup fs-img

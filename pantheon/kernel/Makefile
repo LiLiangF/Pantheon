@@ -17,7 +17,7 @@ VF2 :=
 
 PRELIMINARY :=
 
-BUSYBOX := 
+BUSYBOX := 1
 
 RUNTESTS := 
 
@@ -25,7 +25,7 @@ QEMU_RISCV :=
 
 TIME_TRACER := 
 
-UITEST := 1
+UITEST := 
 
 DEV := 
 

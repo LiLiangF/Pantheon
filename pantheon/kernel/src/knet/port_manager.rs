@@ -123,7 +123,7 @@ pub fn port_manager_can_bind_find(
     );
     let mut port_manager = PORT_MANAGER.lock();
     if port > 0 {
-        let mut listen_table_guard = match socket_type {
+        let listen_table_guard = match socket_type {
             SocketType::Udp => port_manager
                 .udp_port_table
                 .entry(taskid)

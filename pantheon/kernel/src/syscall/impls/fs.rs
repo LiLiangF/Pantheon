@@ -267,7 +267,7 @@ pub fn sys_close(fd: usize) -> Result {
             .unwrap()
             .downcast_arc::<SocketInode>()
             .expect("Not a socket inode");
-        let mut socket = socketinode.inner();
+        let socket = socketinode.inner();
         remove_entry_by_taskid_and_fd(socket.socket_type(), task.get_taskid(), fd);
     }
 
@@ -637,7 +637,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
     let task = take_current_task();
     let cmd = FcntlFlags::from_bits(cmd).unwrap();
     trace!("[sys_fcntl] fd: {}, cmd: {:?}, arg: {:?}", fd, cmd, arg);
-    let mut fd_table = &mut task.fd_table.lock();
+    let fd_table = &mut task.fd_table.lock();
     match cmd {
         // F_SETFL：设置文件状态标志。它首先从参数arg中获取标志，然后设置文件描述符的标志。
         FcntlFlags::F_SETFL => {
@@ -674,8 +674,8 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
             if let Some(file) = fd_table.get(fd as usize) {
                 let new_flags = FcntlArgFlags::from_bits(arg as u32).ok_or(Errno::EINVAL)?;
                 if new_flags.contains(FcntlArgFlags::FD_CLOEXEC) {
-                    let mut old_flags = file.flags();
-                    old_flags = old_flags | OpenFlags::O_CLOEXEC;
+                    // let mut old_flags = file.flags();
+                    // old_flags = old_flags | OpenFlags::O_CLOEXEC;
                     // file.set_flags(old_flags | OpenFlags::O_CLOEXEC);
                     // file.set_cloexec();
                     info!("[sys_fcntl]: set file flags to {:?}", file.flags());
@@ -699,7 +699,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
                         .unwrap()
                         .downcast_arc::<SocketInode>()
                         .expect("Not a socket inode");
-                    let mut socket = socketinode.inner();
+                    let socket = socketinode.inner();
                     insert_fd_by_taskid_and_port(
                         socket.socket_type(),
                         task.get_taskid(),
@@ -719,8 +719,8 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
         FcntlFlags::F_DUPFD_CLOEXEC => {
             trace!("[sys_fcntl] F_DUPFD_CLOEXEC");
             if let Some(file) = fd_table.get(fd as usize) {
-                let mut old_flags = file.flags();
-                old_flags = old_flags | OpenFlags::O_CLOEXEC;
+                // let mut old_flags = file.flags();
+                // old_flags = old_flags | OpenFlags::O_CLOEXEC;
                 // drop(old_flags);
                 // println!("FcntlFlags::F_DUPFD_CLOEXEC_flags {:?}", file.flags());
                 // file.set_flags(old_flags | OpenFlags::O_CLOEXEC);
@@ -732,7 +732,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
                         .unwrap()
                         .downcast_arc::<SocketInode>()
                         .expect("Not a socket inode");
-                    let mut socket = socketinode.inner();
+                    let socket = socketinode.inner();
                     insert_fd_by_taskid_and_port(
                         socket.socket_type(),
                         task.get_taskid(),
@@ -763,7 +763,7 @@ pub fn sys_fcntl(fd: i32, cmd: usize, arg: usize) -> Result {
 pub fn sys_newfstatat(dirfd: isize, pathname: *const u8, satabuf: usize, _flags: usize) -> Result {
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
-    let mut path = translated_str(pathname);
+    let path = translated_str(pathname);
     // println!(
     //     "[sys_newfstatat] drifd:{}, flags:{}, path {},",
     //     dirfd, _flags, path
@@ -869,8 +869,8 @@ pub fn sys_utimensat(
     let inner = task.pcb();
     let fd_table = task.fd_table.lock();
 
-    let mut time0 = TimeSpec::empty();
-    let mut time1 = TimeSpec::empty();
+    let time0;
+    let time1;
 
     let time = TimeSpec::from_ticks(get_time());
     let mut time_info = InodeTime::empty();
@@ -914,7 +914,7 @@ pub fn sys_utimensat(
         } else {
             let pathname = translated_str(pathname);
             let path = inner.get_work_path().cd(pathname);
-            let file = open(
+            let _file = open(
                 path,
                 OpenFlags::O_RDWR | OpenFlags::O_CREATE,
                 CreateMode::empty(),
@@ -1260,7 +1260,7 @@ pub fn sys_statfs(path: *const u8, buf: *mut Statfs) -> Result {
     // let token = current_user_token();
     // let mut userbuf = UserBuffer::wrap(translated_bytes_buffer(token, buf,
     // size_of::<Statfs>())); userbuf.write(Statfs::new().as_bytes());
-    let mut stat = Statfs::new();
+    let stat = Statfs::new();
     let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::<Statfs>())?;
     userwriter.copy_one_to_user(&stat, 0);
     Ok(0)

@@ -246,13 +246,13 @@ pub trait Socket: Debug + Send + Sync {
     //     Some(self)
     // }
 
-    fn pollin(&mut self, waker: Option<Waker>) -> GeneralRes<bool> {
+    fn pollin(&mut self, _waker: Option<Waker>) -> GeneralRes<bool> {
         // todo:一定要实现，io相关，ioqueue
         debug!("[Socket_trait::pollin] enter default");
         Ok(true)
     }
 
-    fn pollout(&mut self, waker: Option<Waker>) -> GeneralRes<bool> {
+    fn pollout(&mut self, _waker: Option<Waker>) -> GeneralRes<bool> {
         // todo:一定要实现，io相关，ioqueue
         debug!("[File::pollin] enter default");
         Ok(true)

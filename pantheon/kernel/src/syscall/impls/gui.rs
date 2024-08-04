@@ -39,7 +39,7 @@ pub fn sys_framebuffer() -> Result {
     // println!("pn_offset {:?}", pn_offset);
     let task = take_current_task();
     // let mut inner = task.inner_exclusive_access();
-    let mut memory_set = &mut task.memory_set.lock();
+    let memory_set = &mut task.memory_set.lock();
 
     memory_set.insert_linear_area(
         (FB_VADDR as usize).into(),
@@ -56,7 +56,7 @@ pub fn sys_framebuffer_flush() -> Result {
 }
 
 pub fn sys_event_get() -> Result {
-    let mut event = MOUSE_DEVICE.read_event() as isize;
+    let event = MOUSE_DEVICE.read_event() as isize;
     if event == 0 {
         Ok(KEYBOARD_DEVICE.read_event() as isize)
     } else {

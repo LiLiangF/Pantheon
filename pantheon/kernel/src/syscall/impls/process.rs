@@ -491,7 +491,7 @@ pub fn sys_exit_group(exit_code: i32) -> Result {
 
 // clock_gettime 113
 pub fn sys_clock_gettime(clock_id: usize, ts: *mut u64) -> Result {
-    let mut ts = ts as *mut TimeSpec;
+    let ts = ts as *mut TimeSpec;
     trace!(
         "[sys_clock_gettime] enter, clock_id: {}, ts: {:?}",
         clock_id,
@@ -560,7 +560,6 @@ pub fn sys_prlimit64(
     old_limit: *mut RLimit,
 ) -> Result {
     if pid == 0 {
-        let task = take_current_task();
         let resource = if resource == 7 {
             Resource::NOFILE
         } else {

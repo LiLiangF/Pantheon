@@ -116,7 +116,7 @@ pub fn sys_sigprocmask(
         }
     }
     if set as usize != 0 {
-        let mut new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
+        let new_set = unsafe { SigMask::from_bits(*set as usize).ok_or(Errno::EINVAL)? };
 
         // trace!(
         //     "[sys_sigprocmask](how {} new_set: {:?},old_set: {:?})",

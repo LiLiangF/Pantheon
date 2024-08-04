@@ -64,7 +64,7 @@ impl Future for IOMulFuture {
         let mut cnt = 0;
         let this = unsafe { self.get_unchecked_mut() };
         for fd in this.fds.iter_mut() {
-            let mut fd_table = take_current_task().fd_table.lock();
+            let fd_table = take_current_task().fd_table.lock();
             // info!("get fd_table");
             if let Some(file) = fd_table.get(fd.fd as usize) {
                 if let Some(events) = PollEvent::from_bits(fd.events as u16) {

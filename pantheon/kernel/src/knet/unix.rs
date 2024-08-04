@@ -77,6 +77,7 @@ impl StreamSocket {
     // }
 }
 
+#[allow(unused_must_use)]
 impl Socket for StreamSocket {
     fn bind(
         &mut self,
@@ -342,8 +343,8 @@ impl Socket for SeqpacketSocket {
     fn read<'a>(
         &'a mut self,
         buf: &'a mut [u8],
-        sockfd: usize,
-        flags: u32,
+        _sockfd: usize,
+        _flags: u32,
     ) -> SysFuture<(Result, super::address::KernelEndpoint)> {
         Box::pin(async move {
             let mut buffer = self.buffer.lock();
@@ -363,15 +364,14 @@ impl Socket for SeqpacketSocket {
     fn write<'a>(
         &'a self,
         buf: &'a [u8],
-        dest_point: Option<super::address::KernelEndpoint>,
-        flags: u32,
+        _dest_point: Option<super::address::KernelEndpoint>,
+        _flags: u32,
     ) -> AsyscallRet {
         Box::pin(async move {
             if self.peer_inode.is_none() {
                 return Err(Errno::ENOTCONN);
             }
 
-            let peer_inode = self.peer_inode.clone().unwrap();
             let mut buffer = self.buffer.lock();
             let len = buf.len();
             if buffer.capacity() - buffer.len() < len {

@@ -16,7 +16,7 @@ BUILD_CRATES := \
 
 
 build:
-	@echo "Building apps"
+	@echo "\e[49;34m\e[1m----------Build Apps-----------\e[0m"
 	@$(foreach dir, $(BUILD_CRATES), (cd $(dir) && $(compile) && cd ..);)
 
 all: build

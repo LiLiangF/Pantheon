@@ -127,7 +127,7 @@ pub fn sys_bind(sockfd: usize, addr: usize, addrlen: usize) -> Result {
         },
         SocketType::Udp => {
             // // 检测端口是否已被占用
-            if let KernelEndpoint::Ip(Some(mut ip)) = endpoint {
+            if let KernelEndpoint::Ip(Some(ip)) = endpoint {
                 match port_manager_can_bind_find(SocketType::Udp, ip.port, taskid) {
                     Some(old_fds) => {
                         info!(
@@ -524,7 +524,7 @@ pub fn sys_getsockname(sockfd: usize, addr: usize, addrlen: *mut u32) -> Result 
         .downcast_arc::<SocketInode>()
         .expect("Not a socket inode");
     info!("[sys_getsockname]");
-    let mut socket = socketinode.inner();
+    let socket = socketinode.inner();
     let kernel_endpoint: KernelEndpoint = socket.get_loacl_endpoint().ok_or(Errno::ENOTSOCK)?;
     info!("[sys_getsockname]");
     let sockaddr_in = SockAddr::from(kernel_endpoint);

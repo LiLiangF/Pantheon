@@ -1,5 +1,4 @@
 use arch::interrupt::{disable_visit_user_memory, enable_visit_user_memory};
-use riscv::register::sstatus;
 
 pub struct EnvContext {
     sum: usize,

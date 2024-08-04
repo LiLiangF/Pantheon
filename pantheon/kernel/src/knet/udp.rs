@@ -34,6 +34,7 @@ pub struct UdpSocket {
     metadata: SocketMetadata,
 }
 pub const MAX_BUFFER_SIZE: usize = 1 << 17; // 128KB
+#[allow(unused_must_use)]
 impl Socket for UdpSocket {
     fn bind(
         &mut self,
@@ -100,7 +101,7 @@ impl Socket for UdpSocket {
             // 然后分配了内核的随机端口
             let mut sockets = SOCKET_SET.lock();
             let socket = sockets.get_mut::<udp::Socket>(self.handle);
-            let mut local = socket.endpoint();
+            let local = socket.endpoint();
 
             info!("[Udp::connect] local: {:?}", local);
             if local.port == 0 {
@@ -231,7 +232,7 @@ impl Socket for UdpSocket {
                 // debug!("Wait22 to Read");
                 let mut sockets = SOCKET_SET.lock();
                 let handle = self.handle;
-                let mut socket = sockets.get_mut::<udp::Socket>(handle);
+                let socket = sockets.get_mut::<udp::Socket>(handle);
                 trace!(
                     "[UdpSocket::read] {:?} <- {:?}",
                     socket.endpoint(),
@@ -319,7 +320,7 @@ impl Socket for UdpSocket {
             // NET_INTERFACE.poll();
             let mut sockets = SOCKET_SET.lock();
             let handle = self.handle;
-            let mut socket = sockets.get_mut::<udp::Socket>(handle);
+            let socket = sockets.get_mut::<udp::Socket>(handle);
             let flags = OpenFlags::from_bits(flags).unwrap();
             // let meta = UdpMetadata {
             //     endpoint: *remote_endpoint,
@@ -383,7 +384,7 @@ impl Socket for UdpSocket {
         NET_INTERFACE.poll();
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handle;
-        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        let socket = sockets.get_mut::<udp::Socket>(handle);
         info!("[Udp::pollin] {} enter", handle);
         if socket.can_recv() {
             log::info!("[Udp::pollin] {} recv buf have item", handle);
@@ -405,7 +406,7 @@ impl Socket for UdpSocket {
         NET_INTERFACE.poll();
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handle;
-        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        let socket = sockets.get_mut::<udp::Socket>(handle);
         info!("[Udp::pollin] {} enter", handle);
 
         if socket.can_send() {
@@ -488,7 +489,7 @@ impl Drop for UdpSocket {
         );
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handle;
-        let mut socket = sockets.get_mut::<udp::Socket>(handle);
+        let socket = sockets.get_mut::<udp::Socket>(handle);
         if socket.is_open() {
             socket.close();
         }

@@ -68,7 +68,6 @@ impl File for SocketFile {
         Box::pin(async move {
             let flag = self.flags();
             let flag_bits = flag.bits();
-            drop(flag);
             let socketinode = self
                 .inode()
                 .unwrap()
@@ -86,7 +85,6 @@ impl File for SocketFile {
             // }
             let flag = self.flags();
             let flag_bits = flag.bits();
-            drop(flag);
             let socketinode = self
                 .inode()
                 .unwrap()

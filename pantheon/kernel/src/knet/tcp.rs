@@ -97,6 +97,7 @@ impl SocketMetadata {
         }
     }
 }
+#[allow(unused_must_use)]
 impl Socket for TcpSocket {
     fn bind(
         &mut self,
@@ -252,7 +253,7 @@ impl Socket for TcpSocket {
             let remote_endpoint = self.do_accept(old_flags).await?;
             let remote_endpoint = KernelEndpoint::Ip(Some(remote_endpoint));
             // 创建一个新的socket，并将原来的endpoint绑定到新的上去
-            let mut new_socket = Self::create_new_socket();
+            let new_socket = Self::create_new_socket();
             // 为新的连接创建一个新的handle
             let mut socket_set_guard = SOCKET_SET.lock();
             let new_handle = socket_set_guard.add(new_socket);
@@ -328,7 +329,7 @@ impl Socket for TcpSocket {
         info!("[TcpSocket::shutdown] how {:?}", how);
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handles.get(0).unwrap();
-        let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+        let socket = sockets.get_mut::<tcp::Socket>(*handle);
         if how.contains(ShutdownType::RCV_SHUTDOWN) {
             info!("[TcpSocket::shutdown] socket close");
             socket.close();
@@ -345,7 +346,7 @@ impl Socket for TcpSocket {
 
     fn get_loacl_endpoint(&self) -> Option<KernelEndpoint> {
         info!("[TcpSocket::get_local_endpoint] enter get local endpoint");
-        let mut listen_endpoint = self.local_endpoint.unwrap();
+        let listen_endpoint = self.local_endpoint.unwrap();
         let addr = if listen_endpoint.addr.is_none() {
             IpAddress::v4(127, 0, 0, 1)
         } else {
@@ -447,20 +448,20 @@ impl Socket for TcpSocket {
             info!("[TcpSocket::read]");
             let mut sockets = SOCKET_SET.lock();
             let handle = self.handles.get(0).unwrap();
-            let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+            let socket = sockets.get_mut::<tcp::Socket>(*handle);
             self.remote_endpoint = socket.remote_endpoint();
             let flags = OpenFlags::from_bits(flags).unwrap();
             // let current_task = take_current_task();
             // let mut fdtable = current_task.fd_table.lock();
             // let old_file = fdtable.get(sockfd).unwrap();
             // let old_flags = old_file.flags();
-            drop(socket);
+            // drop(socket);
             drop(sockets);
             loop {
                 NET_INTERFACE.poll();
                 let mut sockets = SOCKET_SET.lock();
                 let handle = self.handles.get(0).unwrap();
-                let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+                let socket = sockets.get_mut::<tcp::Socket>(*handle);
                 // 如果socket已经关闭，返回错误
                 // if !socket.is_active() {
                 //     info!("[TcpSocket::read] Tcp Socket Read Error, socket is closed");
@@ -577,7 +578,7 @@ impl Socket for TcpSocket {
             info!("[TcpSocket::write]");
             let mut sockets = SOCKET_SET.lock();
             let handle = self.handles.get(0).unwrap();
-            let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+            let socket = sockets.get_mut::<tcp::Socket>(*handle);
             let flags = OpenFlags::from_bits(flags).unwrap();
             // 使用is_open()检查socket是否打开，使用can_send()检查是否可以发送数据，
             // 使用send_slice()发送数据
@@ -627,7 +628,7 @@ impl Socket for TcpSocket {
         NET_INTERFACE.poll();
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handles.get(0).unwrap();
-        let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+        let socket = sockets.get_mut::<tcp::Socket>(*handle);
         info!("[TcpSocket::pollin] Tcp_handle:{} enter pollin", *handle);
         trace!("[TcpSocket::pollin] Tcp_handle:{} enter pollin", *handle);
         // 如果套接字可以接收数据（socket.can_recv() 返回 true），则打印日志并返回
@@ -670,7 +671,7 @@ impl Socket for TcpSocket {
         NET_INTERFACE.poll();
         let mut sockets = SOCKET_SET.lock();
         let handle = self.handles.get(0).unwrap();
-        let mut socket = sockets.get_mut::<tcp::Socket>(*handle);
+        let socket = sockets.get_mut::<tcp::Socket>(*handle);
         info!("Tcp_handle:{} enter pollout", *handle);
         if socket.can_send() {
             info!("[Tcp::pollout] {} tx buf have slots", *handle);
@@ -855,8 +856,7 @@ impl<'a> Future for TcpAcceptFuture<'a> {
         // todo:Get the corresponding activated handler
         // 从自己的套接字集合并查找第一个处于活动状态的套接字的索引位置
 
-        let mut socket =
-            socket_set_guard.get_mut::<tcp::Socket>(*self.socket.handles.get(0).unwrap());
+        let socket = socket_set_guard.get_mut::<tcp::Socket>(*self.socket.handles.get(0).unwrap());
         // 判断是否is_open
         if !socket.is_open() {
             info!("[TcpAcceptFuture::poll] this socket is not open");
@@ -891,7 +891,7 @@ impl<'a> Future for TcpAcceptFuture<'a> {
         cx.waker().clone().wake();
         // return Poll::Pending;
         let pending = take_current_task().pending_signals.lock();
-        if let Some(siginfo) = pending.has_expect_signal(vec![Signal::SIGALRM]) {
+        if let Some(_siginfo) = pending.has_expect_signal(vec![Signal::SIGALRM]) {
             return Poll::Ready(Err(Errno::EINTR));
         } else {
             return Poll::Pending;
@@ -929,8 +929,7 @@ impl<'a> Future for TcpRecvFuture<'a> {
         // todo:Get the corresponding activated handler
         // 从自己的套接字集合并查找第一个处于活动状态的套接字的索引位置
 
-        let mut socket =
-            socket_set_guard.get_mut::<tcp::Socket>(*self.socket.handles.get(0).unwrap());
+        let socket = socket_set_guard.get_mut::<tcp::Socket>(*self.socket.handles.get(0).unwrap());
 
         if socket.state() == tcp::State::CloseWait || socket.state() == tcp::State::TimeWait {
             info!("[TcpRecvFuture::poll] state become {:?}", socket.state());

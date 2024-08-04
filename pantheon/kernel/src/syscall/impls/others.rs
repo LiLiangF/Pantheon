@@ -56,7 +56,7 @@ pub fn sys_gettimeofday(buf: *mut TimeVal) -> Result {
     // let buffers = translated_bytes_buffer(token, buf,
     // core::mem::size_of::<TimeVal>()); let mut userbuf =
     // UserBuffer::wrap(buffers); userbuf.write(get_timeval().as_bytes());
-    let mut timeval = get_timeval();
+    let timeval = get_timeval();
     let mut userwriter = UserBufferWriter::new(buf, core::mem::size_of::<TimeVal>())?;
     let _ = userwriter.copy_one_to_user(&timeval, 0);
 
@@ -192,7 +192,7 @@ pub fn sys_setitimer(which: i32, new_value: *const itimerval, old_value: *mut it
                         if let Some(interval_timer) = interval_timer.as_ref() {
                             let mut timer = interval_timer.timer_value;
                             let mut it_value = timer.it_value;
-                            let mut it_interval = timer.it_interval;
+                            let it_interval = timer.it_interval;
                             if it_value == zero {
                                 info!("[sys_setitimer] callback timer.it_value is zero");
                                 timer.it_value = Duration::ZERO.into();

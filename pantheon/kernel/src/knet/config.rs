@@ -89,8 +89,8 @@ impl KernelNetInterface {
         let mut binding = self.inner.lock();
         // info!("11111");
         let inner = binding.as_mut().unwrap();
-        let mut iface = &mut inner.iface;
-        let mut device = &mut inner.device;
+        let iface = &mut inner.iface;
+        let device = &mut inner.device;
         let mut sockets = SOCKET_SET.lock();
         // info!("get sockets and enter iface poll");
         let a = iface.poll(

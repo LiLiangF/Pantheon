@@ -82,14 +82,14 @@ endif
 # 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $(KERNEL_BIN)
 
 kernel:
-	@echo "build kernel..."
+	@echo "\e[49;34m\e[1m----------Build Kernel-----------\e[0m"
 	mkdir -p .cargo
 	cp -rf cargo-config/* .cargo
 	cargo build $(CARGO_ARGS)
 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $(KERNEL_BIN)
 
 build: initproc  kernel
-	@echo "FINISHED"
+	@echo "\e[49;34m\e[1m----------Build Finish-----------\e[0m"
 
 initproc:
 	@cd ../user/apps && make build

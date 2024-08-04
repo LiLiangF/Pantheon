@@ -51,7 +51,7 @@ pub fn sys_mmap(
     let task = take_current_task();
     let fd_table = task.fd_table.lock();
     let prot = MmapProts::from_bits(prot).expect("unsupported mmap prot");
-    let mut flags = MmapFlags::from_bits(flags).expect("unsupported mmap flags");
+    let flags = MmapFlags::from_bits(flags).expect("unsupported mmap flags");
     info!(
         "[sys_mmap]: start...  addr {:#x}, len {:#x}, fd {}, offset {:#x}, flags {:?}, prot {:?}",
         addr, length, fd, offset, flags, prot
@@ -78,7 +78,7 @@ pub fn sys_shmget(key: usize, size: usize, shmflg: usize) -> Result {
     info!("create shm");
     let size = (size + PAGE_SIZE - 1) / PAGE_SIZE * PAGE_SIZE;
     assert!(size % PAGE_SIZE == 0);
-    let mut new_key = key;
+    let new_key;
     if key == IPC_PRIVATE {
         new_key = create_shm(key, size, shmflg);
     } else {

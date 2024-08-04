@@ -247,6 +247,7 @@ pub fn list_apps(path: AbsolutePath) {
     // ls(path, layer);
 }
 
+#[allow(unused_must_use)]
 pub fn open(
     path: AbsolutePath,
     flags: OpenFlags,

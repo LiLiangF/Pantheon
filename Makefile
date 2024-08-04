@@ -46,10 +46,6 @@ ifeq ($(BOARD), qemu-virt)
 	QFLAGS += -bios sbi-qemu
 endif
 
-# File targets
-$(KERNEL_ASM): $(KERNEL_ELF)
-	@$(OBJDUMP) $(DISASM_ARGS) $(KERNEL_ELF) > $(KERNEL_ASM)
-	@echo "Updated: $(KERNEL_ASM)"
 
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 
@@ -97,7 +93,17 @@ clean:
 # 	@chmod 777 $(FS_IMG)
 # 	@echo "building fs-img finished"
 
-run-uitest: sbi-qemu fs-backup
+
+build-gui:
+	@echo "\e[49;34m\e[1m----------Building user-----------\e[0m"
+	@cd pantheon/user/apps && make build
+	@echo "\e[49;34m\e[1m----------Making fs.img-----------\e[0m"
+	@./make_fs.sh
+	@echo "\e[49;34m\e[1m----------Building kernel---------\e[0m"
+	@cd pantheon/kernel && make kernel
+
+run-uitest: sbi-qemu build-gui fs-backup
+	@echo "\e[49;34m\e[1m----------GUI Test-----------\e[0m"
 	@cp $(KERNEL_BIN) kernel-qemu
 	@qemu-system-riscv64 \
 		-machine virt \
@@ -115,4 +121,4 @@ run-uitest: sbi-qemu fs-backup
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
 
-.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup fs-img
+.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup fs-img build-gui

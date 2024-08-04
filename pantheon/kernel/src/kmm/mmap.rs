@@ -117,6 +117,7 @@ impl MmapPage {
         }
         self.valid = true;
     }
+    #[allow(unused_must_use)]
     async fn read_from_file(&mut self, token: usize) {
         #[cfg(feature = "time_tracer")]
         time_trace!("mmap_read_from_file");

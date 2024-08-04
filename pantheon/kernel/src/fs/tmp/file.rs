@@ -61,6 +61,7 @@ impl TmpFile {
 //     Arc::new(root(fs.clone()))
 // });
 
+#[allow(unused_must_use)]
 impl File for TmpFile {
     fn file_meta(&self) -> Result<Arc<FileMeta>, Errno> {
         Ok(self.file_meta.clone())

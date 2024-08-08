@@ -3,7 +3,7 @@ MUSL_PREFIX = riscv64-linux
 MUSL_GCC = $(MUSL_PREFIX)-gcc
 MUSL_STRIP = $(MUSL_PREFIX)-strip
 
-build_all: busybox lua lmbench libctest iozone libc-bench netperf iperf unix-bench cyclictest time-test test_all true copy-file-range-test interrupts-test 
+build_all: busybox lua lmbench libctest iozone libc-bench netperf iperf unix-bench cyclictest time-test test_all true copy-file-range-test interrupts-test ltp
 	mkdir -p sdcard/lib/glibc
 	cp -d /usr/riscv64-linux-gnu/lib/*.so* sdcard/lib/glibc
 	chmod +x sdcard/*_testcode.sh
@@ -91,8 +91,8 @@ interrupts-test: .PHONY
 	cp $@/$@-* sdcard/
 
 ltp: .PHONY
-	cd ltp-full-20240524 && ./configure --host=riscv64-linux-gnu --prefix /code/sdcard/ltp && make -j$(NPROC) && make install
-	cp scripts/ltp/ltp_testcode.sh sdcard/ltp_testcode.sh
+	cd ltp-full-20240524 && make autotools && ./configure --host=riscv64-linux-gnu --prefix /code/sdcard/ltp && make -j$(NPROC) && make install
+	cp scripts/ltp/* sdcard/
 
 sdcard: build_all .PHONY
 	dd if=/dev/zero of=sdcard.img count=2048 bs=1M

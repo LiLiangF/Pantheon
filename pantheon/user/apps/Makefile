@@ -10,7 +10,7 @@ BUILD_CRATES := \
 	shell\
 	paint\
 	editor\
-	file_select\
+	FILE_SELECT\
 	uitest\
 	gui_simple\
 

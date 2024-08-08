@@ -8,7 +8,7 @@ members = [
   "pantheon/user/apps/window_manager",
   "pantheon/user/apps/shell",
   "pantheon/user/apps/editor",
-  "pantheon/user/apps/file_select",
+  "pantheon/user/apps/FILE_SELECT",
   "pantheon/user/apps/paint",
   "pantheon/user/apps/uitest",
   "pantheon/user/apps/gui_simple",

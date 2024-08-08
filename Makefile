@@ -19,11 +19,8 @@ SDCARD_BAK = $(ROOTFS).bak
 FS_BAK = $(TESTFS).bak
 # FS_IMG_DIR := .
 
-# FS_IMG := $(FS_IMG_DIR)/sdcard.img
-
-# FS := ext4
-
-# TEST_DIR := ./tests/24/final
+TEST_DIR := ./tests/final
+FS_IMG := ./sdcard.img
 
 export OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
@@ -50,8 +47,8 @@ endif
 backup: 
 	@cp $(ROOTFS) $(SDCARD_BAK) 
 
-fs-backup: 
-	@cp $(TESTFS) $(FS_BAK) 
+# fs-backup: 
+# 	@cp $(TESTFS) $(FS_BAK) 
 
 sbi-qemu:
 	@cp $(SBI) sbi-qemu
@@ -76,22 +73,22 @@ debug-client:
 clean:
 	@rm -f kernel-qemu
 	@rm -f sbi-qemu
+	@rm -f sdcard.img
 	cargo clean
 
-# fs-img:
-# 	@echo "\e[49;34m\e[1m----------Making fs.img-----------\e[0m"
-# 	@rm -f $(FS_IMG)
-# 	@mkdir -p $(FS_IMG_DIR)
-# 	@mkdir -p mnt
-# 	@dd if=/dev/zero of=$(FS_IMG) count=2048 bs=1M
-# 	@mkfs.ext4  -F -O ^metadata_csum_seed $(FS_IMG)
-# 	@echo "making ext4 image by using $(TEST_DIR)"
-# 	@mount $(FS_IMG) mnt
-# 	@cp -r $(TEST_DIR)/* mnt
-# 	@umount mnt
-# 	@rm -rf mnt
-# 	@chmod 777 $(FS_IMG)
-# 	@echo "building fs-img finished"
+sdcard:
+	@echo "\e[49;34m\e[1m----------Making sdcard-----------\e[0m"
+	@rm -f $(FS_IMG)
+	@dd if=/dev/zero of=$(FS_IMG) count=2048 bs=1M
+	@sudo losetup -f $(FS_IMG)
+	@mkfs.ext4  -F -O ^metadata_csum_seed $(FS_IMG)
+	@mkdir -p mnt
+	@sudo mount $(FS_IMG) mnt
+	@sudo cp -r $(TEST_DIR)/* mnt
+	@sudo umount mnt
+	@sudo rm -rf mnt
+	@sudo chmod 777 $(FS_IMG)
+	@echo "\e[49;34m\e[1m----------Making sdcard finished-----------\e[0m"
 
 
 build-gui:
@@ -102,23 +99,26 @@ build-gui:
 	@echo "\e[49;34m\e[1m----------Building kernel---------\e[0m"
 	@cd pantheon/kernel && make kernel
 
-run-uitest: sbi-qemu build-gui fs-backup
+run-uitest: sbi-qemu
 	@echo "\e[49;34m\e[1m----------GUI Test-----------\e[0m"
 	@cp $(KERNEL_BIN) kernel-qemu
 	@qemu-system-riscv64 \
 		-machine virt \
 		-nographic \
 		-kernel kernel-qemu \
-		-drive file=$(FS_BAK),if=none,format=raw,id=x0 \
+		-drive file=$(TESTFS),if=none,format=raw,id=x0 \
 		-vnc :0\
 	        -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0 \
 		-device virtio-net-device,netdev=net -netdev user,id=net\
 		-device virtio-gpu-device,xres=640,yres=480\
 		-device virtio-mouse-device\
 		-device virtio-keyboard-device
-	rm -f $(FS_BAK)
+
+gnvc:
+	@echo "\e[49;34m\e[1m----------Open Viewer-----------\e[0m"
+	gvncviewer localhost
 
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
 
-.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard fs-backup fs-img build-gui
+.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard build-gui

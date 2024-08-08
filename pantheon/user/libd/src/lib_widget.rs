@@ -1145,8 +1145,10 @@ impl WidgetPaint {
         file_name.push('\0');
         let data: String = serde_json::to_string(&self.data).unwrap();
         let fd = open(&file_name, OpenFlags::O_RDWR | OpenFlags::O_CREATE);
+        println!("save_file");
         if fd >= 0 {
             let len = write(fd as usize, data.as_bytes()) as usize;
+            println!("write file len:{:?}", len);
         };
 
         println!("SAVE SUCCESS:{}", data);

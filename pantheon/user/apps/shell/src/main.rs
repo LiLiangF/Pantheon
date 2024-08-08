@@ -91,16 +91,25 @@ pub fn main() -> i32 {
 
                         // exec
                         _ => {
-                            if file_names.contains(&command) {
-                                let exec_command = command + "\0";
-                                let pid = fork();
-                                if pid == 0 {
-                                    execve(
-                                        &exec_command.as_str(),
-                                        &[core::ptr::null::<u8>()],
-                                        &[core::ptr::null::<u8>()],
-                                    );
-                                }
+                            // if file_names.contains(&command) {
+                            //     let exec_command = command + "\0";
+                            //     let pid = fork();
+                            //     if pid == 0 {
+                            //         execve(
+                            //             &exec_command.as_str(),
+                            //             &[core::ptr::null::<u8>()],
+                            //             &[core::ptr::null::<u8>()],
+                            //         );
+                            //     }
+                            // }
+                            let exec_command = command + "\0";
+                            let pid = fork();
+                            if pid == 0 {
+                                execve(
+                                    &exec_command.as_str(),
+                                    &[core::ptr::null::<u8>()],
+                                    &[core::ptr::null::<u8>()],
+                                );
                             }
                         }
                     }

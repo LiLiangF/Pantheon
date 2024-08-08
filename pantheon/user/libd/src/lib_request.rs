@@ -319,7 +319,7 @@ impl Request {
         raw_data
     }
     pub fn decode(raw_data: &[u8]) -> Option<Self> {
-        // println!("raw_data:{:?}", raw_data);
+        println!("raw_data:{:?}", raw_data);
         let request_type =
             RequestType::decode(u32::from_be_bytes(raw_data[1..5].try_into().unwrap()));
         let mut offset = 5;

@@ -13,7 +13,7 @@ FEATURES :=
 
 MULTICORE := 
 
-VF2 :=
+VF2 := 1
 
 PRELIMINARY :=
 

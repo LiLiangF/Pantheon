@@ -126,7 +126,6 @@ pub(crate) fn first_init(hart_id: usize, dtb: usize) {
     init_bss();
     early_init_logging();
 
-    // platform::init(hart_id, dtb);
     let platform_info = platform_info_from_dtb(dtb);
     println!("{:#?}", platform_info);
     kmm::init();
@@ -150,8 +149,12 @@ pub(crate) extern "C" fn second_init(hart_id: usize, dtb: usize) {
 // 对于visionfive2来说，0号核只有M态，因此不进行唤醒
 #[allow(unused)]
 pub fn init_other_hart(hart_id: usize) {
-    let start_hart = 0; // qemu
     let aux_core_func = (_second_start as usize) & (!VIRT_ADDR_OFFSET);
+    let start_hart = if cfg!(any(feature = "vf2", feature = "hifive")) {
+        1
+    } else {
+        0
+    };
     for i in start_hart..NCPU {
         if i != hart_id {
             println!("[init_other_hart] secondary addr: {:#x}", aux_core_func);

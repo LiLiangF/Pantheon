@@ -50,16 +50,16 @@ pub fn init_device() {
         }
     }
 
-    // #[cfg(feature = "vf2")]
-    // match PROBE.get().unwrap().probe_sdio() {
-    //     Some(sdio) => init_block_device(sdio, None),
-    //     None => {
-    //         panic!("There is no sdio device");
-    //     }
-    // }
+    #[cfg(feature = "vf2")]
+    match PROBE.get().unwrap().probe_sdio() {
+        Some(sdio) => init_block_device(sdio, None),
+        None => {
+            panic!("There is no sdio device");
+        }
+    }
 
-    #[cfg(any(feature = "hifive", feature = "vf2"))]
-    init_net(None);
+    // #[cfg(any(feature = "hifive", feature = "vf2"))]
+    // init_net(None);
 }
 
 pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {

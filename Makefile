@@ -15,6 +15,8 @@ export SBI ?= $(ROOT)/part/bin/rustsbi-qemu.bin
 KERNEL_ELF := ./target/$(TARGET)/$(MODE)/pantheon
 KERNEL_BIN := $(KERNEL_ELF).bin
 
+TFTPBOOT := /work/tftpboot/
+
 SDCARD_BAK = $(ROOTFS).bak
 FS_BAK = $(TESTFS).bak
 # FS_IMG_DIR := .
@@ -118,7 +120,11 @@ gnvc:
 	@echo "\e[49;34m\e[1m----------Open Viewer-----------\e[0m"
 	gvncviewer localhost
 
+board:
+	@cp $(TARGET_DIR)/pantheon.bin  $(TFTPBOOT)
+
+
 all: sbi-qemu build
 	@cp $(KERNEL_BIN) kernel-qemu
 
-.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard build-gui
+.PHONY: all build run debug clean debug-client sbi-qemu backup sdcard build-gui board

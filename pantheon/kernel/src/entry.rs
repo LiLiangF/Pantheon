@@ -94,30 +94,21 @@ static mut BOOT_STACK: [u8; KSTACK_SIZ * NCPU] = [0; KSTACK_SIZ * NCPU];
 #[link_section = ".data.prepage"]
 static mut PAGE_TABLE: [PageTableEntry; 512] = {
     let mut arr: [PageTableEntry; 512] = [PageTableEntry { bits: 0 }; 512];
-    arr[2] = PageTableEntry {
-        bits: (0x80000 << 10) | 0xcf,
+    arr[1] = PageTableEntry {
+        bits: (0x40000 << 10) | 0xcf,
     };
+    // arr[2] = PageTableEntry {
+    //     bits: (0x80000 << 10) | 0xcf,
+    // };
     arr[0x100] = PageTableEntry {
         bits: (0x00000 << 10) | 0xcf,
     };
     arr[0x101] = PageTableEntry {
         bits: (0x40000 << 10) | 0xcf,
     };
-    arr[0x102] = PageTableEntry {
-        bits: (0x80000 << 10) | 0xcf,
-    };
-    arr[0x103] = PageTableEntry {
-        bits: (0xc0000 << 10) | 0xcf,
-    };
-    arr[0x104] = PageTableEntry {
-        bits: (0x100000 << 10) | 0xcf,
-    };
-    arr[0x105] = PageTableEntry {
-        bits: (0x140000 << 10) | 0xcf,
-    };
-    arr[0x106] = PageTableEntry {
-        bits: (0x80000 << 10) | 0xcf,
-    };
+    // arr[0x102] = PageTableEntry {
+    //     bits: (0x80000 << 10) | 0xcf,
+    // };
     arr
 };
 

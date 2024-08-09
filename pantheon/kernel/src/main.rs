@@ -14,7 +14,7 @@
 #![feature(negative_impls)]
 #![feature(ascii_char)]
 #![feature(let_chains)]
-
+#![allow(unused_variables)]
 #[macro_use]
 extern crate klog;
 

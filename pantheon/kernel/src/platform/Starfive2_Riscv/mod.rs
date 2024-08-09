@@ -23,7 +23,7 @@ impl starfive2_riscv {
 }
 impl base_riscv for starfive2_riscv {
     fn init_dtb(&self, dtb: Option<usize>) {
-        let dtb_ptr = dtb.unwrap_or(FDT.as_ptr() as usize);
+        let dtb_ptr = FDT.as_ptr() as usize;
         DTB.call_once(|| dtb_ptr);
     }
     fn base_info(&self) -> platforminfo {

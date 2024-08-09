@@ -1,4 +1,4 @@
-pub const RAM_START: usize = 0x8000_0000;
+pub const RAM_START: usize = 0x4000_0000;
 pub const RAM_END: usize = RAM_START + 0x800_0000;
 pub const RAM_SIZE: usize = 0x800_0000;
 

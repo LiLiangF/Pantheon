@@ -2,6 +2,8 @@ use core::{cmp::min, fmt::Debug, ops::Range};
 
 use fdt::Fdt;
 
+use crate::platform::Starfive2_Riscv::FDT;
+
 const MEMORY: &str = "memory";
 const PLIC: &str = "plic";
 const CLINT: &str = "clint";
@@ -63,6 +65,10 @@ impl Debug for platforminfo {
 /// Get platform information from a device-tree
 pub fn platform_info_from_dtb(ptr: usize) -> platforminfo {
     println!("ptr size {:x}",ptr);
+    
+    #[cfg(feature = "vf2")]
+    let ptr = FDT.as_ptr() as usize;
+
     let fdt = unsafe { Fdt::from_ptr(ptr as *const u8).unwrap() };
     walk_dt(fdt)
 }

@@ -27,6 +27,7 @@ pub fn init(hart_id: usize, _dtb: usize) {
     #[cfg(feature = "vf2")]
     {
         let riscv = Starfive2_Riscv::starfive2_riscv::new().unwrap();
+        PLATFORM.call_once(|| Arc::new(riscv));
         PLATFORM.get().unwrap().clone().init_dtb(None);
     }
 

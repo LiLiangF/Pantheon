@@ -2,7 +2,7 @@ use alloc::{string::String, sync::Arc};
 use core::borrow::BorrowMut;
 
 use kpath::AbsolutePath;
-use lwext4_rust::{Ext4BlockWrapper, Ext4File, InodeTypes};
+use lwext4_rust::{bindings::O_RDONLY, Ext4BlockWrapper, Ext4File, InodeTypes};
 use spin::{Lazy, Mutex, RwLock};
 use utils::errno::Errno;
 use vfs::{
@@ -39,7 +39,7 @@ impl EXT4FileSystem {
             .expect("failed to initialize EXT4 filesystem");
 
         let mut root_file = Arc::new(Mutex::new(Ext4File::new("/", InodeTypes::EXT4_DE_DIR)));
-        let file = root_file.lock();
+        let mut file = root_file.lock();
         let dir = file.lwext4_dir_entries();
         for mut name in dir.unwrap().0 {
             name.pop();
@@ -53,7 +53,6 @@ impl EXT4FileSystem {
             FileType::Dir,
             FileData::EXT4File(root_file),
         );
-
         let fs_info = Arc::new(Mutex::new(FSInfo {
             blk_dev_id: None,
             max_name_len: EXT_MAX_NAMELEN as usize,

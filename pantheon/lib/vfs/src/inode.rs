@@ -144,7 +144,6 @@ impl InodeMeta {
             _ => {
                 let file_d = file_dd.unwrap();
                 file_d.lock().file_open(path.to_string().as_str(), O_RDONLY);
-
                 let file_size = file_d.lock().file_size();
                 file_d.lock().file_close();
                 return Self {

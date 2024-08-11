@@ -194,7 +194,7 @@ pub fn sys_fchmodat() -> Result {
 }
 /// #define SYS_openat 56
 pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
-    info!(
+    println!(
         "[sys_openat] dirfd {}, flags {:?}, filename {}",
         fd,
         flags,
@@ -218,6 +218,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
         // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), flags, mode)?;
+        inode.lseek(SeekFrom::SeekSet(0));
         let fd = fd_table.alloc_fd().unwrap() as usize;
         if fd >= fd_limit {
             return_errno!(Errno::EMFILE);
@@ -289,6 +290,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
     let mut total_len: usize = 0;
     let fd_table = &task.fd_table.lock().table;
     if fd == AT_FDCWD {
+        // println!("1");
         let file = open(
             work_path.clone(),
             OpenFlags::O_RDONLY | OpenFlags::O_CREATE,
@@ -302,6 +304,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             None => return_errno!(Errno::EINVAL),
         };
         for buff in dirent {
+            // println!("buff : {:?}", buff);
             if total_len + dent_len > len {
                 break;
             }
@@ -318,8 +321,10 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
         // }
         Ok(total_len as isize)
     } else {
+        // println!("2");
         let fd = fd as usize;
         if let Some(file) = &fd_table[fd] {
+            // println!("3");
             // println!("file name {:?}", file.name());
             // if file.inode().unwrap().inode_meta().unwrap().file_type != FileType::Dir {
             //     return Ok(0);
@@ -327,10 +332,14 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
 
             let dirent = match file.dirent() {
                 Some(dirent) => dirent,
-                None => return_errno!(Errno::EINVAL),
+                None => {
+                    // println!("11111111");
+                    return_errno!(Errno::EINVAL)
+                }
             };
 
             for buff in dirent {
+                // println!("buff : {:?}", buff);
                 if total_len + dent_len > len {
                     break;
                 }
@@ -354,6 +363,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             // }
             Ok(total_len as isize)
         } else {
+            println!("4");
             return_errno!(Errno::EBADF, "could not find fd {}", fd);
         }
     }

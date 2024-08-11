@@ -46,13 +46,9 @@ use crate::{
 
 // #define SYS_clone 220
 pub fn sys_do_fork(flags: usize, stack: usize, ptid: usize, tls: usize, ctid: usize) -> Result {
-    trace!(
+    info!(
         "[sys_do_fork] flags:{:x} stack:{:?} ptid {:?} tls {:?} ctid {:?}",
-        flags,
-        stack,
-        ptid,
-        tls,
-        ctid
+        flags, stack, ptid, tls, ctid
     );
     // let sig = flags & 0xff;
     let flags = CloneFlags::from_bits(flags & !0xff).unwrap();

@@ -79,12 +79,14 @@ unsafe impl Sync for ExtFile {}
 /// Kernel File
 pub struct ExtFile {
     pub file_meta: Arc<FileMeta>,
+    pub dir_offset: Arc<Mutex<usize>>,
 }
 
 impl ExtFile {
     pub fn new(file_meta: FileMeta) -> Self {
         Self {
             file_meta: Arc::new(file_meta),
+            dir_offset: Arc::new(Mutex::new(0)),
         }
     }
 
@@ -134,6 +136,9 @@ impl ExtFile {
         //     is_dir.clone()
         // );
 
+        // if self.path().is_root() {
+        //     return true;
+        // }
         let temp = self
             .inode()
             .unwrap()
@@ -262,18 +267,18 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     // println!("pathv {:?}", pathv);
-    if (pathv.contains(&"tmp") && !pathv.contains(&"80"))
-        || (pathv.contains(&"XXX") && pathv.contains(&"tmp"))
-    {
-        if flags.contains(OpenFlags::O_CREATE) {
-            let mut file_type = FileType::File;
-            if flags.contains(OpenFlags::O_DIRECTROY) {
-                file_type = FileType::Dir;
-            }
-            let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
-            return inode.open(flags, _mode);
-        }
-    }
+    // if (pathv.contains(&"tmp") && !pathv.contains(&"80"))
+    //     || (pathv.contains(&"XXX") && pathv.contains(&"tmp"))
+    // {
+    //     if flags.contains(OpenFlags::O_CREATE) {
+    //         let mut file_type = FileType::File;
+    //         if flags.contains(OpenFlags::O_DIRECTROY) {
+    //             file_type = FileType::Dir;
+    //         }
+    //         let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type,
+    // FileData::Unused);         return inode.open(flags, _mode);
+    //     }
+    // }
     // else {
     //     let mut file_type = FileType::File;
     //     if flags.contains(OpenFlags::O_DIRECTROY) {
@@ -481,7 +486,10 @@ impl File for ExtFile {
 
     fn dirent(&self) -> Option<Vec<Dirent>> {
         // return size of Dirent as read size
-        if !self.is_de_dir() {
+        if !self.is_dir() && !self.path().is_root() && !self.is_de_dir() {
+            return None;
+        }
+        if *self.dir_offset.lock() != 0 {
             return None;
         }
         let temp = self
@@ -542,6 +550,7 @@ impl File for ExtFile {
                 ino1 as usize,
                 file_type as u8,
             );
+            *self.dir_offset.lock() = nxt_offset1.clone() as usize;
             dir_entry.push(dir1);
         }
         Some(dir_entry)

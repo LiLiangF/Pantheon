@@ -35,6 +35,7 @@ pub fn init() {
     frame_allocator_init();
     init_kernel_vmm();
     refresh_tlb();
+    println!("Activate paging mode success");
     remap_test();
     heap_test();
 }

@@ -69,7 +69,7 @@ use crate::{
 /// +--------------------+
 /// ```
 pub struct MemorySet {
-    pub page_table: Arc<SyncUnsafeCell<PageTable>>,
+    pub page_table: SyncUnsafeCell<PageTable>,
     pub mmap_areas: Vec<VmArea>,
     pub mmap_manager: MmapManager,
     pub heap_areas: VmArea,
@@ -100,7 +100,7 @@ impl MemorySet {
     /// 新建一个空的地址空间
     pub fn new_bare() -> Self {
         Self {
-            page_table: Arc::new(SyncUnsafeCell::new(PageTable::new())),
+            page_table: SyncUnsafeCell::new(PageTable::new()),
             mmap_areas: Vec::new(),
             heap_areas: VmArea::new(
                 0.into(),
@@ -148,7 +148,7 @@ impl MemorySet {
             }
         }
         Self {
-            page_table: Arc::new(SyncUnsafeCell::new(new_page_table)),
+            page_table: SyncUnsafeCell::new(new_page_table),
             mmap_areas: Vec::new(),
             heap_areas: VmArea::new(
                 0.into(),

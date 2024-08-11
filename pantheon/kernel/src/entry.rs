@@ -6,7 +6,7 @@ use klog::{
     logging::{self, early_init_logging},
     sbi::hart_start,
 };
-use kmem::page_table::{PTEFlags, PageTable, PageTableEntry};
+use kmem::{frame_allocator, page_table::{PTEFlags, PageTable, PageTableEntry}};
 use log::info;
 
 use crate::{
@@ -38,12 +38,12 @@ unsafe extern "C" fn _entry() -> ! {
             csrw    satp, t0
             sfence.vma
 
-            li      s0, {virt_addr_offset}
-            or      gp, gp, s0
+            li      t1, {virt_addr_offset}
+            or      gp, gp, t1
          
             mv      a1,gp
             la      t0, {entry}
-            or      t0, t0, s0
+            or      t0, t0, t1
             jalr    t0           
         ",
         page_table = sym PAGE_TABLE,
@@ -60,7 +60,7 @@ unsafe extern "C" fn _entry() -> ! {
 pub(crate) unsafe extern "C" fn _second_start() {
     asm!("
             mv      tp ,a0
-            add     t0, a0, 1
+            mv      t0, a0
             slli    t0, t0, {stack_size_bits}
             la      sp, {boot_stack}
             add     sp, sp, t0
@@ -97,18 +97,19 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
     arr[1] = PageTableEntry {
         bits: (0x40000 << 10) | 0xcf,
     };
-    // arr[2] = PageTableEntry {
-    //     bits: (0x80000 << 10) | 0xcf,
-    // };
+    arr[2] = PageTableEntry {
+        bits: (0x80000 << 10) | 0xcf,
+    };
     arr[0x100] = PageTableEntry {
         bits: (0x00000 << 10) | 0xcf,
     };
     arr[0x101] = PageTableEntry {
         bits: (0x40000 << 10) | 0xcf,
     };
-    // arr[0x102] = PageTableEntry {
-    //     bits: (0x80000 << 10) | 0xcf,
-    // };
+    arr[0x102] = PageTableEntry {
+        bits: (0x80000 << 10) | 0xcf,
+    };
+
     arr
 };
 

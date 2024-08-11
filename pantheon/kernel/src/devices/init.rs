@@ -118,7 +118,7 @@ pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
 }
 
 fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
-    print!("start init block device");
+    println!("start init block device");
     let (base_addr, irq) = (blk.base_addr, blk.irq);
     match blk.compatible.as_str() {
         "virtio,mmio" => {
@@ -147,6 +147,7 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
 
                 let sd = Vf2SdDriver::<_, SleepOpsImpl>::new(sd);
                 let driver = VF2SDDriver::new(sd);
+                println!("Init block device, base_addr:{:#x},irq:{}", base_addr, irq);
                 let size = driver.size();
                 println!("Block device size is {}MB", size);
                 let driver: Arc<dyn Driver> = Arc::new(driver);

@@ -4,7 +4,9 @@ name = "config"
 version = "0.1.0"
 
 [features]
-default = []
+vf2 = []
+qemu_riscv = []
+
 
 
 [dependencies]

@@ -35,7 +35,7 @@ pub trait LogInfo: Send + Sync {
 
 impl Log for KernelLogger {
     fn enabled(&self, metadata: &Metadata) -> bool {
-        metadata.level() == Level::Info || metadata.level() == Level::Trace
+        metadata.level() == Level::Info || metadata.level() == Level::Trace || metadata.level() == Level::Error
     }
 
     fn log(&self, record: &Record) {

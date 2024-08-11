@@ -94,7 +94,7 @@ impl<K: KernelDevOp> Ext4BlockWrapper<K> {
 
         info!("New an Ext4 Block Device");
         ext4bd.ext4_set_debug();
-
+        info!("[lwext4_rust] ext4_set_debug");
         // ext4_blockdev into static instance
         // lwext4_mount
         // let c_mountpoint = c_mountpoint as *const _ as *const c_char;

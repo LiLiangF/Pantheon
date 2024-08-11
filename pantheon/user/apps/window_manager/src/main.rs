@@ -798,7 +798,7 @@ impl WindowManager {
         Rectangle::new(Point::zero(), Size::new(VIRTGPU_XRES, VIRTGPU_YRES))
             .into_styled(
                 PrimitiveStyleBuilder::new()
-                    .fill_color(Rgb888::CSS_CYAN)
+                    .fill_color(Rgb888::BLACK)
                     .build(),
             )
             .draw(target)

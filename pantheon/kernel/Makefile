@@ -13,15 +13,15 @@ FEATURES :=
 
 MULTICORE := 
 
-VF2 := 1
+VF2 := 
+
+QEMU_RISCV := 1
 
 PRELIMINARY :=
 
 BUSYBOX := 1
 
 RUNTESTS := 
-
-QEMU_RISCV := 
 
 TIME_TRACER := 
 

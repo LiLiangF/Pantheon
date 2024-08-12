@@ -90,6 +90,7 @@ impl Probe<'_> {
             start: reg.starting_address as usize,
             end: reg.starting_address as usize + reg.size.unwrap(),
         };
+        println!("range start {:x} end {:x}",range.start,range.end);
         let irq = node.property("interrupts").unwrap().value;
         let irq = u32::from_be_bytes(irq[0..4].try_into().unwrap());
         let compatible = node.compatible().map(Compatible::first).unwrap();

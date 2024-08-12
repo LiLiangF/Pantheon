@@ -23,7 +23,7 @@ unsafe extern "C" fn _entry() -> ! {
             mv      tp ,a0
         
             mv      gp ,a1
-            add     t0, a0, 1
+            mv      t0, a0
             slli    t0, t0, {stack_size_bits}
             la      sp, {boot_stack}
             add     sp, sp, t0

@@ -13,9 +13,9 @@ FEATURES :=
 
 MULTICORE := 
 
-VF2 := 
+VF2 := 1
 
-QEMU_RISCV := 1
+QEMU_RISCV :=
 
 PRELIMINARY :=
 

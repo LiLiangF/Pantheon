@@ -62,6 +62,6 @@ pub fn print_color(args: fmt::Arguments, color_code: u8) {
 
 pub fn early_init_logging() {
     log::set_logger(&KernelLogger).unwrap();
-    log::set_max_level(log::LevelFilter::Off);
+    log::set_max_level(log::LevelFilter::Info);
     unsafe { LOG_INITIALIZED.store(true, Ordering::SeqCst) };
 }

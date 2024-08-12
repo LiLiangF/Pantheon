@@ -1,5 +1,6 @@
 use alloc::{sync::Arc, vec::Vec};
 
+use config::VIRT_ADDR_OFFSET;
 use ksync::mutex::SpinMutex;
 use ktime::get_time;
 use utils::errno::Errno;
@@ -41,7 +42,7 @@ pub fn sleep_ms_until(ms: usize, mut f: impl FnMut() -> bool) {
 unsafe impl Send for SdIoImpl {}
 unsafe impl Sync for SdIoImpl {}
 pub struct SdIoImpl;
-pub const SDIO_BASE: usize = 0x16020000; // need to fix
+pub const SDIO_BASE: usize = 0x16020000 + VIRT_ADDR_OFFSET; // need to fix
 impl SDIo for SdIoImpl {
     fn read_data_at(&self, offset: usize) -> u64 {
         let addr = (SDIO_BASE + offset) as *mut u64;

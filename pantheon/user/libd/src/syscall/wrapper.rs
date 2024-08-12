@@ -8,6 +8,8 @@ use core::ffi::CStr;
 
 use virtio_input_decoder::{DecodeType, Decoder};
 
+use crate::syscall::utils::Dirent64;
+
 use super::{
     syscall::*,
     utils::{FileMode, OpenFlags},
@@ -136,21 +138,22 @@ pub fn connect(name: &str) -> isize {
 }
 
 pub fn getdents(fd: usize, buf: &mut [u8]) -> Option<Vec<String>> {
-    let total_len = sys_getdents(fd, buf.as_mut_ptr(), buf.len());
-    if total_len < 0 {
-        return None;
-    }
-    let mut result: Vec<String> = Vec::new();
-    let mut index: usize = 0;
-    loop {
-        if index >= total_len as usize {
-            break;
-        }
-        let cstr = CStr::from_bytes_until_nul(&buf[index..]).unwrap();
-        let str = cstr.to_string_lossy().to_string();
-        index += str.len() + 1;
-        result.push(str);
-    }
+    // let total_len = sys_getdents(fd, buf.as_mut_ptr(), buf.len());
+    // if total_len < 0 {
+    //     return None;
+    // }
+    // let mut result: Vec<String> = Vec::new();
+    // let mut index: usize = 0;
+    // loop {
+    //     if index >= total_len as usize {
+    //         break;
+    //     }
+    //     let cstr = CStr::from_bytes_until_nul(&buf[index..]).unwrap();
+    //     let str = cstr.to_string_lossy().to_string();
+    //     index += str.len() + 1;
+    //     result.push(str);
+    // }
+    let result = ls_prase2(fd,"./\0");
     Some(result)
 }
 
@@ -168,4 +171,37 @@ pub fn close(fd: usize) -> isize {
 
 pub fn get_time() -> isize {
     sys_get_time()
+}
+
+
+const BUF_SIZE: usize = 1024;
+pub fn ls_prase2(fd: usize,path: &str) ->Vec<String> {
+    let mut result: Vec<String> = Vec::new();
+    assert!(fd >= 0, "open failed");
+    let mut buf = [0u8; BUF_SIZE];
+    loop {
+        let size = getdents_len(fd as usize, &mut buf);
+        // assert!(size >= 0, "getdents failed");
+        if size == 0 || size < 0 {
+            break;
+        }
+        let mut ptr = buf.as_ptr();
+        let mut count = 0;
+        loop {
+            let dirent = unsafe { &*(ptr as *const Dirent64) };
+            if dirent.get_name() != "." && dirent.get_name() != ".." {
+                // println!("{} {}", trans(dirent.type_), dirent.get_name());
+                println!("{}", dirent.get_name());
+                let name = dirent.get_name().to_string();
+                result.push(name);
+            }
+            count += dirent.len();
+            if count >= size as usize {
+                break;
+            }
+            ptr = unsafe { ptr.add(dirent.len()) };
+        }
+        buf.fill(0);
+    }
+    result
 }

@@ -87,6 +87,7 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
         init_device();
+        #[cfg(not(feature = "uitest"))]
         fs::init();
         ktime_init();
         knet::config::init();

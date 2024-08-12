@@ -218,6 +218,7 @@ pub fn sys_openat(fd: isize, filename: *const u8, flags: u32, mode: u32) -> Resu
         // 相对路径, 在当前工作目录-
         let open_path = inner.get_work_path().cd(path);
         let inode = open(open_path.clone(), flags, mode)?;
+        inode.lseek(SeekFrom::SeekSet(0));
         let fd = fd_table.alloc_fd().unwrap() as usize;
         if fd >= fd_limit {
             return_errno!(Errno::EMFILE);
@@ -277,7 +278,7 @@ pub fn sys_close(fd: usize) -> Result {
 /// #define SYS_getdents64 61
 /// maybe error
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
-    info!("[sys_getdents64] fd :{:?}", fd);
+    println!("[sys_getdents64] fd :{:?}", fd);
     let token = current_user_token();
     let task = take_current_task();
     let inner = task.pcb();
@@ -302,6 +303,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             None => return_errno!(Errno::EINVAL),
         };
         for buff in dirent {
+            // println!("buff : {:?}", buff);
             if total_len + dent_len > len {
                 break;
             }
@@ -331,6 +333,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             };
 
             for buff in dirent {
+                // println!("buff : {:?}", buff);
                 if total_len + dent_len > len {
                     break;
                 }
@@ -354,6 +357,7 @@ pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
             // }
             Ok(total_len as isize)
         } else {
+            println!("4");
             return_errno!(Errno::EBADF, "could not find fd {}", fd);
         }
     }

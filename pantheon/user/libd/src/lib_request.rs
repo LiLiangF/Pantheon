@@ -365,10 +365,12 @@ impl RequestReceiver {
         let read_size = read(self.socket_fd, &mut self.buffer) as usize;
         // TODO read head, check length
 
-        if read_size > 0 {
+        if read_size > 0 {        
+            println!("read size {:?}",read_size);
             let mut index = 0;
             while index < read_size {
                 let len = self.buffer[index] as usize;
+                println!("len {:?}",len);
                 let event = Request::decode(&self.buffer[index..index + len])
                     .expect("RequestReceiver: wrong request format");
                 self.requests.push_back(event);

@@ -13,6 +13,7 @@ preliminary = []
 customized-sh = []
 runtests = []
 uitest = []
+ramdisk = []
 
 
 [dependencies]
@@ -41,7 +42,7 @@ lwext4_rust = {path = "../lib/lwext4_rust"}
 
 fdt = { git = "https://github.com/repnop/fdt" }
 sbi-rt = { version = "0.0.2", features = ["legacy"] }
-visionfive2-sd = { git = "https://github.com/os-module/visionfive2-sd.git" }
+visionfive2-sd = { path = "../lib/visionfive2-sd-0.1.0"}
 
 # External crates
 log  = "0"

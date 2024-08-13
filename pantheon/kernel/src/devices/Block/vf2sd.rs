@@ -32,6 +32,8 @@ impl vfs2d {
 }
 impl BlockDevice for vfs2d {
     fn read_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
+        println!("vfs2d read_block");
+        println!("block_id {:?} buf len {:?}",block_id,buf.len());
         self.inner()
             .common
             .driver

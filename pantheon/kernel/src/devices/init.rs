@@ -142,10 +142,10 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
             // starfive2
             #[cfg(not(feature = "ramdisk"))]
             {
-                let sd = SdIoImpl;
-                let sleep = SleepOpsImpl;
+                // let sd = SdIoImpl;
+                // let sleep = SleepOpsImpl;
 
-                let sd = Vf2SdDriver::<_, SleepOpsImpl>::new(sd);
+                let sd = Vf2SdDriver::<_, SleepOpsImpl>::new(SdIoImpl);
                 let driver = VF2SDDriver::new(sd);
                 println!("Init block device, base_addr:{:#x},irq:{}", base_addr, irq);
                 let size = driver.size();
@@ -195,3 +195,28 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
 //         }
 //     }
 // }
+
+
+#[cfg(feature = "ramdisk")]
+fn init_ramdisk() {
+    use super::Block::memoryimg::MemoryFat32Img;
+
+    checkout_fs_img();
+    let data =
+        unsafe { core::slice::from_raw_parts_mut(RAMDISK.as_ptr() as *mut u8, RAMDISK.len()) };
+    let block_device = super::Block::memoryimg::MemoryFat32Img::new(data);
+    let block_device = Arc::new(block_device);
+    super::Block::init_block_device(block_device);
+    println!("Init fake block device success");
+}
+
+
+#[cfg(feature = "ramdisk")]
+static RAMDISK: &'static [u8] = include_bytes!("/home/kawaii/WorkSpace/Pantheon/fs.img");
+
+#[cfg(feature = "ramdisk")]
+pub fn checkout_fs_img() {
+    let img_start = RAMDISK.as_ptr() as usize;
+    let img_size = RAMDISK.len();
+    println!("img_start: {:#x}, img_size: {:#x}", img_start, img_size);
+}

@@ -1,5 +1,6 @@
 pub mod vf2sd;
 pub mod virtio;
+pub mod memoryimg;
 use alloc::sync::Arc;
 
 use spin::Once;
@@ -23,6 +24,7 @@ pub trait BlockDevice: Device {
 impl dyn BlockDevice {
     pub fn read(&self, buf: &mut [u8], offset: usize) -> Result<(), Errno> {
         let mut blk = offset / 4096;
+        println!("block device read");
         self.read_block(blk, buf).unwrap();
         Ok(())
     }

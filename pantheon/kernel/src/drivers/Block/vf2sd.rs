@@ -25,14 +25,14 @@ fn probe() -> Option<ProbeInfo> {
 // time need to fix
 pub fn sleep_ms(ms: usize) {
     let start = get_time();
-    while get_time() - start < ms * 400_0000 / 1000 {
+    while get_time() - start < ms * (400_0000 / 1000) {
         core::hint::spin_loop();
     }
 }
 
 pub fn sleep_ms_until(ms: usize, mut f: impl FnMut() -> bool) {
     let start = get_time();
-    while get_time() - start < ms * 400_0000 / 1000 {
+    while get_time() - start < ms * (400_0000 / 1000) {
         if f() {
             return;
         }
@@ -101,6 +101,7 @@ impl BlockDriver for VF2SDDriver {
         unimplemented!()
     }
     fn read_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
+        println!("read_block");
         self.driver.lock().read_block(blk_id, buf);
         Ok(())
     }

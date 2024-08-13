@@ -30,12 +30,11 @@ SECTIONS
 
     . = ALIGN(4K);
     erodata = .;
-
+    sdata = .;
     .data : {
         . = ALIGN(4K);
         *(.data.prepage .data.prepage.*)
         . = ALIGN(4K);
-        sdata = .;
         *(.data .data.*)
         *(.sdata .sdata.*)
     }

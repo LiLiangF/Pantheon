@@ -31,8 +31,14 @@ DEV :=
 
 SH := 
 
+RAMDISK :=
+
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
+endif
+
+ifneq ($(RAMDISK), )
+	FEATURES += ramdisk
 endif
 
 ifneq ($(UITEST), )

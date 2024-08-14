@@ -36,7 +36,6 @@ use crate::{
 pub fn terminate_all_tasks() {
     let tasks = take_current_task().thread_group_map(|tgroup| {
         let mut tasks = Vec::new();
-        info!("[terminate_all_tasks] 11111");
         for (_, task) in tgroup.tasks.iter_mut() {
             let task = task.upgrade().unwrap();
             trace!("terminate_all_tasks task id {}", task.get_taskid());
@@ -45,24 +44,26 @@ pub fn terminate_all_tasks() {
         tasks
     });
     for t in tasks {
+        trace!("task {:?} terminate",t.get_taskid());
         t.terminate();
     }
 }
 
-pub fn terminate_all_tasks_except_process() {
-    let tasks = take_current_task().thread_group_map(|tgroup| {
-        let mut tasks = Vec::new();
-        for (_, task) in tgroup.tasks.iter_mut() {
-            tasks.push(task.upgrade().unwrap());
-        }
-        tasks
-    });
-    for t in tasks {
-        if !t.is_group_leader() {
-            t.terminate();
-        }
-    }
-}
+// pub fn terminate_all_tasks_except_process() {
+//     let tasks = take_current_task().thread_group_map(|tgroup| {
+//         let mut tasks = Vec::new();
+//         for (_, task) in tgroup.tasks.iter_mut() {
+//             tasks.push(task.upgrade().unwrap());
+//         }
+//         tasks
+//     });
+//     for t in tasks {
+//         if !t.is_group_leader() {
+//             trace!("task {:?} terminate",t.get_taskid());
+//             t.terminate();
+//         }
+//     }
+// }
 
 /// Things the task need to do when it terminated
 pub fn handle_exit(task: &Arc<Task>) {

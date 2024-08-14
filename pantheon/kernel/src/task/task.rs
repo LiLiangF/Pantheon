@@ -45,7 +45,6 @@ use crate::{
     knet::{port_manager::port_manager_recycle_port_table, PORT_MANAGER},
     syscall::futex::FutexQueue,
     task::{
-        exit::terminate_all_tasks_except_process,
         manager::{TaskManager, PROCESS_GROUP_MANAGER, TASK_MANAGER},
         processor::take_current_task,
         schedule::spawn_utask,
@@ -658,7 +657,7 @@ impl Task {
     }
 
     /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
-    pub async fn exec(&self, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+    pub async fn exec(self:&Arc<Self>, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
@@ -666,7 +665,20 @@ impl Task {
             elf_entry: entry_point,
             mut auxs,
         } = MemorySet::load_elf(elf_file).await;
-        terminate_all_tasks_except_process();
+        // terminate_all_tasks_except_process();
+        let tasks = self.thread_group_map(|tgroup| {
+            let mut tasks = Vec::new();
+            for (_, task) in tgroup.tasks.iter_mut() {
+                tasks.push(task.upgrade().unwrap());
+            }
+            tasks
+        });
+        for t in tasks {
+            if !t.is_group_leader() {
+                trace!("task {:?} terminate",t.get_taskid());
+                t.terminate();
+            }
+        }
         memory_set.change_pagetable();
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
@@ -678,7 +690,7 @@ impl Task {
         // Initialize trap_cx
         info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
 
-        // self.fd_table.lock().close_on_exec(); //需要加回去
+        self.fd_table.lock().close_on_exec();
 
         self.trap_context_mut().update_user_context(
             entry_point,
@@ -863,7 +875,7 @@ impl Task {
     /// Used for:
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
-    pub async fn check_lazy_async(&self, va: VirtAddr) -> isize {
+    pub fn check_lazy_async(self:&Arc<Self>, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -876,26 +888,27 @@ impl Task {
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
+            trace!("cow alloc");
             let former_ppn = pte.unwrap().ppn();
             return memory_set.cow_alloc(vpn, former_ppn);
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
-                    debug!("[check_lazy] pte is valid");
+                    trace!("[check_lazy] pte is valid");
                     return -4;
                 }
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            trace!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
-            debug!("[check_lazy] lazy_alloc_heap");
+            trace!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
         } else if va >= mmap_start && va < mmap_end {
-            debug!("[check_lazy] lazy_alloc_mmap");
-            memory_set.lazy_mmap(vpn).await;
+            trace!("[check_lazy] lazy_alloc_mmap");
+            block_on(async{memory_set.lazy_mmap(vpn).await});
             0
         } else {
             warn!("[check_lazy] {:x?}", va);
@@ -909,7 +922,7 @@ impl Task {
         }
     }
 
-    pub fn check_lazy(&self, va: VirtAddr) -> isize {
+    pub fn check_lazy(self: &Arc<Self>, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
         let mmap_start = memory_set.mmap_manager.mmap_start;
         // trace!("[check_lazy] mmap_start: {:#x}", mmap_start.0);

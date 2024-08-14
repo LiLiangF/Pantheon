@@ -107,7 +107,7 @@ pub fn translated_bytes_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<
         let ppn = match page_table.translate(vpn) {
             Some(pte) => pte.ppn(),
             None => {
-                if block_on(take_current_task().check_lazy_async(start)) != 0 {
+                if take_current_task().check_lazy_async(start) != 0 {
                     panic!("check lazy error");
                 }
                 page_table.translate(vpn).unwrap().ppn()
@@ -192,15 +192,15 @@ pub fn check_const_slice(buf: *const u8, len: usize) {
     }
 }
 
-pub fn check_write_slice(buf: *const u8, len: usize) {
-    let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
-    let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
-    let mut va = buf_start;
-    while va < buf_end {
-        take_current_task().check_lazy_for_write(va);
-        va.0 += PAGE_SIZE;
-    }
-}
+// pub fn check_write_slice(buf: *const u8, len: usize) {
+//     let buf_start: VirtAddr = VirtAddr::from(buf as usize).floor().into();
+//     let buf_end: VirtAddr = VirtAddr::from(buf as usize + len).ceil().into();
+//     let mut va = buf_start;
+//     while va < buf_end {
+//         take_current_task().check_lazy_for_write(va);
+//         va.0 += PAGE_SIZE;
+//     }
+// }
 
 /// Copy data from `src` from memory set indicated by the given token into `dst`
 /// in kernel's memory set.

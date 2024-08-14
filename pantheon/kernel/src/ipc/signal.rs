@@ -184,8 +184,7 @@ extern "C" {
     fn user_sigreturn();
 }
 
-pub fn check_signal() -> Result {
-    let task = take_current_task();
+pub fn check_signal(task:&Arc<Task>) -> Result {
     if task.pending_signals.lock().is_empty() {
         return Ok(0);
     }

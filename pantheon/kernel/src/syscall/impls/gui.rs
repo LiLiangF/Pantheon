@@ -17,81 +17,79 @@ use utils::{errno::Result, user_buffer::UserBuffer};
 use vfs::File;
 
 use crate::{
-    drivers::Block::virtio::{GPU_DEVICE, KEYBOARD_DEVICE, MOUSE_DEVICE},
-    kmm::translated_str,
-    task::processor::{current_user_token, take_current_task},
+    drivers::Block::virtio::{GPU_DEVICE, KEYBOARD_DEVICE, MOUSE_DEVICE}, kmm::translated_str, syscall::Syscall, task::processor::{current_user_token, take_current_task}
 };
 
 const FB_VADDR: usize = 0x10000000;
-pub fn sys_framebuffer() -> Result {
-    let fb = GPU_DEVICE.get_framebuffer();
-    let len = fb.len();
-    println!(
-        "[kernel] FrameBuffer: addr 0x{:X}, len {}",
-        fb.as_ptr() as usize,
-        len
-    );
-    let fb_start_pa = PhysAddr::from(fb.as_ptr() as usize - VIRT_ADDR_OFFSET);
-    // TODO assert!(fb_start_pa.aligned());
-    let fb_start_ppn = fb_start_pa.floor();
-    let fb_start_vpn = VirtAddr::from(FB_VADDR).floor();
-    let pn_offset = fb_start_ppn.0 as isize - fb_start_vpn.0 as isize;
-    // println!("pn_offset {:?}", pn_offset);
-    let task = take_current_task();
-    // let mut inner = task.inner_exclusive_access();
-    let memory_set = &mut task.memory_set.lock();
+impl Syscall<'_> {
+    pub fn sys_framebuffer(&self) -> Result {
+        let fb = GPU_DEVICE.get_framebuffer();
+        let len = fb.len();
+        println!(
+            "[kernel] FrameBuffer: addr 0x{:X}, len {}",
+            fb.as_ptr() as usize,
+            len
+        );
+        let fb_start_pa = PhysAddr::from(fb.as_ptr() as usize - VIRT_ADDR_OFFSET);
+        // TODO assert!(fb_start_pa.aligned());
+        let fb_start_ppn = fb_start_pa.floor();
+        let fb_start_vpn = VirtAddr::from(FB_VADDR).floor();
+        let pn_offset = fb_start_ppn.0 as isize - fb_start_vpn.0 as isize;
+        // println!("pn_offset {:?}", pn_offset);
+        let task = self.task;
+        // let mut inner = task.inner_exclusive_access();
+        let memory_set = &mut task.memory_set.lock();
 
-    memory_set.insert_linear_area(
-        (FB_VADDR as usize).into(),
-        (FB_VADDR + len as usize).into(),
-        pn_offset,
-        MapPermission::R | MapPermission::W | MapPermission::U,
-    );
-    Ok(FB_VADDR as isize)
-}
-
-pub fn sys_framebuffer_flush() -> Result {
-    GPU_DEVICE.flush();
-    Ok(0)
-}
-
-pub fn sys_event_get() -> Result {
-    let event = MOUSE_DEVICE.read_event() as isize;
-    if event == 0 {
-        Ok(KEYBOARD_DEVICE.read_event() as isize)
-    } else {
-        Ok(event)
+        memory_set.insert_linear_area(
+            (FB_VADDR as usize).into(),
+            (FB_VADDR + len as usize).into(),
+            pn_offset,
+            MapPermission::R | MapPermission::W | MapPermission::U,
+        );
+        Ok(FB_VADDR as isize)
     }
-}
 
-pub fn sys_listen2(name: *const u8) -> Result {
-    // let token = current_user_token();
-    let name = translated_str(name);
-    let socket = Socket {
-        connect_count: 0,
-        buffer1: VecDeque::new(),
-        buffer2: VecDeque::new(),
-    };
-    insert_socket(name.clone(), socket);
-    let task = take_current_task();
-    let fd = task.fd_table.lock().alloc_fd()? as usize;
-    let unix_socket = UnixSocket::new(true, name);
-    task.fd_table.lock().table[fd] = Some(Arc::new(unix_socket));
-    Ok(fd as isize)
-}
-pub fn sys_connect2(name: *const u8) -> Result {
-    // let token = current_user_token();
-    let name = translated_str(name);
-    // insure single connection
-    if socket_counter_get(&name) >= 1 {
-        return Ok(-1);
+    pub fn sys_framebuffer_flush(&self) -> Result {
+        GPU_DEVICE.flush();
+        Ok(0)
     }
-    clear_socket(&name);
-    let task = take_current_task();
-    let fd = task.fd_table.lock().alloc_fd()? as usize;
-    let unix_socket = UnixSocket::new(false, name);
-    task.fd_table.lock().table[fd] = Some(Arc::new(unix_socket));
-    Ok(fd as isize)
+
+    pub fn sys_event_get(&self) -> Result {
+        let event = MOUSE_DEVICE.read_event() as isize;
+        if event == 0 {
+            Ok(KEYBOARD_DEVICE.read_event() as isize)
+        } else {
+            Ok(event)
+        }
+    }
+
+    pub fn sys_listen2(&self, name: *const u8) -> Result {
+        let name = translated_str(name);
+        let socket = Socket {
+            connect_count: 0,
+            buffer1: VecDeque::new(),
+            buffer2: VecDeque::new(),
+        };
+        insert_socket(name.clone(), socket);
+        let task = self.task;
+        let fd = task.fd_table.lock().alloc_fd()? as usize;
+        let unix_socket = UnixSocket::new(true, name);
+        task.fd_table.lock().table[fd] = Some(Arc::new(unix_socket));
+        Ok(fd as isize)
+    }
+    pub fn sys_connect2(&self, name: *const u8) -> Result {
+        let name = translated_str(name);
+        // insure single connection
+        if socket_counter_get(&name) >= 1 {
+            return Ok(-1);
+        }
+        clear_socket(&name);
+        let task = self.task;
+        let fd = task.fd_table.lock().alloc_fd()? as usize;
+        let unix_socket = UnixSocket::new(false, name);
+        task.fd_table.lock().table[fd] = Some(Arc::new(unix_socket));
+        Ok(fd as isize)
+    }
 }
 
 pub struct Socket {

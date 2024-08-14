@@ -38,7 +38,7 @@ pub const MMIO: &[(usize, usize)] = &[(0x10001000, 0x10000)];
 #[cfg(feature = "vf2")]
 pub const MMIO: &[(usize, usize)] = &[
     (0x17040000, 0x10000),  // RTC
-    (0xc000000, 0x4000000), //PLIC
+    // (0xc000000, 0x4000000), //PLIC
     (0x1000_0000, 0x10000), // UART
     (0x16020000, 0x10000),  // sdio1
 ];

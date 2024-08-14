@@ -22,19 +22,23 @@ use crate::{
 pub async fn user_loop(task: Arc<Task>) {
     task.waker(async_utils::take_waker().await);
     loop {
+        if task.is_zombie() {
+            // trace!("task {} is zombie", task.get_taskid());
+            break;
+        }
         trap_return(&task);
         if task.is_zombie() {
             // trace!("task {} is zombie", task.get_taskid());
             break;
         }
-        user_trap_handler().await;
+        user_trap_handler(&task).await;
         if task.is_zombie() {
             // trace!("task {} is zombie", task.get_taskid());
             break;
         }
-        let _ = check_signal();
         // handle_timeout_events();
-        check_interval_timer();
+        check_interval_timer(&task);
+        let _ = check_signal(&task);
     }
     info!("task {} terminated", task.get_taskid());
     handle_exit(&task);

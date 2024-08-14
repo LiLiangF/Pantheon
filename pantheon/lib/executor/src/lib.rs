@@ -73,3 +73,7 @@ pub fn run() {
         }
     }
 }
+
+pub fn has_task() -> bool {
+    EXECUTOR.task_queue.lock().len() >= 1
+}

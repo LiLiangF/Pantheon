@@ -165,12 +165,12 @@ pub fn set_timer(stime_value: u64) -> isize {
     {
         legacy_sbi_call(SBI_SET_TIMER, stime_value as usize, 0, 0)
     }
-    #[cfg(target_arch = "riscv32")]
-    {
-        let u32_high = stime_value & 0xFFFF_FFFF_0000_0000;
-        let u32_low = stime_value & 0x0000_0000_FFFF_FFFF;
-        legacy_sbi_call(eid, u32_low, u32_high, 0)
-    }
+    // #[cfg(target_arch = "riscv32")]
+    // {
+    //     let u32_high = stime_value & 0xFFFF_FFFF_0000_0000;
+    //     let u32_low = stime_value & 0x0000_0000_FFFF_FFFF;
+    //     legacy_sbi_call(eid, u32_low, u32_high, 0)
+    // }
 }
 
 pub fn console_putchar(c: i32) -> isize {

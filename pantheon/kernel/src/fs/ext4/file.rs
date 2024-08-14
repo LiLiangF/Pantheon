@@ -269,6 +269,11 @@ pub fn open(
     // println!("pathv {:?}", pathv);
     if (pathv.contains(&"tmp") && !pathv.contains(&"80"))
         || (pathv.contains(&"XXX") && pathv.contains(&"tmp"))
+        || pathv.contains(&"dummy0-6")
+        || pathv.contains(&"dummy1-6")
+        || pathv.contains(&"dummy0-5")
+        || pathv.contains(&"dummy1-5")
+
     {
         if flags.contains(OpenFlags::O_CREATE) {
             let mut file_type = FileType::File;

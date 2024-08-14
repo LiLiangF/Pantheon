@@ -12,6 +12,7 @@ pub struct TimeInfo {
 
     pub last_task_in: Duration,
     pub last_task_out: Duration,
+    schedule_time_start: Duration,
 
     pub last_user_to_kernel: Option<Duration>, // trap
     pub last_kernel_to_user: Option<Duration>, // trap_ret
@@ -28,6 +29,7 @@ impl TimeInfo {
             last_task_out: time,
             last_kernel_to_user: None,
             last_user_to_kernel: None,
+            schedule_time_start: Duration::ZERO,
         }
     }
 
@@ -52,10 +54,22 @@ impl TimeInfo {
     pub fn record_task_push_in(&mut self) {
         let current = get_time_duration();
         self.last_task_in = current;
+        self.schedule_time_start = current;
     }
 
     pub fn record_task_pop_out(&mut self) {
         let current = get_time_duration();
         self.last_task_out = current;
     }
+
+    pub fn schedule(&self) -> bool {
+        get_time_duration() - self.schedule_time_start >= TIME_SLICE_DUATION
+    }
 }
+
+
+pub const INTERRUPTS_PER_SECOND: usize = 100;
+// pub const NANOSECONDS_PER_SECOND: usize = 1_000_000_000;
+pub const NANOSECONDS_PER_SECOND: usize = 400_000_000;
+pub const TIME_SLICE_DUATION: Duration =
+    Duration::new(0, (NANOSECONDS_PER_SECOND / INTERRUPTS_PER_SECOND) as u32);

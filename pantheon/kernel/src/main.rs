@@ -30,6 +30,7 @@ pub mod devices;
 pub mod drivers;
 pub mod fs;
 pub mod impls;
+pub mod interrupt;
 pub mod io;
 pub mod ipc;
 pub mod kmm;

@@ -44,11 +44,18 @@ impl Probe<'_> {
     }
     /// Get the base address and irq number of the uart device from the device
     /// tree.
-    pub fn probe_uart(&self) -> Option<ProbeInfo> {
-        match self.probe_common("uart") {
+    pub fn probe_uart(&self) -> Option<fdt::node::FdtNode> {
+        match self.probe_common_for_node("uart") {
             Some(device_info) => Some(device_info),
-            None => self.probe_common("serial"),
+            None => self.probe_common_for_node("serial"),
         }
+    }
+    pub fn probe_common_for_node(&self, device_name: &str) -> Option<fdt::node::FdtNode> {
+        let node = self
+            .dtb
+            .all_nodes()
+            .find(|node| node.name.starts_with(device_name))?;
+        Some(node)
     }
     /// Get the base address and irq number of the rtc device from the device
     /// tree.
@@ -90,7 +97,7 @@ impl Probe<'_> {
             start: reg.starting_address as usize,
             end: reg.starting_address as usize + reg.size.unwrap(),
         };
-        println!("range start {:x} end {:x}",range.start,range.end);
+        println!("range start {:x} end {:x}", range.start, range.end);
         let irq = node.property("interrupts").unwrap().value;
         let irq = u32::from_be_bytes(irq[0..4].try_into().unwrap());
         let compatible = node.compatible().map(Compatible::first).unwrap();

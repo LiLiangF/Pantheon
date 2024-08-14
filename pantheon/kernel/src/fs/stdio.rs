@@ -1,10 +1,14 @@
 use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
+use core::pin::Pin;
 
 use klog::sbi::console_getchar;
 use ksync::mutex::SpinMutex;
 use log::warn;
+use plic::PLIC;
 use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
+
+use crate::{devices::Char::Uart::UART_DEVICE, drivers::Uart::uart8250::Uart};
 
 static PRINT_MUTEX: SpinMutex<bool> = SpinMutex::new(false);
 
@@ -22,17 +26,10 @@ impl File for Stdin {
     }
 
     fn read<'a>(&'a self, len: usize, user_buf: &'a mut [u8]) -> FileRet {
-        Box::pin(async move {
-            // busy loop
-            let mut c = console_getchar() as i8;
-            loop {
-                if c != -1 {
-                    break;
-                }
-                c = console_getchar() as i8;
-            }
-            user_buf[0] = c as u8;
-            Ok(1 as isize)
+        let buf = Pin::new(user_buf);
+        Box::pin(async {
+            UART_DEVICE.get().unwrap().read(buf).await;
+            Ok(1)
         })
     }
 
@@ -82,7 +79,7 @@ impl File for Stdout {
     }
     fn write<'a>(&'a self, len: usize, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
-            print!("{}", core::str::from_utf8(user_buf).unwrap());
+            UART_DEVICE.get().unwrap().write(user_buf);
             Ok(user_buf.len() as isize)
         })
     }

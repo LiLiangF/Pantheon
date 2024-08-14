@@ -1,12 +1,14 @@
+use alloc::sync::{Arc, Weak};
 use core::borrow::BorrowMut;
 
-use alloc::sync::{Arc, Weak};
 use spin::{Mutex, MutexGuard};
 use utils::errno::Errno;
 
-use crate::{devices::{Device, DeviceData, DeviceType}, drivers::Driver};
-
 use super::BlockDevice;
+use crate::{
+    devices::{Device, DeviceData, DeviceType},
+    drivers::Driver,
+};
 
 pub struct MemoryFat32Img {
     // data: &'static mut [u8],
@@ -18,7 +20,10 @@ pub struct MemoryFat32Img {
 
 impl MemoryFat32Img {
     pub fn new(data: &'static mut [u8]) -> Self {
-        Self { inner:Mutex::new(data),size:0x10000 }
+        Self {
+            inner: Mutex::new(data),
+            size: 0x10000,
+        }
     }
     // pub fn inner(&self) -> MutexGuard<DeviceData> {
     //     self.inner.lock()
@@ -27,7 +32,7 @@ impl MemoryFat32Img {
 impl BlockDevice for MemoryFat32Img {
     fn read_block(&self, block_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
         println!("MemoryFat32Img read_block");
-        println!("block_id {:?} buf len {:?}",block_id,buf.len());
+        println!("block_id {:?} buf len {:?}", block_id, buf.len());
         let start = block_id * 512;
         let end = start + 512;
         buf.copy_from_slice(&self.inner.lock()[start..end]);
@@ -111,5 +116,9 @@ impl Device for MemoryFat32Img {
     fn is_dead(&self) -> bool {
         // self.inner().common.dead
         false
+    }
+
+    fn as_char(self: Arc<Self>) -> Option<Arc<dyn crate::devices::Char::CharDevice>> {
+        None
     }
 }

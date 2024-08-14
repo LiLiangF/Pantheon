@@ -1,17 +1,23 @@
-use alloc::{sync::Arc, vec::Vec};
+use alloc::{boxed::Box, sync::Arc, vec::Vec};
 use core::{fmt::Error, ptr::NonNull};
 
 use config::VIRT_ADDR_OFFSET;
 use fdt::Fdt;
 use ktime::get_time;
+use riscv::register::mcause::Interrupt;
 use virtio_drivers::transport::{
     mmio::{MmioTransport, VirtIOHeader},
     DeviceType, Transport,
 };
 use visionfive2_sd::{SDIo, SleepOps, Vf2SdDriver};
 
+use super::Char::Uart::Serial;
 use crate::{
-    devices::Block::{self, virtio::virtio},
+    devices::{
+        Block::{self, virtio::virtio},
+        Char::Uart::{init_uart_device, UART_DEVICE},
+        Device,
+    },
     drivers::{
         self,
         Block::{
@@ -24,8 +30,10 @@ use crate::{
         },
         Driver,
         Probe::{Probe, ProbeInfo, PROBE},
+        Uart::{sifive, uart8250},
         DRIVER_MANAGER,
     },
+    interrupt::{self, PLIC},
     platform,
 };
 const VIRTIO5: usize = 0x10005000 + VIRT_ADDR_OFFSET;
@@ -60,7 +68,20 @@ pub fn init_device() {
             panic!("There is no sdio device");
         }
     }
+    match PROBE.get().unwrap().probe_uart() {
+        Some(uart) => {
+            println!("vf2 into probe");
 
+            init_uart(uart);
+            interrupt::register_device_to_plic(
+                uart.property("interrupts").unwrap().as_usize().unwrap(),
+                UART_DEVICE.get().unwrap().clone() as Arc<dyn Device>,
+            )
+        }
+        None => {
+            panic!("There is no sdio device");
+        }
+    }
     // #[cfg(any(feature = "hifive", feature = "vf2"))]
     // init_net(None);
 }
@@ -102,7 +123,10 @@ pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
                     //         init_input_device(device, "mouse", Some(transport));
                     //     }
                     // }
-                    DeviceType::Block => init_block_device(device, Some(transport)),
+                    DeviceType::Block => {
+                        init_block_device(device, Some(transport));
+                    }
+
                     // DeviceType::GPU => init_gpu(device, Some(transport)),
                     // DeviceType::Network => init_net(Some(device)),
                     ty => {
@@ -195,7 +219,73 @@ fn init_block_device(blk: ProbeInfo, mmio_transport: Option<MmioTransport>) {
 //         }
 //     }
 // }
+/// This guarantees to return a Serial device
+/// The device is not initialized yet
+fn init_uart(stdout: fdt::node::FdtNode) {
+    let reg = stdout.reg().unwrap().next().unwrap();
+    let base_paddr = reg.starting_address as usize;
+    let size = reg.size.unwrap();
+    let base_vaddr = base_paddr + VIRT_ADDR_OFFSET;
+    let irq_number = stdout.property("interrupts").unwrap().as_usize().unwrap();
 
+    let first_compatible = stdout.compatible().unwrap().first();
+    match first_compatible {
+        "ns16550a" | "snps,dw-apb-uart" => {
+            // VisionFive 2 (FU740)
+            // virt QEMU
+
+            // Parse clock frequency
+            let freq_raw = stdout
+                .property("clock-frequency")
+                .expect("No clock-frequency property of stdout serial device")
+                .as_usize()
+                .expect("Parse clock-frequency to usize failed");
+            let mut reg_io_width = 1;
+            if let Some(reg_io_width_raw) = stdout.property("reg-io-width") {
+                reg_io_width = reg_io_width_raw
+                    .as_usize()
+                    .expect("Parse reg-io-width to usize failed");
+            }
+            let mut reg_shift = 0;
+            if let Some(reg_shift_raw) = stdout.property("reg-shift") {
+                reg_shift = reg_shift_raw
+                    .as_usize()
+                    .expect("Parse reg-shift to usize failed");
+            }
+            let uart = unsafe {
+                uart8250::Uart::new(
+                    base_vaddr,
+                    freq_raw,
+                    115200,
+                    reg_io_width,
+                    reg_shift,
+                    first_compatible == "snps,dw-apb-uart",
+                )
+            };
+
+            init_uart_device(Arc::new(Serial::new(
+                base_paddr,
+                size,
+                irq_number,
+                Box::new(uart),
+            )));
+        }
+        "sifive,uart0" => {
+            // sifive_u QEMU (FU540)
+            let uart = sifive::SifiveUart::new(
+                base_vaddr,
+                500 * 1000 * 1000, // 500 MHz hard coded for now
+            );
+            init_uart_device(Arc::new(Serial::new(
+                base_paddr,
+                size,
+                irq_number,
+                Box::new(uart),
+            )));
+        }
+        _ => panic!("Unsupported serial console"),
+    }
+}
 
 #[cfg(feature = "ramdisk")]
 fn init_ramdisk() {
@@ -209,7 +299,6 @@ fn init_ramdisk() {
     super::Block::init_block_device(block_device);
     println!("Init fake block device success");
 }
-
 
 #[cfg(feature = "ramdisk")]
 static RAMDISK: &'static [u8] = include_bytes!("/home/kawaii/WorkSpace/Pantheon/fs.img");

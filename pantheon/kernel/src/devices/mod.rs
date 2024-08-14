@@ -1,16 +1,20 @@
 pub mod Block;
 // pub mod GPU;
+pub mod Char;
 pub mod Random;
 pub mod device_number;
 pub mod init;
 pub mod manager;
 pub mod plic;
 use alloc::{
+    boxed::Box,
     string::String,
     sync::{Arc, Weak},
 };
+use core::{future::Future, pin::Pin};
 
 use utils::errno::Errno;
+use Char::CharDevice;
 
 use crate::{
     alloc::string::ToString,
@@ -45,6 +49,9 @@ impl From<DeviceError> for Errno {
         }
     }
 }
+pub type DevResult<T = ()> = Result<T, Errno>;
+type Async<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+pub type ADevResult<'a, T = ()> = Async<'a, DevResult<T>>;
 
 #[allow(dead_code)]
 #[derive(Debug, Eq, PartialEq)]
@@ -75,6 +82,7 @@ pub trait Device: Send + Sync {
     fn set_driver(&self, driver: Option<Weak<dyn Driver>>);
     fn is_dead(&self) -> bool;
     fn as_blk(self: Arc<Self>) -> Option<Arc<dyn BlockDevice>>;
+    fn as_char(self: Arc<Self>) -> Option<Arc<dyn CharDevice>>;
 }
 pub struct DeviceData {
     pub common: DeviceCommonData,

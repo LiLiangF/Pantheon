@@ -32,6 +32,7 @@ impl File for Stdin {
             Ok(1)
         })
     }
+    // 1
 
     fn write(&self, len: usize, _user_buf: &[u8]) -> FileRet {
         panic!("Cannot write to stdin!");

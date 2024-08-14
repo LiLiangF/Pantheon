@@ -65,17 +65,16 @@ impl Processor {
     }
 
     pub fn push_utask(&mut self, task: &mut Arc<Task>) {
-        // trace!("[push_utask] push_utask");
-        // if is_interrupt_enable() {
-        //     interrupt_disable();
-        // }
+        // interrupt_disable();
         self.push_task(Arc::clone(task));
         task.timeinfo_mut().record_task_push_in();
 
         task.memory_set.lock().change_pagetable();
+        // interrupt_enable();
     }
 
     pub fn pop_utask(&mut self) {
+        // interrupt_disable();
         take_current_trap_cx().freg.yield_task();
         self.task
             .as_ref()
@@ -83,6 +82,7 @@ impl Processor {
             .timeinfo_mut()
             .record_task_pop_out();
         self.pop_task();
+        // interrupt_enable();
     }
 
     // pub fn switch_ktask(&mut self, env: &mut EnvContext) {

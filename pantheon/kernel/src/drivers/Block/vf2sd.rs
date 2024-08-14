@@ -1,7 +1,7 @@
 use alloc::{sync::Arc, vec::Vec};
 
 use config::VIRT_ADDR_OFFSET;
-use ksync::mutex::SpinMutex;
+use ksync::mutex::{Mutex, SpinMutex};
 use ktime::get_time;
 use utils::errno::Errno;
 pub use visionfive2_sd::Vf2SdDriver;
@@ -25,22 +25,22 @@ fn probe() -> Option<ProbeInfo> {
 // time need to fix
 pub fn sleep_ms(ms: usize) {
     let start = get_time();
-    while get_time() - start < ms * (400_0000 / 1000) {
+    while get_time() - start < ms * 400_0000 / 1000 {
         core::hint::spin_loop();
     }
 }
 
 pub fn sleep_ms_until(ms: usize, mut f: impl FnMut() -> bool) {
     let start = get_time();
-    while get_time() - start < ms * (400_0000 / 1000) {
+    while get_time() - start < ms * 400_0000 / 1000 {
         if f() {
             return;
         }
         core::hint::spin_loop();
     }
 }
-unsafe impl Send for SdIoImpl {}
-unsafe impl Sync for SdIoImpl {}
+// unsafe impl Send for SdIoImpl {}
+// unsafe impl Sync for SdIoImpl {}
 pub struct SdIoImpl;
 pub const SDIO_BASE: usize = 0x16020000 + VIRT_ADDR_OFFSET; // need to fix
 impl SDIo for SdIoImpl {
@@ -61,8 +61,8 @@ impl SDIo for SdIoImpl {
         unsafe { addr.write_volatile(val) }
     }
 }
-unsafe impl Send for SleepOpsImpl {}
-unsafe impl Sync for SleepOpsImpl {}
+// unsafe impl Send for SleepOpsImpl {}
+// unsafe impl Sync for SleepOpsImpl {}
 pub struct SleepOpsImpl;
 
 impl SleepOps for SleepOpsImpl {
@@ -74,14 +74,17 @@ impl SleepOps for SleepOpsImpl {
     }
 }
 pub struct VF2SDDriver {
-    driver: SpinMutex<Vf2SdDriver<SdIoImpl, SleepOpsImpl>>,
+    driver: Mutex<Vf2SdDriver<SdIoImpl, SleepOpsImpl>>,
 }
 
 impl VF2SDDriver {
     pub fn new(sd: Vf2SdDriver<SdIoImpl, SleepOpsImpl>) -> Self {
-        Self {
-            driver: SpinMutex::new(sd),
-        }
+        // 8.13 M
+        let ret = VF2SDDriver {
+            driver: Mutex::new(sd),
+        };
+        ret.init();
+        ret
     }
     pub fn init(&self) {
         self.driver.lock().init();
@@ -101,7 +104,7 @@ impl BlockDriver for VF2SDDriver {
         unimplemented!()
     }
     fn read_block(&self, blk_id: usize, buf: &mut [u8]) -> Result<(), Errno> {
-        println!("read_block");
+        // println!("read_block");
         self.driver.lock().read_block(blk_id, buf);
         Ok(())
     }

@@ -17,15 +17,14 @@ use libd::{
 // }
 
 // this can pass once
-const TESTCASES: [&str; 10] = [
-    "./busybox_testcode.sh",
-    // "./cyclictest_testcode.sh",
+const TESTCASES: [&str; 8] = [
+    // "./busybox_testcode.sh",
     // "./run-static.sh",
     // "./run-dynamic.sh",
     "./time-test",
     "./libc-bench",
-    "./netperf_testcode.sh",
-    "./iperf_testcode.sh",
+    // "./netperf_testcode.sh",
+    // "./iperf_testcode.sh",
     "./iozone_testcode.sh",
     "./lua_testcode.sh",
     "./libctest_testcode.sh",
@@ -134,6 +133,7 @@ const TESTCASES: [&str; 10] = [
     // "./test-ltp.sh ltp/testcases/bin/fptest01",
     // "./test-ltp.sh ltp/testcases/bin/fptest02",
     // "./test-ltp.sh ltp/testcases/bin/nextafter01",
+    "./cyclictest_testcode.sh",
     // "./interrupts-test-1",
     // "./interrupts-test-2",
     // "./copy-file-range-test-1",

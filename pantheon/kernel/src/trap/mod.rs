@@ -3,7 +3,7 @@ pub mod handler;
 use alloc::sync::Arc;
 use core::arch::global_asm;
 
-use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_enable};
+use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_disable, interrupt_enable};
 use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, sstatus, stvec};
 use trap::ctx::TrapContext;
@@ -55,8 +55,9 @@ fn set_user_trap_entry() {
 #[no_mangle]
 /// kernel back to user
 pub fn trap_return(task: &Arc<Task>) {
+    // interrupt_disable();
     set_user_trap_entry();
-    // check_signal();
+    // let _ = check_signal(&task);
 
     let cx = task.trap_context_mut();
     debug!("trap return sepc {:#x}", cx.sepc);

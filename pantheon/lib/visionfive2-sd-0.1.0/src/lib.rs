@@ -69,13 +69,13 @@ fn send_cmd<T: SDIo, S: SleepOps>(
         let res = wait_ms_util_can_send_data::<_, S>(io);
         assert!(res)
     }
-    info!("send cmd type:{:?}, value:{:#?}", cmd_type, cmd);
+    // info!("send cmd type:{:?}, value:{:#?}", cmd_type, cmd);
     // write arg
     write_reg(io, ARG_REG, arg.into());
     write_reg(io, CMD_REG, cmd.into());
     // Wait for cmd accepted
     let command_accept = wait_ms_util_can_send_cmd::<_, S>(io);
-    info!("command accepted {}", command_accept);
+    // info!("command accepted {}", command_accept);
 
     if cmd.response_expect() {
         let res = wait_ms_util_response::<_, S>(io);
@@ -86,7 +86,7 @@ fn send_cmd<T: SDIo, S: SleepOps>(
         let mut fifo_addr = FIFO_DATA_REG;
         match data_trans_type {
             DataTransType::Read(buffer) => {
-                info!("data_expected read....");
+                // info!("data_expected read....");
                 let mut buf_offset = 0;
                 S::sleep_ms_until(250, || {
                     let raw_int_status_reg =
@@ -109,11 +109,11 @@ fn send_cmd<T: SDIo, S: SleepOps>(
                     }
                     raw_int_status.dto() || raw_int_status.have_error()
                 });
-                info!(
-                    "buf_offset:{}, receive {} bytes",
-                    buf_offset,
-                    buf_offset * 8
-                );
+                // info!(
+                //     "buf_offset:{}, receive {} bytes",
+                //     buf_offset,
+                //     buf_offset * 8
+                // );
             }
             DataTransType::Write(buffer) => {
                 let mut buf_offset = 0;
@@ -135,7 +135,7 @@ fn send_cmd<T: SDIo, S: SleepOps>(
                     }
                     raw_int_status.dto() || raw_int_status.have_error()
                 });
-                info!("buf_offset:{}, send {} bytes", buf_offset, buf_offset * 8);
+                // info!("buf_offset:{}, send {} bytes", buf_offset, buf_offset * 8);
             }
             _ => {
                 panic!("Not implemented")
@@ -246,7 +246,7 @@ fn test_read<T: SDIo, S: SleepOps>(io: &mut T) {
         DataTransType::Read(&mut buffer),
     )
     .unwrap();
-    info!("Current FIFO count: {}", fifo_filled_cnt(io));
+    // info!("Current FIFO count: {}", fifo_filled_cnt(io));
     let byte_slice = buffer.as_slice();
     pprintln!("sd header 16bytes: {:x?}", &byte_slice[..2]);
 }
@@ -306,10 +306,10 @@ fn check_bus_width<T: SDIo, S: SleepOps>(io: &mut T, rca: u32) -> usize {
         CmdArg::new(0),
         DataTransType::Read(&mut buffer),
     );
-    info!("Current FIFO count: {}", fifo_filled_cnt(io)); //2
+    // info!("Current FIFO count: {}", fifo_filled_cnt(io)); //2
     let resp = u64::from_be(read_fifo(io, FIFO_DATA_REG));
     pprintln!("Bus width supported: {:b}", (resp >> 48) & 0xF);
-    info!("Current FIFO count: {}", fifo_filled_cnt(io)); //0
+    // info!("Current FIFO count: {}", fifo_filled_cnt(io)); //0
     0
 }
 
@@ -486,7 +486,7 @@ fn init_sdcard<T: SDIo, S: SleepOps>(io: &mut T) {
     select_card::<_, S>(io, rca);
 
     let status = StatusReg::from(read_reg(io, STATUS_REG));
-    info!("Now FIFO Count is {}", status.fifo_count());
+    // info!("Now FIFO Count is {}", status.fifo_count());
 
     // check bus width
     check_bus_width::<_, S>(io, rca);
@@ -528,7 +528,6 @@ pub type Result<T> = core::result::Result<T, Vf2SdDriverError>;
 
 fn read_block<T: SDIo, S: SleepOps>(io: &mut T, block: usize, buf: &mut [u8]) -> Result<usize> {
     assert_eq!(buf.len(), 512);
-    info!("read_block");
     set_transaction_size(io, 512, 512);
     let cmd17 = CmdReg::from(Cmd::ReadSingleBlock);
     let arg = CmdArg::new(block as u32);
@@ -540,7 +539,7 @@ fn read_block<T: SDIo, S: SleepOps>(io: &mut T, block: usize, buf: &mut [u8]) ->
         DataTransType::Read(buf),
     )
     .unwrap();
-    info!("Current FIFO count: {}", fifo_filled_cnt(io));
+    // info!("Current FIFO count: {}", fifo_filled_cnt(io));
     Ok(buf.len())
 }
 
@@ -557,7 +556,7 @@ fn write_block<T: SDIo, S: SleepOps>(io: &mut T, block: usize, buf: &[u8]) -> Re
         DataTransType::Write(buf),
     )
     .unwrap();
-    info!("Current FIFO count: {}", fifo_filled_cnt(io));
+    // info!("Current FIFO count: {}", fifo_filled_cnt(io));
     Ok(buf.len())
 }
 

@@ -35,7 +35,6 @@ use super::{
 };
 use crate::{
     fs::socketfile::{SocketFile, SocketInode},
-    ipc::signal::check_signal,
     kmm::check_const_slice,
     knet::{
         config::NET_INTERFACE,

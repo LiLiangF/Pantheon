@@ -240,7 +240,8 @@ impl Uart {
 
 impl UartDriver for Uart {
     fn init(&mut self) {
-        self.init()
+        self.init();
+        println!("111111111111111111111111111111");
     }
     fn putchar(&mut self, byte: u8) {
         self.send(byte)

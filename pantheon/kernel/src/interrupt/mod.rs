@@ -16,7 +16,7 @@ pub static INTERRUPT_RECORD: Mutex<BTreeMap<usize, usize>> = Mutex::new(BTreeMap
 pub static DEVICE_TABLE: Mutex<BTreeMap<usize, Arc<dyn Device>>> = Mutex::new(BTreeMap::new());
 
 pub fn init_plic(plic_addr: usize) {
-    #[cfg(feature = "qemu")]
+    #[cfg(feature = "qemu_riscv")]
     {
         let privileges = [2; CPU_NUM];
         let plic = PLIC::new(plic_addr, privileges);
@@ -45,14 +45,21 @@ pub fn register_device_to_plic(irq: usize, device: Arc<dyn Device>) {
         irq, hard_id, 1
     );
     let plic = PLIC.get().unwrap();
+    println!("11111111");
     plic.set_threshold(hard_id as u32, Mode::Machine, 1);
+    println!("11111111");
     plic.set_threshold(hard_id as u32, Mode::Supervisor, 0);
+    println!("11111111");
     plic.complete(hard_id as u32, Mode::Supervisor, irq as u32);
+    println!("11111111");
     plic.set_priority(irq as u32, 1);
+    println!("11111111");
     plic.enable(hard_id as u32, Mode::Supervisor, irq as u32);
+    println!("11111111");
 }
 
 pub fn external_interrupt_handler() {
+    println!("interrupt handler");
     let plic = PLIC.get().unwrap();
     let hart_id = hartid!();
     let irq = plic.claim(hart_id as u32, Mode::Supervisor);

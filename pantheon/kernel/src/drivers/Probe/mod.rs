@@ -84,7 +84,7 @@ impl Probe<'_> {
                 ));
             }
         }
-        println!("prob virtion ok");
+        println!("prob virtio ok");
         Some(virtio_devices)
     }
     pub fn probe_common(&self, device_name: &str) -> Option<ProbeInfo> {

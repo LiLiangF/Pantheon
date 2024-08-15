@@ -18,6 +18,7 @@ use task::ops::yield_now;
 
 use super::set_kernel_trap_entry;
 use crate::{
+    interrupt::{self, external_interrupt_handler},
     syscall::syscall,
     task::processor::{take_current_task, take_current_trap_cx},
 };
@@ -78,21 +79,80 @@ use crate::{
 // }
 
 /// 内核态 trap 发生时的处理函数
+/// 内核态 trap 发生时的处理函数
 #[no_mangle]
 pub fn kernel_trap_handler() {
-    error!(
-        "[kernel] {:?}(scause:{}) in application, bad addr = {:#x}",
-        scause::read().cause(),
-        scause::read().bits(),
-        stval::read(),
-    );
-    panic!(
-        "a trap {:?} from kernel! stval {:#x}",
-        scause::read().cause(),
-        stval::read(),
-    );
-}
+    // 定义一个内核中断处理函数
+    let scause = scause::read();
+    // 读取当前中断原因
+    let stval = stval::read();
+    // 读取附加的异常信息
+    // showsstatus();
+    // println!("kernel_trap_handler: scause: {:?}", scause.cause());
+    // 匹配当前中断原因
+    match scause.cause() {
+        // 处理外部中断
+        // Trap::Interrupt(Interrupt::SupervisorExternal) => {
+        //     // error!("external interrrupt!!");
+        //     // todo:处理外部中断
+        //     // crate::driver::intr_handler();
+        // }
+        Trap::Exception(Exception::StoreFault)
+        | Trap::Exception(Exception::StorePageFault)
+        | Trap::Exception(Exception::LoadFault)
+        | Trap::Exception(Exception::LoadPageFault) => {
+            let task = take_current_task();
+            trace!(
+                "kernel_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x} taskid {:?}",
+                VirtAddr::from(stval as usize).0,
+                VirtAddr::from(stval as usize).floor().0,
+                scause.cause(),
+                stval as usize,
+                task.get_taskid(),
+            );
+            let va: VirtAddr = (stval as usize).into();
+            // let task = take_current_task();
 
+            let lazy: isize = task.check_lazy_async(va);
+            if lazy != 0 {
+                trace!("task {:?} terminate", task.get_taskid());
+                task.terminate();
+            }
+        }
+        // 处理定时器中断
+        Trap::Interrupt(Interrupt::SupervisorTimer) => {
+            info!("kernel timer interrrupt!!");
+            TIMER_QUEUE.handle_timeout(get_time_duration());
+            set_next_trigger();
+            // 设置下一个触发器
+            // yield_now().await;
+        }
+
+        Trap::Interrupt(Interrupt::SupervisorExternal) => {
+            trace!("external interrupt");
+            external_interrupt_handler();
+        }
+        // 处理其他异常
+        _ => {
+            // error!("other exception!!");
+            // 记录其他异常
+            error!(
+                // 打印错误信息
+                "[kernel] {:?}(scause:{}) in application, bad addr = {:#x}, bad instruction =
+{:#x}, kernel panicked!!",
+                scause::read().cause(),
+                scause::read().bits(),
+                stval::read(),
+                sepc::read(),
+            );
+            panic!(
+                "a trap {:?} from kernel! stval {:#x}",
+                scause::read().cause(),
+                stval::read()
+            );
+        }
+    }
+}
 /// 用户态 trap 发生时的处理函数
 #[no_mangle]
 pub async fn user_trap_handler() {
@@ -146,7 +206,7 @@ pub async fn user_trap_handler() {
                 task.get_taskid()
             );
 
-            let lazy: isize = task.check_lazy_async(va).await;
+            let lazy: isize = task.check_lazy_async(va);
             if lazy != 0 {
                 task.set_zombie();
             }
@@ -190,6 +250,11 @@ pub async fn user_trap_handler() {
             // handle_timeout_events();
             set_next_trigger();
             yield_now().await
+        }
+
+        Trap::Interrupt(Interrupt::SupervisorExternal) => {
+            trace!("external interrupt");
+            external_interrupt_handler();
         }
 
         _ => panic!(

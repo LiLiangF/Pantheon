@@ -6,13 +6,14 @@ use klog::{
     logging::{self, early_init_logging},
     sbi::hart_start,
 };
-use kmem::{frame_allocator, page_table::{PTEFlags, PageTable, PageTableEntry}};
+use kmem::{
+    frame_allocator,
+    page_table::{PTEFlags, PageTable, PageTableEntry},
+};
 use log::info;
 
 use crate::{
-    kmm::{self, init_bss},
-    platform::{self, Base_Riscv::platforminfo::platform_info_from_dtb},
-    rust_main,
+    interrupt, kmm::{self, init_bss}, platform::{self, platform_dtb_ptr, Base_Riscv::platforminfo::platform_info_from_dtb}, rust_main
 };
 
 #[naked]
@@ -23,8 +24,8 @@ unsafe extern "C" fn _entry() -> ! {
             mv      tp ,a0
         
             mv      gp ,a1
-            mv      t0, a0
-            // add     t0, a0, 1
+            // mv      t0, a0
+            add     t0, a0, 1
             slli    t0, t0, {stack_size_bits}
             la      sp, {boot_stack}
             add     sp, sp, t0
@@ -123,6 +124,7 @@ pub(crate) fn first_init(hart_id: usize, dtb: usize) {
     println!("{:#?}", platform_info);
     kmm::init();
     platform::init(hart_id, dtb);
+    interrupt::init_plic(platform_info.plic.start + VIRT_ADDR_OFFSET);
     enable_visit_user_memory();
     #[cfg(feature = "multicore")]
     init_other_hart(hart_id);

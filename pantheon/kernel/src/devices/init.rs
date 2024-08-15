@@ -225,6 +225,7 @@ fn init_uart(stdout: fdt::node::FdtNode) {
     let reg = stdout.reg().unwrap().next().unwrap();
     let base_paddr = reg.starting_address as usize;
     let size = reg.size.unwrap();
+    println!("uart base addr : {:#x}", base_paddr);
     let base_vaddr = base_paddr + VIRT_ADDR_OFFSET;
     let irq_number = stdout.property("interrupts").unwrap().as_usize().unwrap();
 

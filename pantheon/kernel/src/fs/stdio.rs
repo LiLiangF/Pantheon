@@ -8,7 +8,10 @@ use plic::PLIC;
 use utils::errno::Errno;
 use vfs::{file::FileMeta, File, FileRet};
 
-use crate::{devices::Char::Uart::UART_DEVICE, drivers::Uart::uart8250::Uart};
+use crate::{
+    devices::Char::Uart::UART_DEVICE, drivers::Uart::uart8250::Uart,
+    task::processor::take_current_task,
+};
 
 static PRINT_MUTEX: SpinMutex<bool> = SpinMutex::new(false);
 
@@ -28,6 +31,9 @@ impl File for Stdin {
     fn read<'a>(&'a self, len: usize, user_buf: &'a mut [u8]) -> FileRet {
         let buf = Pin::new(user_buf);
         Box::pin(async {
+            if buf.len() == 0 {
+                return Ok(0);
+            }
             UART_DEVICE.get().unwrap().read(buf).await;
             Ok(1)
         })
@@ -81,6 +87,7 @@ impl File for Stdout {
     fn write<'a>(&'a self, len: usize, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
             UART_DEVICE.get().unwrap().write(user_buf);
+            println!("stdout write \n");
             Ok(user_buf.len() as isize)
         })
     }

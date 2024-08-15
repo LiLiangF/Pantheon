@@ -8,6 +8,7 @@ use kmem::{
 };
 use log::{info, trace};
 use nix::{MmapFlags, MmapProts, IPC_PRIVATE, IPC_RMID};
+use riscv::asm::{sfence_vma, sfence_vma_all};
 use utils::errno::{Errno, Result};
 
 use crate::{
@@ -128,13 +129,13 @@ impl Syscall<'_> {
 
     // mprotect 226
     pub fn sys_mprotect(&self, addr: usize, length: usize, prot: usize) -> Result {
-        info!("sys_mprotect addr {:x}", addr);
+        trace!("sys_mprotect addr {:x}", addr);
         let token = current_user_token();
         let page_table = PageTable::from_token(token);
 
         let map_flags = (((prot & 0b111) << 1) + (1 << 4)) as u16;
         let map_perm = MapPermission::from_bits(map_flags).unwrap();
-        let pte_flags = PTEFlags::from_bits(map_perm.bits()).unwrap() | PTEFlags::V;
+        let pte_flags = PTEFlags::from_bits(map_perm.bits()).unwrap();
 
         let start_va = VirtAddr::from(addr);
         let end_va = VirtAddr::from(addr + length);
@@ -142,7 +143,7 @@ impl Syscall<'_> {
 
         for vpn in vpn_range {
             if let Some(pte) = page_table.find_pte(vpn) {
-                pte.set_flags(pte_flags);
+                pte.set_flags(pte.flags().union(pte_flags));
             } else {
                 let task = self.task;
                 let mut memory_set = task.memory_set.lock();

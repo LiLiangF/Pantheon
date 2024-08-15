@@ -136,7 +136,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
         | Trap::Exception(Exception::LoadFault)
         | Trap::Exception(Exception::LoadPageFault) => {
             let task = take_current_task();
-            println!(
+            info!(
                 "user_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x} taskid {:?}",
                 VirtAddr::from(stval as usize).0,
                 VirtAddr::from(stval as usize).floor().0,

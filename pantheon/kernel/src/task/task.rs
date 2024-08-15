@@ -876,6 +876,7 @@ impl Task {
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
     pub fn check_lazy_async(self:&Arc<Self>, va: VirtAddr) -> isize {
+        // println!("taskid: {:?}",self.get_taskid());
         let mut memory_set = self.memory_set.lock();
 
         let mmap_start = memory_set.mmap_manager.mmap_start;
@@ -888,29 +889,30 @@ impl Task {
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
-            trace!("cow alloc");
+            // println!("cow alloc");
             let former_ppn = pte.unwrap().ppn();
             return memory_set.cow_alloc(vpn, former_ppn);
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
-                    trace!("[check_lazy] pte is valid");
+                    // println!("[check_lazy] pte is valid");
                     return -4;
                 }
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            trace!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            // println!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
-            trace!("[check_lazy] lazy_alloc_heap");
+            // println!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
         } else if va >= mmap_start && va < mmap_end {
-            trace!("[check_lazy] lazy_alloc_mmap");
+            // println!("[check_lazy] lazy_alloc_mmap");
             block_on(async{memory_set.lazy_mmap(vpn).await});
             0
         } else {
+            // println!("false virtaddr can not lazy");
             warn!("[check_lazy] {:x?}", va);
             warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
             warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);

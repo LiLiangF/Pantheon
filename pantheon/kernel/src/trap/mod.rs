@@ -28,7 +28,7 @@ pub fn init() {
     external_interrupt_enable();
     set_kernel_trap_entry();
     // kernel_itr
-    // interrupt_enable();
+    interrupt_enable();
     enable_stimer_interrupt();
     // showsstatus();
 }

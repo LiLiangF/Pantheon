@@ -12,9 +12,9 @@ use super::{
 };
 
 pub const FDT: &[u8] =
-    include_bytes!("/home/kawaii/WorkSpace/Pantheon/pantheon/jh7110-visionfive-v2.dtb");
+    include_bytes!("../../../../jh7110-visionfive-v2.dtb");
 static INITRD: &'static [u8] =
-    include_bytes!("/home/kawaii/WorkSpace/Pantheon/pantheon/jh7110-visionfive-v2.dtb");
+    include_bytes!("../../../../jh7110-visionfive-v2.dtb");
 pub struct starfive2_riscv {}
 impl starfive2_riscv {
     pub fn new() -> Option<starfive2_riscv> {

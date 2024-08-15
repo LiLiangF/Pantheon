@@ -877,42 +877,48 @@ impl Task {
     /// - Kernel mode: translate_bytes_buffer
     pub fn check_lazy_async(self:&Arc<Self>, va: VirtAddr) -> isize {
         // println!("taskid: {:?}",self.get_taskid());
+        // println!("[check_lazy] va: {:#x}", va.0);
         let mut memory_set = self.memory_set.lock();
-
         let mmap_start = memory_set.mmap_manager.mmap_start;
+        // println!("[check_lazy] mmap_start: {:#x}", mmap_start.0);
         let mmap_end = memory_set.mmap_manager.mmap_top;
+        // println!("[check_lazy] mmap_end: {:#x}", mmap_end.0);
         let heap_start = VirtAddr::from(memory_set.brk_start);
+        // println!("[check_lazy] heap_start: {:#x}", heap_start.0);
         let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
+        // println!("[check_lazy] heap_end: {:#x}", heap_end.0);
         let stack_start = VirtAddr::from(memory_set.user_stack_start);
+        // println!("[check_lazy] stack_start: {:#x}", stack_start.0);
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
+        // println!("[check_lazy] stack_end: {:#x}", stack_end.0);
         // fork
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
         if pte.is_some() && pte.unwrap().is_cow() {
-            // println!("cow alloc");
+            info!("cow alloc");
             let former_ppn = pte.unwrap().ppn();
             return memory_set.cow_alloc(vpn, former_ppn);
         } else {
             if let Some(pte1) = pte {
                 if pte1.is_valid() {
-                    // println!("[check_lazy] pte is valid");
+                    info!("[check_lazy] pte is valid");
                     return -4;
                 }
             }
         }
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
-            // println!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
+            info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
             memory_set.lazy_alloc_stack(va.floor())
         } else if va >= heap_start && va <= heap_end {
-            // println!("[check_lazy] lazy_alloc_heap");
+            info!("[check_lazy] lazy_alloc_heap");
             memory_set.lazy_alloc_heap(va.floor())
         } else if va >= mmap_start && va < mmap_end {
-            // println!("[check_lazy] lazy_alloc_mmap");
+            info!("[check_lazy] lazy_alloc_mmap");
             block_on(async{memory_set.lazy_mmap(vpn).await});
             0
         } else {
-            // println!("false virtaddr can not lazy");
+            info!("false virtaddr can not lazy");
             warn!("[check_lazy] {:x?}", va);
             warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
             warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);

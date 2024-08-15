@@ -2,7 +2,7 @@
 //!
 //! 根据 trap 发生的原因进行分发处理
 
-use alloc::sync::Arc;
+use alloc::{ffi::NulError, sync::Arc};
 use arch::interrupt::interrupt_enable;
 use kmem::address::VirtAddr;
 use ktime::{
@@ -31,8 +31,7 @@ pub fn kernel_trap_handler() {
     // 读取当前中断原因
     let stval = stval::read();
     // 读取附加的异常信息
-    // showsstatus();
-    // println!("kernel_trap_handler: scause: {:?}", scause.cause());
+    println!("kernel_trap_handler: scause: {:?}", scause.cause());
     // 匹配当前中断原因
     match scause.cause() {
         // 处理外部中断
@@ -99,12 +98,11 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
     let mut cx = task.trap_context_mut();
     let scause = scause::read();
     let stval = stval::read();
-    // showsstatus();
     // info!(
     //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
     //     cx.sepc, cx.x[2], cx.kernel_sp,
     // );
-    // interrupt_enable();
+    interrupt_enable(); //kernel irq
     if scause.is_exception() {
         task.interrupt_count(scause.code());
     }
@@ -136,16 +134,15 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
         | Trap::Exception(Exception::LoadFault)
         | Trap::Exception(Exception::LoadPageFault) => {
             let task = take_current_task();
-            info!(
-                "user_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x} taskid {:?}",
+            debug!(
+                "user_trap_handler: memory fault, task: at {:#x}, {:#x}, scause {:?} stval {:#x}",
                 VirtAddr::from(stval as usize).0,
                 VirtAddr::from(stval as usize).floor().0,
                 scause.cause(),
                 stval as usize,
-                task.get_taskid(),
-            );
+            ); 
+            yield_now().await;
             let va: VirtAddr = (stval as usize).into();
-
 
             let lazy: isize = task.check_lazy_async(va);
             if lazy != 0 {

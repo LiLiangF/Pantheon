@@ -59,7 +59,6 @@ pub fn register_device_to_plic(irq: usize, device: Arc<dyn Device>) {
 }
 
 pub fn external_interrupt_handler() {
-    println!("interrupt handler");
     let plic = PLIC.get().unwrap();
     let hart_id = hartid!();
     let irq = plic.claim(hart_id as u32, Mode::Supervisor);

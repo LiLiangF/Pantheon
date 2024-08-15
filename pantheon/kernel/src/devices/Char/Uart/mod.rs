@@ -146,15 +146,13 @@ impl Future for SerialReadFuture<'_> {
         self: core::pin::Pin<&mut Self>,
         cx: &mut core::task::Context<'_>,
     ) -> Poll<Self::Output> {
-        println!("poll");
         let this = unsafe { self.get_unchecked_mut() };
         if let Some(char) = this.inner.buffer.lock().dequeue() {
-            println!("ready");
             this.buf[0] = char;
             Poll::Ready(Ok(1))
         } else {
             // Push itself to the waiting queue
-            println!("pending");
+
             this.inner.waiting.lock().push_back(cx.waker().clone());
             Poll::Pending
         }

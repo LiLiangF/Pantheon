@@ -132,6 +132,7 @@ pub fn kernel_trap_handler() {
             trace!("external interrupt");
             external_interrupt_handler();
         }
+
         // 处理其他异常
         _ => {
             // error!("other exception!!");
@@ -157,7 +158,7 @@ pub fn kernel_trap_handler() {
 #[no_mangle]
 pub async fn user_trap_handler() {
     set_kernel_trap_entry();
-    // interrupt_enable();
+    interrupt_enable();
     let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();

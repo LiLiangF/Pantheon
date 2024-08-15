@@ -87,7 +87,7 @@ impl File for Stdout {
     fn write<'a>(&'a self, len: usize, user_buf: &'a [u8]) -> FileRet {
         Box::pin(async move {
             UART_DEVICE.get().unwrap().write(user_buf);
-            println!("stdout write \n");
+            // println!("stdout write \n");
             Ok(user_buf.len() as isize)
         })
     }

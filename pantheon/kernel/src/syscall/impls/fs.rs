@@ -278,7 +278,6 @@ pub fn sys_close(fd: usize) -> Result {
 /// #define SYS_getdents64 61
 /// maybe error
 pub fn sys_getdents64(fd: isize, buf: *mut u8, len: usize) -> Result {
-    println!("[sys_getdents64] fd :{:?}", fd);
     let token = current_user_token();
     let task = take_current_task();
     let inner = task.pcb();

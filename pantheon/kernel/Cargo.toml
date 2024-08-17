@@ -14,6 +14,7 @@ customized-sh = []
 runtests = []
 uitest = []
 ramdisk = []
+uart = []
 
 
 [dependencies]
@@ -74,7 +75,11 @@ rand_core = "0.6.4"
 num-traits = { version = "0.2",default-features = false }
 num-derive = "0.3"
 managed = { version = "0.8.0",default-features = false, features=["map"] }
-
+#uart
+uart16550 = { version = "0.0.1"}
+uart8250 = { git = "https://github.com/os-module/uart-rs.git" }
+plic = { git = "https://github.com/os-module/plic" }
+ringbuffer = "0.13.0"
 [build-dependencies]
 config = {path = "../lib/config", default-features = false}
 

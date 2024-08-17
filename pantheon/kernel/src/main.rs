@@ -30,6 +30,7 @@ pub mod devices;
 pub mod drivers;
 pub mod fs;
 pub mod impls;
+pub mod interrupt;
 pub mod io;
 pub mod ipc;
 pub mod kmm;
@@ -45,6 +46,7 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use config::VIRT_ADDR_OFFSET;
 use devices::init::init_device;
 use fat32::info;
 use klog::logging::early_init_logging;
@@ -86,6 +88,8 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         println!("hart_id : {}", hart_id);
         println!("{}", BANNER);
         println!("[kernel] -------- Boot hart {} start -------- ", hartid!());
+        #[cfg(feature = "uart")]
+        interrupt::init_plic(0xc000000 + VIRT_ADDR_OFFSET);
         init_device();
         #[cfg(not(feature = "uitest"))]
         fs::init();

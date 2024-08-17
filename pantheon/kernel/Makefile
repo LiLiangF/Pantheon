@@ -15,6 +15,8 @@ MULTICORE :=
 
 VF2 := 1
 
+UART := 
+
 QEMU_RISCV :=
 
 PRELIMINARY :=
@@ -36,6 +38,11 @@ RAMDISK :=
 ifneq ($(MULTICORE), )
 	FEATURES += multicore
 endif
+
+ifneq ($(UART), )
+	FEATURES += uart
+endif
+
 
 ifneq ($(RAMDISK), )
 	FEATURES += ramdisk

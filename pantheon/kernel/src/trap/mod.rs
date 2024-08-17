@@ -3,7 +3,9 @@ pub mod handler;
 use alloc::sync::Arc;
 use core::arch::global_asm;
 
-use arch::interrupt::{enable_stimer_interrupt, external_interrupt_enable, interrupt_disable, interrupt_enable};
+use arch::interrupt::{
+    enable_stimer_interrupt, external_interrupt_enable, interrupt_disable, interrupt_enable,
+};
 use log::{debug, error, info};
 use riscv::register::{mtvec::TrapMode, sstatus, stvec};
 use trap::ctx::TrapContext;
@@ -28,7 +30,7 @@ pub fn init() {
     external_interrupt_enable();
     set_kernel_trap_entry();
     // kernel_itr
-    interrupt_enable();
+    // interrupt_enable();
     enable_stimer_interrupt();
     // showsstatus();
 }

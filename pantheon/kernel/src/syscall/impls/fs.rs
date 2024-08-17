@@ -246,6 +246,7 @@ impl Syscall<'_> {
         }
     }
 
+
     // #define SYS_close 57
     pub fn sys_close(&self, fd: usize) -> Result {
         info!("[sys_close] close fd: {}", fd);

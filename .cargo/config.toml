@@ -5,8 +5,12 @@ replace-with = "vendored-sources"
 git = "https://github.com/os-module/kernel-sync.git"
 replace-with = "vendored-sources"
 
-[source."git+https://github.com/os-module/visionfive2-sd.git"]
-git = "https://github.com/os-module/visionfive2-sd.git"
+[source."git+https://github.com/os-module/plic"]
+git = "https://github.com/os-module/plic"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/os-module/uart-rs.git"]
+git = "https://github.com/os-module/uart-rs.git"
 replace-with = "vendored-sources"
 
 [source."git+https://github.com/repnop/fdt"]

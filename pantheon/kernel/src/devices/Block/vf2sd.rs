@@ -139,4 +139,8 @@ impl Device for vfs2d {
     fn is_dead(&self) -> bool {
         self.inner().common.dead
     }
+
+    fn as_char(self: Arc<Self>) -> Option<Arc<dyn crate::devices::Char::CharDevice>> {
+        None
+    }
 }

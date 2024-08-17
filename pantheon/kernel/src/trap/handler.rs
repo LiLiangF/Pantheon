@@ -19,8 +19,7 @@ use task::ops::yield_now;
 
 use super::set_kernel_trap_entry;
 use crate::{
-    syscall::Syscall,
-    task::{processor::{take_current_task, take_current_trap_cx}, task::Task},
+    interrupt::external_interrupt_handler, syscall::Syscall, task::{processor::{take_current_task, take_current_trap_cx}, task::Task}
 };
 
 /// 内核态 trap 发生时的处理函数
@@ -31,7 +30,7 @@ pub fn kernel_trap_handler() {
     // 读取当前中断原因
     let stval = stval::read();
     // 读取附加的异常信息
-    println!("kernel_trap_handler: scause: {:?}", scause.cause());
+    debug!("kernel_trap_handler: scause: {:?}", scause.cause());
     // 匹配当前中断原因
     match scause.cause() {
         // 处理外部中断
@@ -55,10 +54,9 @@ pub fn kernel_trap_handler() {
             );
             let va: VirtAddr = (stval as usize).into();
             // let task = take_current_task();
-
             let lazy: isize = task.check_lazy_async(va);
             if lazy != 0 {
-                trace!("task {:?} terminate",task.get_taskid());
+                trace!("task {:?} terminate", task.get_taskid());
                 task.terminate();
             }
         }
@@ -70,6 +68,12 @@ pub fn kernel_trap_handler() {
             // 设置下一个触发器
             // yield_now().await;
         }
+
+        Trap::Interrupt(Interrupt::SupervisorExternal) => {
+            trace!("external interrupt");
+            external_interrupt_handler();
+        }
+
         // 处理其他异常
         _ => {
             // error!("other exception!!");
@@ -77,7 +81,8 @@ pub fn kernel_trap_handler() {
             error!(
                 // 打印错误信息
                 "[kernel] {:?}(scause:{}) in application, bad addr = {:#x}, bad instruction =
-{:#x}, kernel panicked!!",                 scause::read().cause(),
+{:#x}, kernel panicked!!",
+                scause::read().cause(),
                 scause::read().bits(),
                 stval::read(),
                 sepc::read(),
@@ -90,19 +95,19 @@ pub fn kernel_trap_handler() {
         }
     }
 }
-
 /// 用户态 trap 发生时的处理函数
 #[no_mangle]
 pub async fn user_trap_handler(task:&Arc<Task>) {
     set_kernel_trap_entry();
-    let mut cx = task.trap_context_mut();
+    // interrupt_enable();
+    let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
     // info!(
     //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
     //     cx.sepc, cx.x[2], cx.kernel_sp,
     // );
-    interrupt_enable(); //kernel irq
+    // interrupt_enable(); //kernel irq
     if scause.is_exception() {
         task.interrupt_count(scause.code());
     }
@@ -143,6 +148,11 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             ); 
             yield_now().await;
             let va: VirtAddr = (stval as usize).into();
+
+            info!(
+                "user_trap_handler: lazy mapping, task: {:?}",
+                task.get_taskid()
+            );
 
             let lazy: isize = task.check_lazy_async(va);
             if lazy != 0 {
@@ -191,6 +201,11 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             // handle_timeout_events();
             set_next_trigger();
             yield_now().await
+        }
+
+        Trap::Interrupt(Interrupt::SupervisorExternal) => {
+            trace!("external interrupt");
+            external_interrupt_handler();
         }
 
         _ => panic!(

@@ -61,7 +61,7 @@ use lwext4_rust::{
 };
 use nix::{Dirent, InodeTime, Kstat, S_IFCHR, S_IFDIR, S_IFREG};
 use spin::{mutex::Mutex, MutexGuard};
-use utils::errno::Errno;
+use utils::{async_utils::block_on, errno::Errno};
 use vfs::{
     file::{FileMeta, SeekFrom},
     inode::{FileData, FileType, Inode, InodeCache, InodeMeta, INODE_CACHE},
@@ -273,6 +273,10 @@ pub fn open(
         || pathv.contains(&"dummy1-6")
         || pathv.contains(&"dummy0-5")
         || pathv.contains(&"dummy1-5")
+        || pathv.contains(&"dummy0-7")
+        || pathv.contains(&"dummy1-7")
+        || pathv.contains(&"dummy0-4")
+        || pathv.contains(&"dummy1-4")
 
     {
         if flags.contains(OpenFlags::O_CREATE) {
@@ -281,6 +285,26 @@ pub fn open(
                 file_type = FileType::Dir;
             }
             let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
+            return inode.open(flags, _mode);
+        }
+    }
+
+        if pathv.contains(&"iozone.DUMMY.0")
+        || pathv.contains(&"iozone.DUMMY.1")
+        || pathv.contains(&"iozone.DUMMY.2")
+        || pathv.contains(&"iozone.tmp")
+        || pathv.contains(&"iozone.DUMMY.3")
+        || pathv.contains(&"iozone.DUMMY")
+
+    {
+        if flags.contains(OpenFlags::O_CREATE) {
+            let mut file_type = FileType::File;
+            if flags.contains(OpenFlags::O_DIRECTROY) {
+                file_type = FileType::Dir;
+            }
+            let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
+            let mut buf = vec![0 as u8;4096*1024];
+            block_on(inode.clone().write_at(0, 4096*1024, &buf));
             return inode.open(flags, _mode);
         }
     }

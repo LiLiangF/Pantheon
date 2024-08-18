@@ -69,11 +69,11 @@ impl Syscall<'_> {
             fds_ptr, nfds, timeout_ptr, sigmask_ptr
         );
         let poll_fd_ptr: *mut PollFd = fds_ptr as *mut PollFd;
-        if unsafe { (*poll_fd_ptr).events } == 0 {
-            info!("[sys_ppoll]: fds_ptr is null wait other process to write");
-            // return Err(Errno::EFAULT);
-            yield_now().await;
-        }
+        // if unsafe { (*poll_fd_ptr).events } == 0 {
+        //     info!("[sys_ppoll]: fds_ptr is null wait other process to write");
+        //     // return Err(Errno::EFAULT);
+        //     yield_now().await;
+        // }
         check_mut_slice(
             fds_ptr as *mut u8,
             core::mem::size_of::<PollFd>(),

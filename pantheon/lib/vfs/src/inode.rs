@@ -20,7 +20,7 @@ use nix::{CreateMode, InodeTime, OpenFlags};
 use spin::{mutex::Mutex, Lazy, MutexGuard};
 use utils::errno::Errno;
 
-pub const INODE_CACHE_LIMIT: usize = 100000;
+pub const INODE_CACHE_LIMIT: usize = 1000000;
 /// InodeCache is used to cache the Inode of the file. Mainly used for the Open
 /// syscall.
 pub struct InodeCache(pub RwLock<BTreeMap<AbsolutePath, Arc<dyn Inode>>>);

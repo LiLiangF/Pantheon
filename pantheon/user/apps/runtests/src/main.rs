@@ -18,16 +18,16 @@ use libd::{
 
 // this can pass once
 const TESTCASES: [&str; 11] = [
-    "./busybox_testcode.sh",
-    "./time-test",
+    "./iozone_testcode.sh",
     "./libc-bench",
+    "./lmbench_testcode.sh",
+    "./time-test",
+    "./unixbench_testcode.sh",
     "./netperf_testcode.sh",
     "./iperf_testcode.sh",
-    "./iozone_testcode.sh",
-    "./lua_testcode.sh",
+    "./lua_testcode.sh",    
+    "./busybox_testcode.sh",
     "./libctest_testcode.sh",
-    "./lmbench_testcode.sh",
-    "./unixbench_testcode.sh",
     // "./test-ltp.sh ltp/testcases/bin/abs01",
     // "./test-ltp.sh ltp/testcases/bin/read01",
     // "./test-ltp.sh ltp/testcases/bin/read02",

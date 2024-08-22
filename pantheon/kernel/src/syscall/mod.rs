@@ -23,7 +23,7 @@ use nix::{
 //     sys_mmap, sys_mount, sys_munmap, sys_nanosleep, sys_openat, sys_pipe2, sys_read,
 //     sys_sched_yield, sys_times, sys_umount2, sys_uname, sys_unlinkat, sys_wait4, sys_write,
 // };
-use crate::{fs::fdtable::RLimit, task::task::Task};
+use crate::{fs::fdtable::RLimit, print_current_time, task::task::Task};
 
 macro_rules! gen_syscallid {
     ($($id:ident = $v:expr),*$(,)?) => {
@@ -183,6 +183,7 @@ gen_syscallid! {
      SYSCALL_EVENT_GET = 1004,
      SYSCALL_LISTEN = 1005,
      SYSCALL_CONNNET = 1006,
+     SYS_SPLICE = 76,
 }
 
 pub struct Syscall<'a> {
@@ -500,7 +501,10 @@ impl<'a> Syscall<'a> {
             SyscallId::SYS_UMASK => Ok(0),
             SyscallId::SYS_MSYNC => Ok(0),
             SyscallId::SYS_SIGSUSPEND => self.sys_sigsuspend(args[0] as usize).await,
-            SyscallId::SYS_SYSTEMSHUTDOWN => shutdown(),
+            SyscallId::SYS_SYSTEMSHUTDOWN => {
+                print_current_time();
+                shutdown()
+            },
             SyscallId::SYS_PWRITE64 => {
                 self.sys_pwrite64(args[0] as i32, args[1], args[2], args[3])
                     .await
@@ -510,6 +514,7 @@ impl<'a> Syscall<'a> {
             SyscallId::SYSCALL_EVENT_GET => self.sys_event_get(),
             SyscallId::SYSCALL_LISTEN => self.sys_listen2(args[0] as *const u8),
             SyscallId::SYSCALL_CONNNET => self.sys_connect2(args[0] as *const u8),
+            SyscallId::SYS_SPLICE => self.sys_splice(args[0],args[1] as isize,args[2],args[3] as isize,args[4],args[5] as u32).await,
         };
 
         match ret {

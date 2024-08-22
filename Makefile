@@ -5,7 +5,7 @@ export BOARD  ?= qemu-virt
 export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 
-export ROOTFS  ?= $(ROOT)/part/img/sdcard.img
+export ROOTFS  ?= $(ROOT)/part/img/sdcard-gitnew.img
 
 export TESTFS  ?= $(ROOT)/fs.img
 
@@ -116,7 +116,7 @@ run-uitest: sbi-qemu
 		-device virtio-mouse-device\
 		-device virtio-keyboard-device
 
-gnvc:
+gvnc:
 	@echo "\e[49;34m\e[1m----------Open Viewer-----------\e[0m"
 	gvncviewer localhost
 

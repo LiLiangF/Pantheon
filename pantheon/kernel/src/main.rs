@@ -46,13 +46,12 @@ use core::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use config::VIRT_ADDR_OFFSET;
+use config::{USEC_PER_SEC, VIRT_ADDR_OFFSET,CLOCK_FREQ};
 use devices::init::init_device;
 use fat32::info;
 use klog::logging::early_init_logging;
 use ktime::{
-    set_next_trigger,
-    timer::{ktime_init, CLOCK_MANAGER},
+    get_time, set_next_trigger, timer::{ktime_init, CLOCK_MANAGER}
 };
 use platform::Base_Riscv::platforminfo::platform_info_from_dtb;
 use spin::Lazy;
@@ -109,6 +108,7 @@ pub fn rust_main(hart_id: usize, dtb: usize) {
         println!("[kernel] -------- hart {} start --------", hartid!());
     }
     set_next_trigger();
+    print_current_time();
     loop {
         executor::run();
     }
@@ -118,4 +118,12 @@ fn start_hart() {
     processor::init(hartid!());
     trap::init();
     kmm::refresh_tlb();
+}
+
+
+pub fn print_current_time() {
+    let ticks = get_time();
+    let sec = ticks / CLOCK_FREQ;
+    let usec = (ticks % CLOCK_FREQ) * USEC_PER_SEC / CLOCK_FREQ;
+    println!("current sys clock sec :{:?}, usec :{:?}", sec, usec);
 }

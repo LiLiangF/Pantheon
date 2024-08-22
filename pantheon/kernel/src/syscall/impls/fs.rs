@@ -4,6 +4,8 @@ use alloc::{
     sync::Arc,
     vec::Vec,
 };
+use lwext4_rust::file;
+use num_traits::bounds::LowerBounded;
 use core::{cmp::min, mem::size_of, ops::Add, time::Duration};
 
 use config::{MAX_PATHLEN, PAGE_SIZE};
@@ -192,7 +194,7 @@ impl Syscall<'_> {
     }
     /// #define SYS_openat 56
     pub fn sys_openat(&self, fd: isize, filename: *const u8, flags: u32, mode: u32) -> Result {
-        info!(
+        trace!(
             "[sys_openat] dirfd {}, flags {:?}, filename {}",
             fd,
             flags,
@@ -1551,5 +1553,120 @@ impl Syscall<'_> {
         } else {
             return_errno!(Errno::EBADF, "could not find fd: {}", fd);
         }
+    }
+
+    pub async fn sys_splice(
+        &self,
+        fd_in: usize,
+        off_in: isize,
+        fd_out: usize,
+        off_out: isize,
+        len: usize,
+        flags: u32,
+    ) -> Result {
+
+        trace!(
+            "[sys_copy_file_range] fd_in: {}, fd_out: {}, off_in: {:#x}, off_out: {:#x}, len: {}",
+            fd_in, fd_out, off_in, off_out, len
+        );
+
+        let fd_in = fd_in as usize;
+        let fd_out = fd_out as usize;
+        let task = self.task;
+        let fd_table = task.fd_table.lock();
+        let fd_limit = fd_table.rlimit.rlim_cur;
+        if fd_in as usize >= fd_limit {
+            return_errno!(Errno::EBADF, "fd_in {} is out of fd_limit", fd_in);
+        }
+        if fd_out as usize >= fd_limit {
+            return_errno!(Errno::EBADF, "fd_out {} is out of fd_limit", fd_out);
+        }
+        let file_in = if let Some(file) = &fd_table.table[fd_in] {
+            file
+        } else {
+            return_errno!(Errno::ENOENT, "no such a file, fd_in: {}", fd_in);
+        };
+        let file_out = if let Some(file) = &fd_table.table[fd_out] {
+            file
+        } else {
+            return_errno!(Errno::ENOENT, "no such a file, fd_out: {}", fd_in);
+        };
+        if !file_in.readable() {
+            return_errno!(Errno::EBADF, "fd_in {} is not open for reading", fd_in);
+        }
+        if !file_out.writable() {
+            return_errno!(Errno::EBADF, "fd_out {} is not open for writing", fd_out);
+        }
+        let file_in_size = file_in.file_size();
+        let old_off_in = file_in.lseek(SeekFrom::SeekCurrent(0))?;
+        let old_off_out = file_out.lseek(SeekFrom::SeekCurrent(0))?;
+        trace!(
+            "old off in {:?} , old off out {:?}",
+            old_off_in, old_off_out
+        );
+        if len == 0 {
+            return Ok(0);
+        }
+        let mut buf = vec![0 as u8; file_in_size.min(len as usize)];
+        // let file_in_offset = file_in.offset();
+        let read_len = if off_in as usize == 0 {
+            // let len = len.min(file_in_size.saturating_sub(file_in_offset));
+            self.task.check_lazy((off_out as usize).into());
+            let off_out_val = unsafe { *(off_out as *const isize) };
+            if off_out_val < 0
+            {
+                return Ok(-1);
+            }
+            file_in.read(buf.len(), &mut buf).await? as usize
+        } else {
+            self.task.check_lazy((off_in as usize).into());
+            let off_in_val = unsafe { *(off_in as *const isize) };
+            // println!("off in val {:x}",off_in_val);
+            if off_in_val < 0
+            {
+                return Ok(-1);
+            }
+            if off_in_val as usize >= file_in_size {
+                return Ok(0);
+            }
+
+            
+            _ = file_in.lseek(SeekFrom::SeekSet(off_in_val as i64))?;
+            let read_size = file_in.read(buf.len(), &mut buf).await? as usize;
+            _ = file_in.lseek(SeekFrom::SeekSet(old_off_in as i64))?;
+            unsafe { *(off_in as *mut usize) = off_in_val as usize + read_size }
+            read_size
+        };
+
+        let wbuf = if read_len >= len {
+            buf.as_slice()
+        } else {
+            buf.as_slice()[0..read_len].as_ref()
+        };
+        let write_len = if off_out as usize == 0 {
+            file_out.write(wbuf.len(), wbuf).await? as usize
+        } else {
+            self.task.check_lazy((off_out as usize).into());
+            let off_out_val = unsafe { *(off_out as *const isize) };
+            // println!("off out val {:?}",off_out_val);
+            if off_out_val < 0
+            {
+                return Ok(-1);
+            }
+            _ = file_out.lseek(SeekFrom::SeekSet(off_out_val as i64))?;
+            let write_size = file_out.write(wbuf.len(), wbuf).await?;
+            _ = file_out.lseek(SeekFrom::SeekSet(old_off_out as i64))?;
+            unsafe { *(off_out as *mut usize) = off_out_val as usize + write_size as usize }
+            write_size as usize
+        };
+        // println!("write_len :{} read_len: {}", read_len, write_len);
+        assert!(
+            read_len == write_len,
+            "read_len != write_len, read_len: {}, write_len: {}",
+            read_len,
+            write_len,
+        );
+        Ok(write_len as isize)
+
     }
 }

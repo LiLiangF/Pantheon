@@ -267,47 +267,6 @@ pub fn open(
         return inode.open(flags, _mode);
     }
     // println!("pathv {:?}", pathv);
-    if (pathv.contains(&"tmp") && !pathv.contains(&"80"))
-        || (pathv.contains(&"XXX") && pathv.contains(&"tmp"))
-        || pathv.contains(&"dummy0-6")
-        || pathv.contains(&"dummy1-6")
-        || pathv.contains(&"dummy0-5")
-        || pathv.contains(&"dummy1-5")
-        || pathv.contains(&"dummy0-7")
-        || pathv.contains(&"dummy1-7")
-        || pathv.contains(&"dummy0-4")
-        || pathv.contains(&"dummy1-4")
-
-    {
-        if flags.contains(OpenFlags::O_CREATE) {
-            let mut file_type = FileType::File;
-            if flags.contains(OpenFlags::O_DIRECTROY) {
-                file_type = FileType::Dir;
-            }
-            let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
-            return inode.open(flags, _mode);
-        }
-    }
-
-        if pathv.contains(&"iozone.DUMMY.0")
-        || pathv.contains(&"iozone.DUMMY.1")
-        || pathv.contains(&"iozone.DUMMY.2")
-        || pathv.contains(&"iozone.tmp")
-        || pathv.contains(&"iozone.DUMMY.3")
-        || pathv.contains(&"iozone.DUMMY")
-
-    {
-        if flags.contains(OpenFlags::O_CREATE) {
-            let mut file_type = FileType::File;
-            if flags.contains(OpenFlags::O_DIRECTROY) {
-                file_type = FileType::Dir;
-            }
-            let inode = tmp::inode::TMPInode::new(None, path.clone(), file_type, FileData::Unused);
-            let mut buf = vec![0 as u8;4096*1024];
-            block_on(inode.clone().write_at(0, 4096*1024, &buf));
-            return inode.open(flags, _mode);
-        }
-    }
     // else {
     //     let mut file_type = FileType::File;
     //     if flags.contains(OpenFlags::O_DIRECTROY) {
@@ -585,22 +544,6 @@ impl File for ExtFile {
         Some(dir_entry)
     }
     fn fstat(&self, kstat: &mut Kstat) {
-        // 张锦轩要修改
-        // let temp = self
-        //     .inode()
-        //     .unwrap()
-        //     .inode_meta()
-        //     .unwrap()
-        //     .clone()
-        //     .file_data
-        //     .lock()
-        //     .clone();
-        // let x = match temp.as_ref() {
-        //     FileData::EXT4File(vfile) => vfile.clone(),
-        //     _ => return,
-        // };
-        // let mut file = x.lock();
-        // println!("fstat");
         let mut st_mode = 0;
 
         // let (_, st_blksize, st_blocks, is_dir, _time) = vfile.stat();

@@ -78,7 +78,6 @@ impl FileSystem for EXT4FileSystem {
     }
 
     fn super_block(&self) -> SuperBlock {
-        // 张锦轩要修改;
         SuperBlock::new(Magic::FAT_MAGIC, 4096, EXT_MAX_NAMELEN)
     }
 }

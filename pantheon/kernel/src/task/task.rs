@@ -689,7 +689,7 @@ impl Task {
             self.init_ustack(user_sp, args, envs, &mut auxs);
         // Initialize trap_cx
         info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
-
+        #[cfg(not(feature = "uitest"))]
         self.fd_table.lock().close_on_exec();
 
         self.trap_context_mut().update_user_context(

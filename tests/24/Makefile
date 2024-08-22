@@ -3,7 +3,7 @@ MUSL_PREFIX = riscv64-linux
 MUSL_GCC = $(MUSL_PREFIX)-gcc
 MUSL_STRIP = $(MUSL_PREFIX)-strip
 
-build_all: busybox lua lmbench libctest iozone libc-bench netperf iperf unix-bench cyclictest time-test test_all true copy-file-range-test interrupts-test ltp
+build_all: gitrun lua lmbench libctest iozone libc-bench netperf iperf unix-bench cyclictest time-test test_all true copy-file-range-test interrupts-test 
 	mkdir -p sdcard/lib/glibc
 	cp -d /usr/riscv64-linux-gnu/lib/*.so* sdcard/lib/glibc
 	chmod +x sdcard/*_testcode.sh
@@ -45,6 +45,20 @@ libc-bench: .PHONY
 	$(MUSL_STRIP) libc-bench/libc-bench
 	cp libc-bench/libc-bench sdcard/libc-bench
 
+gitrun: .PHONY
+	sudo apt-get install openssl
+	ls /usr/bin/openssl
+	# cd openssl-1.1.1t
+	whereis openssl
+	openssl version -d
+	make -C git-2.42.0 CC="$(MUSL_GCC) -static" -j $(NPROC) \
+	LD=riscv64-linux-gnu-ld \
+	CFLAGS=" -I/usr/lib/openssl/include" \
+    LDFLAGS=" -L/usr/lib/openssl/lib" \
+
+	$(MUSL_STRIP) git-2.42.0/git-2.42.0
+	cp git-2.42.0/git-2.42.0 sdcard/git-2.42.0
+
 unix-bench: .PHONY
 	make -C UnixBench -j $(NPROC) all
 	cp UnixBench/pgms/* sdcard
@@ -70,6 +84,10 @@ cyclictest: .PHONY
 time-test: .PHONY
 	make CC=$(MUSL_GCC) -C time-test all
 	cp time-test/time-test sdcard
+
+test: .PHONY
+	make CC=$(MUSL_GCC) -C test all
+	cp test/test sdcard
 
 test_all: .PHONY
 	cp scripts/test_all.sh sdcard/test_all.sh

@@ -115,7 +115,6 @@ impl Inode for EXT4Inode {
         };
         let mut file = x.lock();
         if flags.contains(OpenFlags::O_TRUNC) {
-            // 张锦轩可能需要改:截断到0？，原来实现是clear清空
             // file.file_truncate(0);
         }
         let _ = file.file_open(self.path().to_string().as_str(), O_RDONLY);
@@ -240,7 +239,6 @@ impl Inode for EXT4Inode {
             if file_type == FileType::Dir {
                 file.dir_mk(name);
             } else {
-                // 张锦轩要修改
                 file.file_open(name, O_WRONLY | O_CREAT | O_TRUNC)
                     .expect("create file failed");
                 file.file_close();

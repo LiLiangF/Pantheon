@@ -6,3 +6,4 @@ target/
 .vscode/
 scripts/
 sdcard-riscv.img
+final2/

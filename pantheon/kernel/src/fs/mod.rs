@@ -109,23 +109,6 @@ pub fn init() {
     // unsafe
     open("/ls".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
 
-    // let file = open(
-    //     "/lmbench_all".into(),
-    //     OpenFlags::O_CREATE,
-    //     CreateMode::empty(),
-    // )
-    // .unwrap();
-    // let mut rbuf = vec![0 as u8; file.file_size()];
-    // println!("buf len: {}, file_len : {}", rbuf.len(), file.file_size());
-    // block_on(file.do_read(0, file.file_size() as usize, &mut rbuf, false));
-
-    open("iozone.DUMMY.0".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-    open("iozone.DUMMY.1".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-    open("iozone.DUMMY.2".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-    open("iozone.DUMMY.3".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-    open("iozone.tmp".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-    open("iozone.DUMMY".into(), OpenFlags::O_CREATE, CreateMode::empty()).unwrap();
-
     println!("======== Pantheon OS Load Files ========");
     list_apps(AbsolutePath::from_string("/".to_string()));
     println!("========================================");

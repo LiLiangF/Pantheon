@@ -88,13 +88,11 @@ pub fn init_device() {
 }
 
 pub fn init_virtio_mmio(devices: Vec<ProbeInfo>) {
-    //  To 张锦轩:在想想如何去去掉下方的for循环注释,mmio内存
     for device in devices {
         // println!("name : {}", device.name);
         let paddr = device.base_addr + VIRT_ADDR_OFFSET;
         // println!("device.base_addr:{:x}", paddr);
         const VIRTIO0: usize = 0x10001000 + VIRT_ADDR_OFFSET;
-        // 需要修改
         if paddr != VIRTIO0 {
             // println!("paddr : {:x}", paddr);
             continue;

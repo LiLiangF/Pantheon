@@ -13,11 +13,11 @@ use kmem::{
 };
 use lazy_static::lazy_static;
 use spin::Mutex;
-use utils::{errno::Result, user_buffer::UserBuffer};
+use utils::{errno::{Errno, Result}, user_buffer::UserBuffer};
 use vfs::File;
 
 use crate::{
-    drivers::Block::virtio::{GPU_DEVICE, KEYBOARD_DEVICE, MOUSE_DEVICE}, kmm::translated_str, syscall::Syscall, task::processor::{current_user_token, take_current_task}
+    drivers::Block::virtio::{GPU_DEVICE, KEYBOARD_DEVICE, MOUSE_DEVICE}, kmm::translated_str, return_errno, syscall::Syscall, task::processor::{current_user_token, take_current_task}
 };
 
 const FB_VADDR: usize = 0x10000000;

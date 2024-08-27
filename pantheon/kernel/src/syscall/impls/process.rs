@@ -46,7 +46,6 @@ use crate::{
 
 pub static mut IS_LTP: usize = 0;
 impl Syscall<'_> {
-    // #define SYS_clone 220
     pub fn sys_do_fork(
         &self,
         flags: usize,
@@ -63,17 +62,14 @@ impl Syscall<'_> {
             tls,
             ctid
         );
-        // let sig = flags & 0xff;
         let flags = CloneFlags::from_bits(flags & !0xff).unwrap();
         let current_task = self.task;
         info!(
             "[sys_do_fork] flags:{:?} stack:{:x} ptid {:x} tls {:x} ctid {:x}",
             flags, stack, ptid, tls, ctid
         );
-        // let new_task = if flags.contains(CloneFlags::THREAD) {
-        //     current_task.thread_fork(flags)
-        // } else {
-        //     current_task.process_fork(flags)}
+        // 进程的fork有两种，一种是创建一个子进程，一种是创建线程
+        // 根据用户态传入的CloneFlags来确定
         let new_task = match flags.contains(CloneFlags::THREAD) {
             true => current_task.thread_fork(flags),
             false => current_task.process_fork(flags),
@@ -92,7 +88,6 @@ impl Syscall<'_> {
         }
         if flags.contains(CloneFlags::CHILD_SETTID) {
             check_mut_slice(ctid as *mut u8, core::mem::size_of::<usize>());
-            // new_task.set_tid_address(ctid);
             unsafe {
                 *(ctid as *mut usize) = new_taskid;
             }
@@ -103,7 +98,7 @@ impl Syscall<'_> {
         if flags.contains(CloneFlags::SETTLS) {
             trap_cx.set_tp(tls);
         }
-        // new_task.set_exitsignal(sig as u8);
+        // 将新任务加入到全局的任务管理器中
         TASK_MANAGER.add(&new_task);
         trap_cx.set_a0(0);
         spawn_utask(new_task);
@@ -128,10 +123,6 @@ impl Syscall<'_> {
         let mut args_vec: Vec<String> = Vec::new();
         let mut envs_vec: Vec<String> = Vec::new();
         if path.contains(".sh") {
-            // if path.contains("iozone") {
-            //     #[cfg(feature = "multi-harts")]
-            //     wake_other_harts_hsm();
-            // }
             path = "busybox".to_string();
             args_vec.push("busybox".to_string());
             args_vec.push("sh".to_string());
@@ -150,11 +141,13 @@ impl Syscall<'_> {
         }
         let task = self.task;
         let inner = task.pcb();
+        // 从用户态获取程序运行时所需要的参数和环境变量
         _ = check_and_clone_cstr_array(&mut args_vec, argv)?;
         _ = check_and_clone_cstr_array(&mut envs_vec, envp)?;
 
         envs_vec.push("PATH=/".to_string());
         envs_vec.push("LD_LIBRARY_PATH=/".to_string());
+        // 通过文件系统从磁盘中打开elf文件，以便在exec执行时将文件加载进来
         let new_path = inner.current_path.clone().cd(path);
         let app_inode = open(new_path.clone(), OpenFlags::O_RDONLY, CreateMode::empty())?;
         if app_inode.file_size() < 64 {
@@ -166,6 +159,8 @@ impl Syscall<'_> {
     }
 
     // #define SYS_wait4 260
+    // waitpid 系统调用实现父进程帮助子进程退出和回收资源
+    // 传入的pid可能是-1或者是具体的进程id
     pub async fn sys_wait4(&self, pid: isize, exit_status_addr: usize, options: i32) -> Result {
         bitflags! {
             struct WaitOption: i32 {
@@ -180,7 +175,7 @@ impl Syscall<'_> {
             Group(Option<usize>),
             Task(Option<usize>),
         }
-
+        //根据不同的pid值我们分离出不同的解决方式
         impl From<isize> for PidSelection {
             fn from(value: isize) -> Self {
                 match value {
@@ -200,6 +195,7 @@ impl Syscall<'_> {
             drop(children);
             return_errno!(Errno::ECHILD);
         }
+        // 先检查一遍进程的子进程队列此时是否有符合条件的可回收的子进程，有的话直接执行
         let target_task = match target {
             PidSelection::Task(None) => children.into_iter().find(|task| task.is_zombie()),
             PidSelection::Group(None) => unimplemented!(),
@@ -220,7 +216,6 @@ impl Syscall<'_> {
             }
             PidSelection::Group(x) => unimplemented!(),
         };
-        // drop(children);
         if let Some(res_task) = target_task {
             info!("sys_wait4 find a target task");
             if exit_status_addr != 0 {
@@ -239,21 +234,24 @@ impl Syscall<'_> {
                 };
             }
             let taskid = res_task.get_taskid();
-            // task.remove_child(&res_task);
+            // 将进程从子进程数组和全局任务管理器中删除，至此进程彻底被回收
+            // rust的资源回收不需要一个个手动回收资源，只需要彻底回收资源所有者，其资源通过rust机制自然回收
             task.pcb().children.retain(|x| x.get_taskid() != taskid);
             TASK_MANAGER.remove(taskid);
-            // assert_eq!(Arc::strong_count(&res_task), 1);
             drop(res_task);
-            // drop(target_task);
             return Ok(taskid as isize);
         } else if options.contains(WaitOption::WNOHANG) {
             return Ok(0);
         } else {
+            // 先检查一遍进程的子进程队列此时是否有符合条件的可回收的子进程，没有的话此时任务会直接阻塞等待
+            // 这里利用了无栈协程的机制
+            // 等待的事件就是SIGCHLD信号，直到进程向父进程发送这个信号后，父进程才从此处唤醒继续执行
             let (found_pid, exit_code) = loop {
                 task.set_wake_up_signal(!*task.sig_mask() | SigMask::SIGCHLD);
                 info!("suspend_now");
-                suspend_now().await;
+                suspend_now().await;            // 这里利用了无栈协程的机制
                 let siginfo = task.pending_signals.lock().dequeue_except(SigMask::SIGCHLD);
+                // 根据siginfo中传递的pid信息和status信息实现进程的退出和回收
                 if let Some(siginfo) = siginfo {
                     if let OtherInfo::Extend {
                         si_pid,
@@ -292,13 +290,12 @@ impl Syscall<'_> {
                     );
                 };
             }
-            // let found_task = TASK_MANAGER.get(found_pid as usize).unwrap();
+            // 将进程从子进程数组和全局任务管理器中删除，至此进程彻底被回收
+            // rust的资源回收不需要一个个手动回收资源，只需要彻底回收资源所有者，其资源通过rust机制自然回收
             task.pcb()
                 .children
                 .retain(|x| x.get_taskid() != found_pid as usize);
-            // assert_eq!(Arc::strong_count(&found_task), 1);
             TASK_MANAGER.remove(found_pid as usize);
-            // drop(found_task);
             return Ok(found_pid as isize);
         }
     }

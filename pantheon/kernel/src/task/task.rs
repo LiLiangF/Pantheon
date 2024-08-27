@@ -525,7 +525,8 @@ impl Task {
         PROCESS_GROUP_MANAGER.add_new_group(task.get_pgid());
         spawn_utask(task);
     }
-    // todo:
+
+    // 初始化用户栈
     pub fn init_ustack(
         &self,
         user_sp: usize,
@@ -656,8 +657,9 @@ impl Task {
         (user_sp, args.len(), argv_base, envp_base)
     }
 
-    /// 用来实现 exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
+    /// 用来实现 sys_exec 系统调用，即当前进程加载并执行另一个 ELF 格式可执行文件
     pub async fn exec(self:&Arc<Self>, elf_file: Arc<dyn File>, args: Vec<String>, envs: Vec<String>) {
+        // 解析 ELF 文件
         // 从 ELF 文件生成一个全新的地址空间并直接替换
         let LoadedELF {
             memory_set,
@@ -665,7 +667,7 @@ impl Task {
             elf_entry: entry_point,
             mut auxs,
         } = MemorySet::load_elf(elf_file).await;
-        // terminate_all_tasks_except_process();
+        // 将当前进程所创建的线程全部删除
         let tasks = self.thread_group_map(|tgroup| {
             let mut tasks = Vec::new();
             for (_, task) in tgroup.tasks.iter_mut() {
@@ -679,19 +681,19 @@ impl Task {
                 t.terminate();
             }
         }
+        // 切换到新创建用户地址空间的页表
         memory_set.change_pagetable();
         let mut ms = self.memory_set.lock();
         *ms = memory_set;
         drop(ms);
 
-        // info!("begin init ustack");
+        // 初始化用户栈，将程序运行的参数和环境变量压入用户栈等待调用
         let (user_sp, argc, argv_base, envp_base) =
             self.init_ustack(user_sp, args, envs, &mut auxs);
-        // Initialize trap_cx
-        info!("entry {:#x}, sp {:#x}", entry_point, user_sp);
+
         #[cfg(not(feature = "uitest"))]
         self.fd_table.lock().close_on_exec();
-
+        // 根据新的用户栈的信息更新进程的上下文
         self.trap_context_mut().update_user_context(
             entry_point,
             user_sp,
@@ -702,7 +704,7 @@ impl Task {
         self.sigactions.lock().reset_self();
     }
 
-    /// 用来实现 fork 系统调用，即当前进程 fork 出来一个与之几乎相同的子进程
+    /// 对于创建子进程来说,只需要设置父进程信息，拷贝文件打开表，而其他的资源基本都是新创建的
     pub fn process_fork(self: &Arc<Task>, flags: CloneFlags) -> Arc<Task> {
         let mut parent_pcb = self.pcb();
 
@@ -712,6 +714,7 @@ impl Task {
         if flags.contains(CloneFlags::VM) {
             memory_set = self.memory_set.clone();
         } else {
+            // 写时复制的方法创建一个新的地址空间
             memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
             )));
@@ -727,21 +730,11 @@ impl Task {
         let fd_table = if flags.contains(CloneFlags::FILES) {
             self.fd_table.clone()
         } else {
-            // let mut new_fd_table = Vec::new();
-            // let pfd_table_ref = &self.fd_table.lock().table;
-            // for fd in pfd_table_ref.iter() {
-            //     if let Some(file) = fd {
-            //         new_fd_table.push(Some(file.clone()));
-            //     } else {
-            //         new_fd_table.push(None);
-            //     }
-            // }
-            // new_fd_table
             Arc::new(SpinMutex::new(self.fd_table.lock().clone()))
         };
         let tgid = taskid.0;
         let pgid = self.get_pgid();
-        // do not know if need sighand
+
         let child_task = Arc::new(Self {
             task_id: taskid,
             task_status: SpinMutex::new(TaskStatus::Ready),
@@ -750,12 +743,7 @@ impl Task {
             pending_signals: Arc::new(SpinMutex::new(PendingSigs::new())),
             sigactions: if flags.contains(CloneFlags::SIGHAND) {
                 self.sigactions.clone()
-            // } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
-            //     Arc::new(SpinMutex::new(SigActions::new()))
             } else {
-                // parent sigactions
-                // self.sigactions.clone()
-                // Arc::new(SpinMutex::new(SigActions::new()))
                 Arc::new(SpinMutex::new(self.sigactions.lock().clone()))
             },
             memory_set,
@@ -764,16 +752,12 @@ impl Task {
             futex_queue: Arc::new(SpinMutex::new(FutexQueue::new())),
             pcb: Arc::new(SpinMutex::new(ProcessInfo {
                 trap_cause: None,
-                // thread_group: ThreadGroup::new(),
                 parent: Some(Arc::downgrade(self)),
                 children: Vec::new(),
                 current_path: parent_pcb.current_path.clone(),
                 interval_timer: None,
                 rlimit_nofile: RLimit::new(FD_LIMIT, FD_LIMIT),
                 robust_list: RobustList::default(),
-                // futex_queue: FutexQueue::new(),
-                // #[cfg(not(feature = "multicore"))]
-                // pselect_times: 0,
             })),
             exit_signal: AtomicU8::new(0),
             threadinfo: SyncUnsafeCell::new(ThreadInfo {
@@ -788,16 +772,19 @@ impl Task {
             interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
-
+        // 创建的进程是一个新的线程组的leader
         child_task
             .thread_group
             .lock()
             .add_leader(child_task.clone());
+        // 加入到父进程的子进程数组中
         parent_pcb.children.push(child_task.clone());
+        // 加入全局的进程组管理器中
         PROCESS_GROUP_MANAGER.add_process(child_task.get_pgid(), child_task.get_taskid());
         child_task
     }
 
+    /// 对于创建线程来说,共享所有的进程资源，只有线程独有的信息是重新创建的
     pub fn thread_fork(self: &Arc<Task>, flags: CloneFlags) -> Arc<Task> {
         let trap_context = *self.trap_context_mut();
         let tgid = self.tgid();
@@ -807,6 +794,7 @@ impl Task {
         if flags.contains(CloneFlags::VM) {
             memory_set = self.memory_set.clone();
         } else {
+            // 写时复制的方法创建一个新的地址空间
             memory_set = Arc::new(SpinMutex::new(MemorySet::from_copy_on_write(
                 &mut self.memory_set.lock(),
             )));
@@ -820,18 +808,9 @@ impl Task {
         let fd_table = if flags.contains(CloneFlags::FILES) {
             self.fd_table.clone()
         } else {
-            // let mut new_fd_table = Vec::new();
-            // let pfd_table_ref = &self.fd_table.lock().table;
-            // for fd in pfd_table_ref.iter() {
-            //     if let Some(file) = fd {
-            //         new_fd_table.push(Some(file.clone()));
-            //     } else {
-            //         new_fd_table.push(None);
-            //     }
-            // }
-            // new_fd_table
             Arc::new(SpinMutex::new(self.fd_table.lock().clone()))
         };
+        // 共享进程资源
         let child_task = Arc::new(Self {
             task_id: taskid,
             task_status: SpinMutex::new(TaskStatus::Ready),
@@ -842,11 +821,7 @@ impl Task {
             futex_queue: self.futex_queue.clone(),
             sigactions: if flags.contains(CloneFlags::SIGHAND) {
                 self.sigactions.clone()
-            // } else if flags.contains(CloneFlags::CHILD_CLEAR_SIGHAND) {
-            //     Arc::new(SpinMutex::new(SigActions::new()))
             } else {
-                // parent sigactions
-                // Arc::new(SpinMutex::new(SigActions::new()))
                 Arc::new(SpinMutex::new(self.sigactions.lock().clone()))
             },
             memory_set,
@@ -865,6 +840,7 @@ impl Task {
             interrupt_count: SpinMutex::new(BTreeMap::new()),
             exitcode: AtomicI32::new(0),
         });
+        // 线程只需要加入线程组中，而不需要加入父进程的子进程数组
         child_task.thread_group.lock().add(child_task.clone());
         child_task
     }
@@ -930,18 +906,11 @@ impl Task {
     pub fn check_lazy(self: &Arc<Self>, va: VirtAddr) -> isize {
         let mut memory_set = self.memory_set.lock();
         let mmap_start = memory_set.mmap_manager.mmap_start;
-        // trace!("[check_lazy] mmap_start: {:#x}", mmap_start.0);
         let mmap_end = memory_set.mmap_manager.mmap_top;
-        // trace!("[check_lazy] mmap_end: {:#x}", mmap_end.0);
         let heap_start = VirtAddr::from(memory_set.brk_start);
-        // trace!("[check_lazy] heap_start: {:#x}", heap_start.0);
         let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
-        // trace!("[check_lazy] heap_end: {:#x}", heap_end.0);
         let stack_start = VirtAddr::from(memory_set.user_stack_start);
-        // trace!("[check_lazy] stack_start: {:#x}", stack_start.0);
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
-        // trace!("[check_lazy] stack_end: {:#x}", stack_end.0);
-        // fork
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
         if pte.is_none() {
@@ -986,41 +955,6 @@ impl Task {
                 }
             }
         }
-        // lazy map / lazy alloc heap / lazy alloc stack
-        if va >= stack_start && va <= stack_end {
-            debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);
-            memory_set.lazy_alloc_stack(va.floor())
-        } else if va >= heap_start && va <= heap_end {
-            debug!("[check_lazy] lazy_alloc_heap");
-            memory_set.lazy_alloc_heap(va.floor())
-        } else {
-            warn!("[check_lazy] {:x?}", va);
-            warn!("[check_lazy] mmap_start: 0x{:x}", mmap_start.0);
-            warn!("[check_lazy] mmap_end: 0x{:x}", mmap_end.0);
-            warn!("[check_lazy] heap_start: 0x{:x}", heap_start.0);
-            warn!("[check_lazy] heap_end: 0x{:x}", heap_end.0);
-            warn!("[check_lazy] stack_start: 0x{:x}", stack_start.0);
-            warn!("[check_lazy] stack_end: 0x{:x}", stack_end.0);
-            -2
-        }
-    }
-
-    pub fn check_lazy_for_write(&self, va: VirtAddr) -> isize {
-        let vpn: VirtPageNum = va.floor();
-        let mut memory_set = self.memory_set.lock();
-        let pte = memory_set.translate(vpn);
-        if pte.is_some() {
-            return 0;
-        }
-
-        let mmap_start = memory_set.mmap_manager.mmap_start;
-        let mmap_end = memory_set.mmap_manager.mmap_top;
-        let heap_start = VirtAddr::from(memory_set.brk_start);
-        let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
-        let stack_start = VirtAddr::from(memory_set.user_stack_start);
-        let stack_end = VirtAddr::from(memory_set.user_stack_end);
-        // fork
-
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
             debug!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);

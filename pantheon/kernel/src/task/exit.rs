@@ -15,24 +15,6 @@ use crate::{
     },
 };
 
-/// Exit and terminate all tasks of the current process.
-/// Note that the caller cannot hold the process inner's lock
-// pub fn exit_and_terminate_all_tasks(exit_code: i8) {
-//     debug!("exit and terminate all tasks, exit code {}", exit_code);
-//     let tasks = take_current_task().pcb_map(|proc| {
-//         let mut tasks: Vec<Arc<Task>> = Vec::new();
-//         proc.exit_code = exit_code;
-//         proc.task_status = TaskStatus::Zombie;
-//         for task in proc.tasks.iter_mut() {
-//             tasks.push(task.upgrade().unwrap());
-//         }
-//         tasks
-//     });
-//     for task in tasks {
-//         task.terminate();
-//     }
-// }
-
 pub fn terminate_all_tasks() {
     let tasks = take_current_task().thread_group_map(|tgroup| {
         let mut tasks = Vec::new();
@@ -49,24 +31,9 @@ pub fn terminate_all_tasks() {
     }
 }
 
-// pub fn terminate_all_tasks_except_process() {
-//     let tasks = take_current_task().thread_group_map(|tgroup| {
-//         let mut tasks = Vec::new();
-//         for (_, task) in tgroup.tasks.iter_mut() {
-//             tasks.push(task.upgrade().unwrap());
-//         }
-//         tasks
-//     });
-//     for t in tasks {
-//         if !t.is_group_leader() {
-//             trace!("task {:?} terminate",t.get_taskid());
-//             t.terminate();
-//         }
-//     }
-// }
-
-/// Things the task need to do when it terminated
+/// 任务退出时需要执行的操作
 pub fn handle_exit(task: &Arc<Task>) {
+    // 确保退出的任务不是初始进程
     assert_ne!(
         task.get_taskid(),
         INIT_PROCESS,
@@ -79,14 +46,6 @@ pub fn handle_exit(task: &Arc<Task>) {
         shutdown();
     }
     let mut pcb = task.pcb();
-    // if !pcb.children.is_empty() {
-    //     for child in pcb.children.iter() {
-    //         let initproc = TASK_MANAGER.init_proc();
-    //         // child.terminate();
-    //         child.pcb().parent = Some(Arc::downgrade(&initproc));
-    //         initproc.pcb().children.push(child.clone());
-    //     }
-    // }
 
     if let Some(tidaddress) = task.clear_child_tid() {
         info!("[handle exit] clear child tid {:#x}", tidaddress);
@@ -94,11 +53,10 @@ pub fn handle_exit(task: &Arc<Task>) {
         unsafe {
             *(tidaddress as *mut u8) = 0;
         }
-        // task.pcb_map(|proc| proc.futex_queue.wake(tidaddress as u32, 1));
         task.futex_queue.lock().wake(tidaddress as u32, 1);
     }
-
-    // let exit_signal = task.exitsignal();
+    // 如果任务是线程，直接从线程组和全局任务队列中删除即可
+    // 不需要回收线程的资源
     if !task.is_group_leader() {
         pcb.children.clear();
         task.thread_group.lock().remove(tid);
@@ -108,6 +66,8 @@ pub fn handle_exit(task: &Arc<Task>) {
         );
         TASK_MANAGER.remove(tid);
     } else {
+        // 如果任务是进程，需要将进程的子进程加入到初始进程的子进程数组中初始化
+        // 需要清空该进程的子进程
         if !pcb.children.is_empty() {
             for child in pcb.children.iter() {
                 let initproc = TASK_MANAGER.init_proc();
@@ -117,6 +77,9 @@ pub fn handle_exit(task: &Arc<Task>) {
             }
             pcb.children.clear();
         }
+        // 父进程会执行waitpid系统调用等待子进程的退出
+        // 向该进程的父进程发送退出的信号告知父进程的退出
+        // 当父进程获取到这个信号后，才帮助子进程回收所有的资源
         if let Some(proc) = pcb.parent.clone() {
             let parent = proc.upgrade().unwrap();
             let signo: i32 = Signal::SIGCHLD.into();

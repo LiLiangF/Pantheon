@@ -231,74 +231,14 @@ impl MemorySet {
     ///
     /// *需要注意的是，无论是什么视图，对于 ELF
     /// 文件来说只是划分标准不同而已，布局基本没有差别*
-    ///
-    /// ELF 文件在 x64 的布局(Execution View):
-    ///
-    /// ```text
-    /// +----------------------+
-    /// |    Program Header    | <-- ELF Header 包含了 ELF 文件的各个段的长度等基本信息等
-    /// +----------------------+
-    /// | Program Header Table | <-- ph_* 包含了运行时加载所需的基本信息
-    /// +----------------------+
-    /// |       Segment1       |
-    /// +----------------------+
-    /// |       Segment2       |
-    /// +----------------------+
-    /// |         ...          |
-    /// +----------------------+
-    /// | Section Header Table |
-    /// |      (Optional)      |
-    /// +----------------------+
-    /// ```
-    ///
-    /// 当前实现中，ELF 加载后在内存中的布局(进程的地址空间布局):
-    ///
-    /// ```text
-    /// +--------------------+
-    /// |     trampoline     |
-    /// +--------------------+
-    /// |      trap_cx       |
-    /// +--------------------+
-    /// |     Guard Page     | <-- 保护页
-    /// +--------------------+
-    /// |                    |
-    /// |     User Stack     | <-- 用户虚拟地址空间(U-mode)中的用户栈
-    /// |                    |
-    /// +--------------------+
-    /// |     Guard Page     |
-    /// +--------------------+
-    /// |                    |
-    /// |     mmap Areas     | <-- mmap 区
-    /// |                    |
-    /// +--------------------+
-    /// |                    |
-    /// |        ...         |
-    /// |                    |
-    /// +--------------------+ <-- brk
-    /// |                    |
-    /// |                    | <-- brk
-    /// |                    | <-- brk
-    /// |     User Heap      |
-    /// |                    |
-    /// |                    |
-    /// +--------------------+ <-- brk_start
-    /// |                    |
-    /// |    Data Segments   | <-- ELF 文件加载后所有 Segment 的集合
-    /// |                    |
-    /// +--------------------+
-    /// ```
     pub async fn load_elf(elf_file: Arc<dyn File>) -> LoadedELF {
         let mut memory_set = Self::new_from_global();
         let mut auxs = Vec::new();
         let mut dynamic_link = false;
         // 第一次读取前64字节确定程序表的位置与大小
         let mut elf_head_data = [1u8; 64];
-        // block_on(elf_file.do_read(0, 64, &mut elf_head_data, true));
         elf_file.do_read(0, 64, &mut elf_head_data, true).await;
-        // println!("name:{}", elf_file.name());
-        // println!("data:{:?}", &elf_head_data);
         let elf_head_data_slice = elf_head_data.as_slice();
-        // println!("slice:{:?}", &elf_head_data_slice);
         let elf = xmas_elf::ElfFile::new(elf_head_data_slice).unwrap();
 
         let ph_entry_size = elf.header.pt2.ph_entry_size() as usize;
@@ -401,12 +341,6 @@ impl MemorySet {
         auxs.push(AuxEntry(AT_HWCAP, 0 as usize));
         auxs.push(AuxEntry(AT_CLKTCK, CLOCK_FREQ as usize));
         auxs.push(AuxEntry(AT_SECURE, 0 as usize));
-        // do not add this line, program will run additional check?
-        // auxs.push(AuxEntry(
-        //     AT_RANDOM,
-        //     user_stack_top - 2 * core::mem::size_of::<usize>(),
-        // ));
-
         let max_end_va: VirtAddr = max_end_vpn.into();
         let mut user_stack_bottom: usize = max_end_va.into();
         user_stack_bottom += PAGE_SIZE;
@@ -415,6 +349,7 @@ impl MemorySet {
         memory_set.user_stack_start = user_stack_bottom;
         memory_set.user_stack_end = user_stack_top;
 
+        // 懒分配用户栈，只生成一个逻辑上的用户栈空间
         memory_set.user_stack_areas = VmArea::new(
             user_stack_bottom.into(),
             user_stack_top.into(),
@@ -431,6 +366,7 @@ impl MemorySet {
 
         let user_heap_bottom: usize = user_stack_top + PAGE_SIZE;
         let user_heap_top: usize = user_heap_bottom + USER_HEAP_SIZE;
+        // 懒分配用户堆，只生成一个逻辑上的用户堆空间
         memory_set.heap_areas = VmArea::new(
             user_heap_bottom.into(),
             user_heap_top.into(),

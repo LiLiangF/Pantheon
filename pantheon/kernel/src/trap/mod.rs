@@ -29,10 +29,7 @@ extern "C" {
 pub fn init() {
     external_interrupt_enable();
     set_kernel_trap_entry();
-    // kernel_itr
-    // interrupt_enable();
     enable_stimer_interrupt();
-    // showsstatus();
 }
 
 pub fn showsstatus() {
@@ -57,19 +54,18 @@ fn set_user_trap_entry() {
 #[no_mangle]
 /// kernel back to user
 pub fn trap_return(task: &Arc<Task>) {
-    // interrupt_disable();
-    set_user_trap_entry();
-    // let _ = check_signal(&task);
+    
+    set_user_trap_entry(); // 设置用户态下的 trap 入口，当 user to kernel 返回时恢复内核中任务的上下文信息
 
     let cx = task.trap_context_mut();
     debug!("trap return sepc {:#x}", cx.sepc);
     debug!("trap return, sp {:#x}", cx.x[2]);
     debug!("trap return, fp {:#x}", cx.kernel_fp);
     task.timeinfo_mut().record_kernel_to_user();
-    take_current_trap_cx().freg.restore();
+    take_current_trap_cx().freg.restore();          //浮点寄存器的保存
     unsafe { sstatus::set_fs(sstatus::FS::Clean) };
     unsafe {
-        user_trapret(take_current_trap_cx());
+        user_trapret(take_current_trap_cx());   //kernel to user 保存内核中任务的上下文信息
     }
     take_current_trap_cx()
         .freg

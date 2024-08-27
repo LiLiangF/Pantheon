@@ -53,7 +53,6 @@ pub fn kernel_trap_handler() {
                 task.get_taskid(),
             );
             let va: VirtAddr = (stval as usize).into();
-            // let task = take_current_task();
             let lazy: isize = task.check_lazy_async(va);
             if lazy != 0 {
                 trace!("task {:?} terminate", task.get_taskid());
@@ -103,11 +102,6 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
     let mut cx = take_current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
-    // info!(
-    //     "trap in, sepc {:#x}, user sp {:#x}, kernel sp {:#x}",
-    //     cx.sepc, cx.x[2], cx.kernel_sp,
-    // );
-    // interrupt_enable(); //kernel irq
     if scause.is_exception() {
         task.interrupt_count(scause.code());
     }
@@ -116,6 +110,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
         yield_now().await;
     }
     match scause.cause() {
+        // 陷入：系统调用请求
         Trap::Exception(Exception::UserEnvCall) => {
             cx.sepc += 4;
             trace!("syscall_id:{:?}", cx.a7());
@@ -133,7 +128,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             cx = task.trap_context_mut();
             cx.set_a0(result as usize);
         }
-
+        // 异常
         Trap::Exception(Exception::StoreFault)
         | Trap::Exception(Exception::StorePageFault)
         | Trap::Exception(Exception::LoadFault)
@@ -160,7 +155,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
                 task.terminate();
             }
         }
-
+        // 异常
         Trap::Exception(Exception::InstructionFault)
         | Trap::Exception(Exception::InstructionPageFault) => {
             info!("Trap InstructionPageFault");
@@ -177,7 +172,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             task.terminate();
             // panic!()
         }
-
+        // 异常
         Trap::Exception(Exception::IllegalInstruction) => {
             warn!(
                 "[kernel] IllegalInstruction in application, kernel killed it, stval {:#x}, sepc {:#x}",
@@ -190,8 +185,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             panic!();
             // terminate_all_tasks();
         }
-
-        // 时间片到了
+        //中断：时钟中断
         Trap::Interrupt(Interrupt::SupervisorTimer) => {
             debug!(
                 "[trap_handler] timer interrupt, sepc {:#x}",
@@ -202,7 +196,7 @@ pub async fn user_trap_handler(task:&Arc<Task>) {
             set_next_trigger();
             yield_now().await
         }
-
+        //中断：外设中断
         Trap::Interrupt(Interrupt::SupervisorExternal) => {
             trace!("external interrupt");
             external_interrupt_handler();

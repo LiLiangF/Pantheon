@@ -515,9 +515,11 @@ impl MemorySet {
 
     /// Copy an address space using the Copy-On-Write (COW) technique.
     pub fn from_copy_on_write(user_space: &mut MemorySet) -> MemorySet {
-        let mut new_memory_set = Self::new_from_global(); // use 1 page (page_table root)
-
-        // This part is for copy on write
+        let mut new_memory_set = Self::new_from_global(); // 创建一个新的地址空间
+        // 进程虚拟地址空间中包含多种类型的虚拟空间区域
+        // 包括用户栈、ELF格式的可执行文件程序段、用户堆、共享内存、映射到内存空间的文件
+        // 但对于写时复制来说，它们要做的操作基本是一致的，即修改虚拟页的访问权限为不可写并将两个页面映射至同一物理页
+        // 直到对这个页面进行写操作时触发异常再处理
         let parent_areas = &user_space.mmap_areas;
         let parent_page_table = unsafe { &mut (*user_space.page_table.get()) };
         let new_mm_page_table = unsafe { &mut (*new_memory_set.page_table.get()) };
@@ -525,20 +527,19 @@ impl MemorySet {
             match area.area_type {
                 VmAreaType::UserStack | VmAreaType::Elf => {
                     let mut new_area = VmArea::from_another(area);
-                    // map the former physical address
                     for vpn in area.vpn_range {
-                        // change the map permission of both pagetable
-                        // get the former flags and ppn
+                        // 同时改变两个地址空间虚拟页的访问权限为不可写
                         let pte = parent_page_table.translate(vpn).unwrap();
                         let pte_flags = pte.flags() & !PTEFlags::W;
                         let src_ppn = pte.ppn();
-                        // frame_add_ref(src_ppn);
-                        // change the flags of the src_pte
                         parent_page_table.set_flags(vpn, pte_flags);
+                        // 设置写时复制位
                         parent_page_table.set_cow(vpn);
-                        // map the cow page table to src_ppn
+                        // 新的用户地址空间和被拷贝的地址空间的虚拟页都映射到同一物理页
                         new_mm_page_table.map(vpn, src_ppn, pte_flags);
+                        // 设置写时复制位
                         new_mm_page_table.set_cow(vpn);
+                        // 在新的地址空间中记录虚拟页和物理页帧的映射关系
                         new_area
                             .frame_map
                             .insert(vpn, FrameTracker::from_ppn(src_ppn).into());
@@ -552,20 +553,16 @@ impl MemorySet {
         }
         new_memory_set.mmap_manager = user_space.mmap_manager.clone();
         for (vpn, mmap_page) in user_space.mmap_manager.mmap_map.iter() {
-            // Only perform copy-on-write on the already mapped segments.
             if mmap_page.valid {
                 let vpn = vpn.clone();
                 if let Some(pte) = parent_page_table.translate(vpn) {
-                    // change the map permission of both pagetable
-                    // get the former flags and ppn
-
+                    // 同时改变两个地址空间虚拟页的访问权限为不可写
                     let pte_flags = pte.flags() & !PTEFlags::W;
                     let src_ppn = pte.ppn();
-                    // frame_add_ref(src_ppn);
                     // change the flags of the src_pte
                     parent_page_table.set_flags(vpn, pte_flags);
                     parent_page_table.set_cow(vpn);
-                    // map the cow page table to src_ppn
+                    // 新的用户地址空间和被拷贝的地址空间的虚拟页都映射到同一物理页
                     new_mm_page_table.map(vpn, src_ppn, pte_flags);
                     new_mm_page_table.set_cow(vpn);
                 }
@@ -575,19 +572,15 @@ impl MemorySet {
         for vpn in user_space.user_stack_areas.vpn_range.into_iter() {
             // change the map permission of both pagetable
             // get the former flags and ppn
-
-            // Only perform copy-on-write on the already mapped segments.
             if let Some(pte) = parent_page_table.translate(vpn) {
                 let pte_flags = pte.flags() & !PTEFlags::W;
                 let src_ppn = pte.ppn();
-                // frame_add_ref(src_ppn);
-                // change the flags of the src_pte
                 parent_page_table.set_flags(vpn, pte_flags);
                 parent_page_table.set_cow(vpn);
-                // map the cow page table to src_ppn
+                // 新的用户地址空间和被拷贝的地址空间的虚拟页都映射到同一物理页
                 new_mm_page_table.map(vpn, src_ppn, pte_flags);
                 new_mm_page_table.set_cow(vpn);
-
+                // 在新的地址空间中记录虚拟页和物理页帧的映射关系
                 new_memory_set
                     .user_stack_areas
                     .frame_map
@@ -602,18 +595,16 @@ impl MemorySet {
             // change the map permission of both pagetable
             // get the former flags and ppn
 
-            // Only perform copy-on-write on the already mapped segments.
             if let Some(pte) = parent_page_table.translate(vpn) {
                 let pte_flags = pte.flags() & !PTEFlags::W;
                 let src_ppn = pte.ppn();
-                // frame_add_ref(src_ppn);
                 // change the flags of the src_pte
                 parent_page_table.set_flags(vpn, pte_flags);
                 parent_page_table.set_cow(vpn);
                 // map the cow page table to src_ppn
                 new_mm_page_table.map(vpn, src_ppn, pte_flags);
                 new_mm_page_table.set_cow(vpn);
-
+                // 在新的地址空间中记录虚拟页和物理页帧的映射关系
                 new_memory_set
                     .heap_areas
                     .frame_map
@@ -641,6 +632,7 @@ impl MemorySet {
         new_memory_set.shm_top = user_space.shm_top;
         for (va, shm_tracker) in user_space.shm_trackers.iter() {
             let new_shm_tracker = SharedMemoryTracker::new(shm_tracker.key);
+            // 在新的地址空间中记录虚拟页和物理页帧的映射关系
             new_memory_set
                 .shm_trackers
                 .insert(va.clone(), new_shm_tracker);
@@ -652,9 +644,9 @@ impl MemorySet {
     #[no_mangle]
     pub fn cow_alloc(&mut self, vpn: VirtPageNum, former_ppn: PhysPageNum) -> isize {
         // 如果只有一个引用，那么改回 writable, 而不是重新分配 ppn
+        // 说明此时没有其他地址空间与它共享这一块内存区域，之前与它共享的已经处理完毕
         if enquire_refcount(former_ppn) == 1 {
             unsafe { &mut (*self.page_table.get()) }.reset_cow(vpn);
-            // change the flags of the src_pte
             unsafe { &mut (*self.page_table.get()) }.set_flags(
                 vpn,
                 unsafe { &mut (*self.page_table.get()) }
@@ -670,7 +662,7 @@ impl MemorySet {
         let ppn = frame.ppn;
         self.remap_cow(vpn, ppn, former_ppn);
 
-        // 注意: 这里通过 BTreeMap insert() 减少了引用计数
+        //针对此时发生异常地址所处在的位置，更新对应区域的页帧与虚拟页号的映射关系
         for area in self.mmap_areas.iter_mut() {
             let head_vpn = area.vpn_range.get_start();
             let tail_vpn = area.vpn_range.get_end();

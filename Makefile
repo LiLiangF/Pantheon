@@ -5,7 +5,7 @@ export BOARD  ?= qemu-virt
 export ROOT			:= $(shell pwd)
 export TARGET_DIR 	:= $(ROOT)/target/$(TARGET)/$(MODE)
 
-export ROOTFS  ?= $(ROOT)/part/img/sdcard-gitnew.img
+export ROOTFS  ?= $(ROOT)/part/img/sdcard-riscv.img
 
 export TESTFS  ?= $(ROOT)/fs.img
 

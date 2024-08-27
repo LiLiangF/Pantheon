@@ -117,12 +117,12 @@ static mut PAGE_TABLE: [PageTableEntry; 512] = {
 
 #[no_mangle]
 pub(crate) fn first_init(hart_id: usize, dtb: usize) {
-    init_bss();
+    init_bss(); //.bss段的初始化，即将这块区域逐字节清空
     early_init_logging();
 
     let platform_info = platform_info_from_dtb(dtb);
     println!("{:#?}", platform_info);
-    kmm::init();
+    kmm::init(); //内存管理子系统的初始化
     platform::init(hart_id, dtb);
     interrupt::init_plic(platform_info.plic.start + VIRT_ADDR_OFFSET);
     enable_visit_user_memory();

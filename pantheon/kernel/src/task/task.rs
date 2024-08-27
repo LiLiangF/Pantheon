@@ -876,24 +876,17 @@ impl Task {
     /// - User mode: handler page fault
     /// - Kernel mode: translate_bytes_buffer
     pub fn check_lazy_async(self:&Arc<Self>, va: VirtAddr) -> isize {
-        // println!("taskid: {:?}",self.get_taskid());
-        // println!("[check_lazy] va: {:#x}", va.0);
         let mut memory_set = self.memory_set.lock();
         let mmap_start = memory_set.mmap_manager.mmap_start;
-        // println!("[check_lazy] mmap_start: {:#x}", mmap_start.0);
         let mmap_end = memory_set.mmap_manager.mmap_top;
-        // println!("[check_lazy] mmap_end: {:#x}", mmap_end.0);
         let heap_start = VirtAddr::from(memory_set.brk_start);
-        // println!("[check_lazy] heap_start: {:#x}", heap_start.0);
         let heap_end = VirtAddr::from(memory_set.brk_start + USER_HEAP_SIZE);
-        // println!("[check_lazy] heap_end: {:#x}", heap_end.0);
         let stack_start = VirtAddr::from(memory_set.user_stack_start);
-        // println!("[check_lazy] stack_start: {:#x}", stack_start.0);
         let stack_end = VirtAddr::from(memory_set.user_stack_end);
-        // println!("[check_lazy] stack_end: {:#x}", stack_end.0);
-        // fork
         let vpn: VirtPageNum = va.floor();
         let pte = memory_set.translate(vpn);
+
+        // 写时复制在此处处理，此时页面存在写时复制位
         if pte.is_some() && pte.unwrap().is_cow() {
             info!("cow alloc");
             let former_ppn = pte.unwrap().ppn();
@@ -906,6 +899,10 @@ impl Task {
                 }
             }
         }
+        // 懒分配的思想
+        // 在此之前，都只创建例如用户栈逻辑段，并不分配实际的物理页帧（内存），
+        // 直到访问虚拟地址发现其不存在物理页帧时，再为它分配
+        // 这样我们可以不关注用户栈或者堆的设置大小，用到多少分配多少，而不是一下子全部分配
         // lazy map / lazy alloc heap / lazy alloc stack
         if va >= stack_start && va <= stack_end {
             info!("[check_lazy] lazy_alloc_stack va:{:#x}", va.0);

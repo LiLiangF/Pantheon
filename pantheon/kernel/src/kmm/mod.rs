@@ -31,10 +31,10 @@ extern "C" {
 }
 /// 内存管理子系统的初始化
 pub fn init() {
-    init_heap();
-    frame_allocator_init();
-    init_kernel_vmm();
-    refresh_tlb();
+    init_heap(); //内核堆的初始化
+    frame_allocator_init(); //物理页帧全局管理器的初始化，实现物理页帧的分配与回收机制
+    init_kernel_vmm(); //初始化内核地址空间
+    refresh_tlb(); //将内核地址空间页表的token写入satp寄存器，开启MMU的物理地址和虚拟地址转换
     println!("Activate paging mode success");
     remap_test();
     heap_test();
@@ -46,6 +46,8 @@ pub fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
 }
 
 pub fn refresh_tlb() {
+    /// 按照 satp CSR 格式要求 构造一个无符号 64 位无符号整数，使得其分页模式为
+    /// SV39 ，且将当前多级页表的根节点所在的物理页号填充进去
     satp::write(KERNEL_VMM.get().unwrap().token());
     unsafe { core::arch::asm!("sfence.vma") } // 刷新 MMU 的 TLB
 }

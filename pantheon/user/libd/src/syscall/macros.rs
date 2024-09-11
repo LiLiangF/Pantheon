@@ -4,6 +4,7 @@ macro_rules! syscall_id {
         const $name: usize = $val;
     };
 }
+// 用户态系统调用的接口
 #[macro_export]
 macro_rules! syscall {
     ($name:ident, $id:expr) => {

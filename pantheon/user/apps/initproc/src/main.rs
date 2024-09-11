@@ -11,6 +11,7 @@ use libd::{
 
 #[no_mangle]
 fn main() -> i32 {
+    // 用户态执行fork，execve系统调用的请求
     if fork() == 0 {
         execve(
             "busybox\0",
@@ -34,10 +35,6 @@ fn main() -> i32 {
                 yield_();
                 continue;
             }
-            // println!(
-            //     "[Initproc] Released a task, tid={}, exit_code={}",
-            //     tid, exit_code,
-            // );
         }
     }
     0

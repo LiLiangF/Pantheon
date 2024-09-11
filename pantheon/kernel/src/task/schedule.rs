@@ -61,6 +61,10 @@ impl<F: Future + Send + 'static> UserTaskFuture<F> {
     }
 }
 // 定义任务执行的Future，其本质是将运行的任务加入到处理器中，并且运行调用future的poll方法运行user_loop()函数
+// 函数的返回值是一个Poll的枚举类型，分为Ready和Pending
+// Ready表示Future被完成，Pending表示此时Future因某件事情而阻塞等待，此时会安排一个wake函数，
+// 当未来Future准备好进一步运行时，wake将被调用然后管理该Future的执行器再次调用poll方法
+// 使得Future能够继续运行
 impl<F: Future + Send + 'static> Future for UserTaskFuture<F> {
     type Output = F::Output;
 

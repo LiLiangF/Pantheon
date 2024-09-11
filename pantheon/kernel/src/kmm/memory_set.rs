@@ -454,7 +454,7 @@ impl MemorySet {
         let mut new_memory_set = Self::new_from_global(); // 创建一个新的地址空间
         // 进程虚拟地址空间中包含多种类型的虚拟空间区域
         // 包括用户栈、ELF格式的可执行文件程序段、用户堆、共享内存、映射到内存空间的文件
-        // 但对于写时复制来说，它们要做的操作基本是一致的，即修改虚拟页的访问权限为不可写并将两个页面映射至同一物理页
+        // 但对于写时复制来说，它们要做的操作基本是一致的，即修改虚拟页的访问权限为不可写并将两个虚拟空间区域映射至同一物理页
         // 直到对这个页面进行写操作时触发异常再处理
         let parent_areas = &user_space.mmap_areas;
         let parent_page_table = unsafe { &mut (*user_space.page_table.get()) };
